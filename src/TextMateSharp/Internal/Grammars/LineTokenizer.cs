@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using TextMateSharp.Grammars;
+using TextMateSharp.Grammar;
 using TextMateSharp.Internal.Matcher;
 using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Rules;

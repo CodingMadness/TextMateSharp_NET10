@@ -1,4 +1,4 @@
-using TextMateSharp.Grammars;
+using TextMateSharp.Grammar;
 
 namespace TextMateSharp.Internal.Grammars;
 

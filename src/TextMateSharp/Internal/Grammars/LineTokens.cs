@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using TextMateSharp.Grammars;
+using TextMateSharp.Grammar;
 using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;

@@ -12,7 +12,7 @@ public interface IRawGrammar
     string? GetScopeName();
 
     ICollection<IRawRule>? GetPatterns();
-
+    
     Dictionary<string, IRawRule>? GetInjections();
 
     string? GetInjectionSelector();
