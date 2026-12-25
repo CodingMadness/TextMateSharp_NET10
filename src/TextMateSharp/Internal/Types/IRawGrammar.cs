@@ -1,24 +1,25 @@
 using System.Collections.Generic;
+using System.Text;
 
-namespace TextMateSharp.Internal.Types
+namespace TextMateSharp.Internal.Types;
+
+public interface IRawGrammar
 {
-    public interface IRawGrammar
-    {
-        IRawGrammar Clone();
-        IRawRepository GetRepository();
+    IRawGrammar Clone();
 
-        string GetScopeName();
+    IRawRepository? GetRepository();
 
-        ICollection<IRawRule> GetPatterns();
+    string? GetScopeName();
 
-        Dictionary<string, IRawRule> GetInjections();
+    ICollection<IRawRule>? GetPatterns();
 
-        string GetInjectionSelector();
+    Dictionary<string, IRawRule>? GetInjections();
 
-        ICollection<string> GetFileTypes();
+    string? GetInjectionSelector();
 
-        string GetName();
+    StringBuilder GetFileTypes();
 
-        string GetFirstLineMatch();
-    }
+    string? GetName();
+
+    string? GetFirstLineMatch();
 }

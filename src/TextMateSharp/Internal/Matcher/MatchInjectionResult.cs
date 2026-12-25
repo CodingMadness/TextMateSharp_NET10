@@ -1,19 +1,17 @@
 using TextMateSharp.Internal.Oniguruma;
-
 using TextMateSharp.Internal.Rules;
 
-namespace TextMateSharp.Internal.Matcher
-{
-    internal class MatchInjectionsResult : MatchResult
-    {
-        internal bool IsPriorityMatch { get; private set; }
+namespace TextMateSharp.Internal.Matcher;
 
-        internal MatchInjectionsResult(
-            OnigCaptureIndex[] captureIndexes,
-            RuleId matchedRuleId,
-            bool isPriorityMatch) : base(captureIndexes, matchedRuleId)
-        {
-            IsPriorityMatch = isPriorityMatch;
-        }
+internal class MatchInjectionsResult : MatchResult
+{
+    internal bool IsPriorityMatch { get; private set; }
+
+    internal MatchInjectionsResult(
+        OnigCaptureIndex[] captureIndexes,
+        RuleId matchedRuleId,
+        bool isPriorityMatch) : base(captureIndexes, matchedRuleId)
+    {
+        IsPriorityMatch = isPriorityMatch;
     }
 }

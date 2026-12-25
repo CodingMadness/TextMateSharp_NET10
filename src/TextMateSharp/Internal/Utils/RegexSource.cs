@@ -1,144 +1,140 @@
-using TextMateSharp.Internal.Oniguruma;
 using System;
 using System.Text;
 using System.Text.RegularExpressions;
+using TextMateSharp.Internal.Oniguruma;
 
-namespace TextMateSharp.Internal.Utils
+namespace TextMateSharp.Internal.Utils;
+
+public static class RegexSource
 {
-    public static class RegexSource
+
+    private static readonly Regex CAPTURING_REGEX_SOURCE = new(
+        @"\$(\d+)|\$\{(\d+):\/(downcase|upcase)}");
+
+    public static string EscapeRegExpCharacters(string value)
     {
+        if (value == null) throw new ArgumentNullException(nameof(value));
 
-        private static readonly Regex CAPTURING_REGEX_SOURCE = new Regex(
-                "\\$(\\d+)|\\$\\{(\\d+):\\/(downcase|upcase)}");
-
-        public static string EscapeRegExpCharacters(string value)
+        int valueLen = value.Length;
+        if (valueLen == 0)
         {
-            if (value == null) throw new ArgumentNullException(nameof(value));
-
-            int valueLen = value.Length;
-            if (valueLen == 0)
-            {
-                return string.Empty;
-            }
-
-            var sb = new StringBuilder(valueLen);
-            for (int i = 0; i < valueLen; i++)
-            {
-                char ch = value[i];
-                switch (ch)
-                {
-                    case '-':
-                    case '\\':
-                    case '{':
-                    case '}':
-                    case '*':
-                    case '+':
-                    case '?':
-                    case '|':
-                    case '^':
-                    case '$':
-                    case '.':
-                    case ',':
-                    case '[':
-                    case ']':
-                    case '(':
-                    case ')':
-                    case '#':
-                        /* escaping white space chars is actually not necessary:
-                        case ' ':
-                        case '\t':
-                        case '\n':
-                        case '\f':
-                        case '\r':
-                        case 0x0B: // vertical tab \v
-                        */
-                        sb.Append('\\');
-                        break;
-                }
-                sb.Append(ch);
-            }
-            return sb.ToString();
+            return string.Empty;
         }
 
-        public static bool HasCaptures(string regexSource)
+        var sb = new StringBuilder(valueLen);
+        for (int i = 0; i < valueLen; i++)
         {
-            if (regexSource == null)
+            char ch = value[i];
+            switch (ch)
             {
-                return false;
+                case '-':
+                case '\\':
+                case '{':
+                case '}':
+                case '*':
+                case '+':
+                case '?':
+                case '|':
+                case '^':
+                case '$':
+                case '.':
+                case ',':
+                case '[':
+                case ']':
+                case '(':
+                case ')':
+                case '#':
+                    /* escaping white space chars is actually not necessary:
+                    case ' ':
+                    case '\t':
+                    case '\n':
+                    case '\f':
+                    case '\r':
+                    case 0x0B: // vertical tab \v
+                    */
+                    sb.Append('\\');
+                    break;
             }
-            return CAPTURING_REGEX_SOURCE.IsMatch(regexSource);
+            sb.Append(ch);
         }
+        return sb.ToString();
+    }
 
-        public static string ReplaceCaptures(string regexSource, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
+    public static bool HasCaptures(string regexSource)
+    {
+        if (regexSource == null)
         {
-            return CAPTURING_REGEX_SOURCE.Replace(
-                regexSource, m => GetReplacement(m.Value, captureSource, captureIndices));
+            return false;
         }
+        return CAPTURING_REGEX_SOURCE.IsMatch(regexSource);
+    }
 
-        private static string GetReplacement(string match, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
+    public static string ReplaceCaptures(string regexSource, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
+    {
+        return CAPTURING_REGEX_SOURCE.Replace(
+            regexSource, m => GetReplacement(m.Value, captureSource, captureIndices));
+    }
+
+    private static string GetReplacement(string match, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
+    {
+        ReadOnlySpan<char> matchSpan = match.AsSpan();
+        int doublePointIndex = matchSpan.IndexOf(':');
+
+        int index = ParseCaptureIndex(matchSpan, doublePointIndex);
+
+        ReadOnlySpan<char> commandSpan = default;
+        if (doublePointIndex != -1)
         {
-            ReadOnlySpan<char> matchSpan = match.AsSpan();
-            int doublePointIndex = matchSpan.IndexOf(':');
-
-            int index = ParseCaptureIndex(matchSpan, doublePointIndex);
-
-            ReadOnlySpan<char> commandSpan = default;
-            if (doublePointIndex != -1)
+            int commandStart = doublePointIndex + 2;
+            int commandLength = matchSpan.Length - commandStart - 1; // exclude trailing '}'
+            if (commandLength > 0)
             {
-                int commandStart = doublePointIndex + 2;
-                int commandLength = matchSpan.Length - commandStart - 1; // exclude trailing '}'
-                if (commandLength > 0)
-                {
-                    commandSpan = matchSpan.Slice(commandStart, commandLength);
-                }
-            }
-
-            OnigCaptureIndex capture = captureIndices != null && captureIndices.Length > index ? captureIndices[index] : default;
-            if (capture.IsDefined)
-            {
-                string result = captureSource.SubstringAtIndexes(capture.Start, capture.End);
-
-                // Remove leading dots that would make the selector invalid
-                int start = 0;
-                while (start < result.Length && result[start] == '.')
-                {
-                    start++;
-                }
-                if (start != 0)
-                {
-                    result = result.Substring(start);
-                }
-                if (commandSpan.SequenceEqual("downcase".AsSpan()))
-                {
-                    return result.ToLower();
-                }
-                else if (commandSpan.SequenceEqual("upcase".AsSpan()))
-                {
-                    return result.ToUpper();
-                }
-                else
-                {
-                    return result;
-                }
-            }
-            else
-            {
-                return match;
+                commandSpan = matchSpan.Slice(commandStart, commandLength);
             }
         }
 
-        private static int ParseCaptureIndex(ReadOnlySpan<char> matchSpan, int doublePointIndex)
+        OnigCaptureIndex capture = captureIndices != null && captureIndices.Length > index ? captureIndices[index] : default;
+        if (capture.IsDefined)
         {
-            int start = doublePointIndex != -1 ? 2 : 1;
-            int end = doublePointIndex != -1 ? doublePointIndex : matchSpan.Length;
+            string result = captureSource.SubstringAtIndexes(capture.Start, capture.End);
 
-            int value = 0;
-            for (int i = start; i < end; i++)
+            // Remove leading dots that would make the selector invalid
+            int start = 0;
+            while (start < result.Length && result[start] == '.')
             {
-                value = (value * 10) + (matchSpan[i] - '0');
+                start++;
+            }
+            if (start != 0)
+            {
+                result = result.Substring(start);
+            }
+            if (commandSpan.SequenceEqual("downcase".AsSpan()))
+            {
+                return result.ToLower();
             }
 
-            return value;
+            if (commandSpan.SequenceEqual("upcase".AsSpan()))
+            {
+                return result.ToUpper();
+            }
+
+            return result;
         }
+
+        return match;
+    }
+
+    private static int ParseCaptureIndex(ReadOnlySpan<char> matchSpan, int doublePointIndex)
+    {
+        int start = doublePointIndex != -1 ? 2 : 1;
+        int end = doublePointIndex != -1 ? doublePointIndex : matchSpan.Length;
+
+        int value = 0;
+        for (int i = start; i < end; i++)
+        {
+            value = value * 10 + (matchSpan[i] - '0');
+        }
+
+        return value;
     }
 }
