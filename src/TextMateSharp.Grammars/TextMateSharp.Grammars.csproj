@@ -22,5 +22,8 @@
   <ItemGroup>
     <ProjectReference Include="..\TextMateSharp\TextMateSharp.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Remove="NETStandard.Library" />
+  </ItemGroup>
   <Import Project="..\..\build\Directory.Build.props" />
 </Project>

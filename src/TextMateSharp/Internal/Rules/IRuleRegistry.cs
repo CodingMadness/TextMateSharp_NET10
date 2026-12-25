@@ -1,11 +1,10 @@
 using System;
 
-namespace TextMateSharp.Internal.Rules
-{
-    public interface IRuleRegistry
-    {
-        Rule GetRule(RuleId patternId);
+namespace TextMateSharp.Internal.Rules;
 
-        Rule RegisterRule(Func<RuleId, Rule> factory);
-    }
+public interface IRuleRegistry
+{
+    Rule GetRule(RuleId? patternId);
+
+    Rule RegisterRule(Func<RuleId, Rule> factory);
 }

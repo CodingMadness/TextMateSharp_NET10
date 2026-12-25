@@ -1,60 +1,53 @@
 ﻿using System;
+using DotNext;
 
-namespace TextMateSharp.Internal.Rules
+namespace TextMateSharp.Internal.Rules;
+
+public sealed class RuleId : IEquatable<RuleId>
 {
-    public sealed class RuleId
+    public static readonly RuleId NO_RULE = new(0);
+
+    /**
+     * This is a special constant to indicate that the end regexp matched.
+     */
+    public static readonly RuleId END_RULE = new(-1);
+
+    /**
+     * This is a special constant to indicate that the while regexp matched.
+     */
+    public static readonly RuleId WHILE_RULE = new(-2);
+
+    public static RuleId Of(int id)
     {
-        public static readonly RuleId NO_RULE = new RuleId(0);
+        if (id < 0)
+            throw new ArgumentException("[id] must be > 0");
+        return new RuleId(id);
+    }
 
-        /**
-         * This is a special constant to indicate that the end regexp matched.
-         */
-        public static readonly RuleId END_RULE = new RuleId(-1);
+    public int Id { get; }
 
-        /**
-         * This is a special constant to indicate that the while regexp matched.
-         */
-        public static readonly RuleId WHILE_RULE = new RuleId(-2);
+    private RuleId(int id)
+    {
+        Id = id;
+    }
 
-        public static RuleId Of(int id)
-        {
-            if (id < 0)
-                throw new ArgumentException("[id] must be > 0");
-            return new RuleId(id);
-        }
+    public bool Equals(RuleId? other)
+    {
+        return other is not null && BitwiseComparer<int>.Equals(Id, other.Id);
+    }
+    
+    public override bool Equals(object? obj)
+    {
+        return ReferenceEquals(this, obj) || (obj is RuleId other && Equals(other));
+    }
 
-        public int Id { get; }
+    public override int GetHashCode()
+    {
+        return Id;
+    }
 
-        private RuleId(int id)
-        {
-            this.Id = id;
-        }
-
-        public override bool Equals(object obj)
-        {
-            if (this == obj)
-                return true;
-            if (obj == null)
-                return false;
-            if (typeof(RuleId) != obj.GetType())
-                return false;
-            var other = (RuleId)obj;
-            return Id == other.Id;
-        }
-
-        public bool NotEquals(RuleId otherRule)
-        {
-            return Id != otherRule.Id;
-        }
-
-        public override int GetHashCode()
-        {
-            return Id;
-        }
-
-        public override string ToString()
-        {
-            return Id.ToString();
-        }
+    public override string ToString()
+    {
+        return Id.ToString();
     }
 }
