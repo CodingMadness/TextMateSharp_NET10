@@ -44,15 +44,15 @@ public class Registry
         if (string.IsNullOrEmpty(initialScopeName))
             return null;
 
-        List<string> remainingScopeNames = new List<string>();
+        var remainingScopeNames = new List<string>();
         remainingScopeNames.Add(initialScopeName);
 
-        List<string> seenScopeNames = new List<string>();
+        var seenScopeNames = new List<string>();
         seenScopeNames.Add(initialScopeName);
 
         while (remainingScopeNames.Count > 0)
         {
-            string scopeName = remainingScopeNames[0];
+            var scopeName = remainingScopeNames[0];
             remainingScopeNames.RemoveAt(0); // shift();
 
             if (syncRegistry.Lookup(scopeName) != null)
@@ -62,15 +62,15 @@ public class Registry
 
             try
             {
-                IRawGrammar grammar = locator.GetGrammar(scopeName);
+                var grammar = locator.GetGrammar(scopeName);
 
                 if (grammar == null)
                     continue;
 
-                ICollection<string> injections = locator.GetInjections(scopeName);
+                var injections = locator.GetInjections(scopeName);
 
-                ICollection<string> deps = syncRegistry.AddGrammar(grammar, injections);
-                foreach (string dep in deps)
+                var deps = syncRegistry.AddGrammar(grammar, injections);
+                foreach (var dep in deps)
                 {
                     if (!seenScopeNames.Contains(dep))
                     {
@@ -96,11 +96,11 @@ public class Registry
         Dictionary<string, int> embeddedLanguages)
     {
         IRawGrammar rawGrammar = null;
-        using (FileStream stream = File.OpenRead(path))
+        using (var stream = File.OpenRead(path))
         {
             rawGrammar = GrammarReader.ReadGrammarSync(stream);
         }
-        ICollection<string> injections = locator.GetInjections(rawGrammar.GetScopeName());
+        var injections = locator.GetInjections(rawGrammar.GetScopeName());
         syncRegistry.AddGrammar(rawGrammar, injections);
         return GrammarForScopeName(rawGrammar.GetScopeName(), initialLanguage, embeddedLanguages);
     }

@@ -30,25 +30,25 @@ public class Tokenizer : ITokenizationSupport
         if (_grammar == null)
             return null;
 
-        TMState freshState = state != null ? state.Clone() : GetInitialState();
+        var freshState = state != null ? state.Clone() : GetInitialState();
 
-        ReadOnlyMemory<char> effectiveLine = line.Memory;
+        var effectiveLine = line.Memory;
         if (maxLen > 0 && effectiveLine.Length > maxLen)
             effectiveLine = effectiveLine.Slice(0, maxLen);
 
-        ITokenizeLineResult textMateResult = _grammar.TokenizeLine(effectiveLine, freshState.GetRuleStack(), timeLimit);
+        var textMateResult = _grammar.TokenizeLine(effectiveLine, freshState.GetRuleStack(), timeLimit);
         freshState.SetRuleStack(textMateResult.RuleStack);
 
         // Create the result early and fill in the tokens later
-        List<TMToken> tokens = new List<TMToken>();
+        var tokens = new List<TMToken>();
         string lastTokenType = null;
-        IToken[] tmResultTokens = textMateResult.Tokens;
+        var tmResultTokens = textMateResult.Tokens;
         for (int tokenIndex = 0, len = tmResultTokens.Length; tokenIndex < len; tokenIndex++)
         {
-            IToken token = tmResultTokens[tokenIndex];
-            int tokenStartIndex = token.StartIndex;
+            var token = tmResultTokens[tokenIndex];
+            var tokenStartIndex = token.Start;
             // Read outside the lock: IToken is an interface, so its getter may take locks of its own
-            List<string> scopes = token.Scopes;
+            var scopes = token.Scopes;
 
             // Grammar locks TokenizeLine but not this decode, and TMModel's thread and
             // ForceTokenization share one Tokenizer
@@ -71,16 +71,16 @@ public class Tokenizer : ITokenizationSupport
 
     private string DecodeTextMateToken(DecodeMap decodeMap, List<string> scopes)
     {
-        string[] prevTokenScopes = decodeMap.PrevToken.Scopes;
-        int prevTokenScopesLength = prevTokenScopes.Length;
-        Dictionary<int, Dictionary<int, bool>> prevTokenScopeTokensMaps = decodeMap.PrevToken.ScopeTokensMaps;
+        var prevTokenScopes = decodeMap.PrevToken.Scopes;
+        var prevTokenScopesLength = prevTokenScopes.Length;
+        var prevTokenScopeTokensMaps = decodeMap.PrevToken.ScopeTokensMaps;
 
-        Dictionary<int, Dictionary<int, bool>> scopeTokensMaps = new Dictionary<int, Dictionary<int, bool>>();
-        Dictionary<int, bool> prevScopeTokensMaps = new Dictionary<int, bool>();
-        bool sameAsPrev = true;
-        for (int level = 1/* deliberately skip scope 0 */; level < scopes.Count; level++)
+        var scopeTokensMaps = new Dictionary<int, Dictionary<int, bool>>();
+        var prevScopeTokensMaps = new Dictionary<int, bool>();
+        var sameAsPrev = true;
+        for (var level = 1/* deliberately skip scope 0 */; level < scopes.Count; level++)
         {
-            string scope = scopes[level];
+            var scope = scopes[level];
 
             if (sameAsPrev)
             {
@@ -93,9 +93,9 @@ public class Tokenizer : ITokenizationSupport
                 sameAsPrev = false;
             }
 
-            int[] tokens = decodeMap.getTokenIds(scope);
+            var tokens = decodeMap.getTokenIds(scope);
             prevScopeTokensMaps = new Dictionary<int, bool>(prevScopeTokensMaps);
-            foreach (int token in tokens)
+            foreach (var token in tokens)
             {
                 prevScopeTokensMaps[token] = true;
             }

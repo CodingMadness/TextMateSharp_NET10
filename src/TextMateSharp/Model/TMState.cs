@@ -25,7 +25,7 @@ public class TMState
 
     public TMState Clone()
     {
-        TMState parentEmbedderStateClone = _parentEmbedderState != null ? 
+        var parentEmbedderStateClone = _parentEmbedderState != null ? 
             _parentEmbedderState.Clone() : null;
 
         return new TMState(parentEmbedderStateClone, _ruleStack);
@@ -38,7 +38,7 @@ public class TMState
             return false;
         }
 
-        TMState otherState = (TMState)other;
+        var otherState = (TMState)other;
 
         return Equals(_parentEmbedderState, otherState._parentEmbedderState) &&
                Equals(_ruleStack, otherState._ruleStack);

@@ -215,7 +215,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         const int primeFactor = 31; // Common prime factor for multiply-accumulate hash code
         unchecked
         {
-            int hash = parent?._hashCode ?? 0;
+            var hash = parent?._hashCode ?? 0;
             hash = hash * primeFactor + (contentNameScopesList?.GetHashCode() ?? 0);
             hash = hash * primeFactor + (endRule?.GetHashCode() ?? 0);
             hash = hash * primeFactor + (ruleId?.GetHashCode() ?? 0);
@@ -225,7 +225,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
 
     public void Reset()
     {
-        StateStack? el = this;
+        var el = this;
         // Use ReferenceEquals to bypass overloaded != operator for performance
         while (!ReferenceEquals(el, null))
         {
@@ -287,21 +287,21 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
 
     public override string ToString()
     {
-        int depth = Depth;
-        RuleId?[] ruleIds = new RuleId?[depth];
-        StateStack? current = this;
+        var depth = Depth;
+        var ruleIds = new RuleId?[depth];
+        var current = this;
 
-        for (int i = depth - 1; i >= 0; i--)
+        for (var i = depth - 1; i >= 0; i--)
         {
             ruleIds[i] = current?.RuleId;
             current = current?.Parent;
         }
 
         const int estimatedCharsPerRuleId = 8;
-        StringBuilder builder = new StringBuilder(16 + depth * estimatedCharsPerRuleId);
+        var builder = new StringBuilder(16 + depth * estimatedCharsPerRuleId);
         builder.Append('[');
 
-        for (int i = 0; i < depth; i++)
+        for (var i = 0; i < depth; i++)
         {
             if (i > 0)
             {
@@ -364,7 +364,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     {
         if (other is null) throw new ArgumentNullException(nameof(other));
 
-        StateStack? el = this;
+        var el = this;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
         while (!ReferenceEquals(el, null) && el._enterPos == other._enterPos)

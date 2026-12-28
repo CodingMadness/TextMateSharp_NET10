@@ -64,9 +64,9 @@ public abstract class AbstractLineList : IModelLines
 
         lock (mLock)
         {
-            for (int i = 0; i < _list.Count; i++)
+            for (var i = 0; i < _list.Count; i++)
             {
-                ModelLine line = _list[i];
+                var line = _list[i];
                 line.IsInvalid = true;
             }
         }
@@ -106,9 +106,9 @@ public abstract class AbstractLineList : IModelLines
     {
         lock (mLock)
         {
-            for (int i = 0; i < _list.Count; i++)
+            for (var i = 0; i < _list.Count; i++)
             {
-                ModelLine modelLine = _list[i];
+                var modelLine = _list[i];
                 action(modelLine);
             }
         }
@@ -143,7 +143,7 @@ public abstract class AbstractLineList : IModelLines
     /// </exception>
     protected void InvalidateLine(int lineIndex)
     {
-        TMModel model = GetModelIfAvailable();
+        var model = GetModelIfAvailable();
         if (model != null)
         {
             model.InvalidateLine(lineIndex);
@@ -163,7 +163,7 @@ public abstract class AbstractLineList : IModelLines
     /// </exception>
     protected void InvalidateLineRange(int iniLineIndex, int endLineIndex)
     {
-        TMModel model = GetModelIfAvailable();
+        var model = GetModelIfAvailable();
         if (model != null)
         {
             model.InvalidateLineRange(iniLineIndex, endLineIndex);
@@ -183,7 +183,7 @@ public abstract class AbstractLineList : IModelLines
     /// </exception>
     protected void ForceTokenization(int startLineIndex, int endLineIndex)
     {
-        TMModel model = GetModelIfAvailable();
+        var model = GetModelIfAvailable();
         if (model != null)
         {
             model.ForceTokenization(startLineIndex, endLineIndex);
@@ -250,7 +250,7 @@ public abstract class AbstractLineList : IModelLines
     /// </exception>
     private TMModel GetModelIfAvailable()
     {
-        TMModel model = Volatile.Read(ref _model);
+        var model = Volatile.Read(ref _model);
         if (model != null)
         {
             return model;

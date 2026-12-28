@@ -28,7 +28,7 @@ internal sealed class OnigPatternCache
     {
         lock (_lock)
         {
-            isCached = _patterns.TryGetValue(source, out OnigurumaPattern pattern);
+            isCached = _patterns.TryGetValue(source, out var pattern);
             return pattern;
         }
     }

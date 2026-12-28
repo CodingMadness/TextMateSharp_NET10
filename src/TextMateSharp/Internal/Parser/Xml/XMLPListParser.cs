@@ -21,7 +21,7 @@ public class XMLPListParser<T>
     /// </summary>
     public T Parse(TextReader contents)
     {
-        using (XmlReader reader = XmlReader.Create(contents, CreateSettings()))
+        using (var reader = XmlReader.Create(contents, CreateSettings()))
         {
             return Parse(reader);
         }
@@ -33,7 +33,7 @@ public class XMLPListParser<T>
     /// </summary>
     public T Parse(Stream contents)
     {
-        using (XmlReader reader = XmlReader.Create(contents, CreateSettings()))
+        using (var reader = XmlReader.Create(contents, CreateSettings()))
         {
             return Parse(reader);
         }
@@ -55,8 +55,8 @@ public class XMLPListParser<T>
 
     private T Parse(XmlReader reader)
     {
-        PList<T> pList = new PList<T>(theme);
-        bool inElement = false;
+        var pList = new PList<T>(theme);
+        var inElement = false;
 
         while (reader.Read())
         {

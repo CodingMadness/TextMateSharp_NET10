@@ -8,7 +8,7 @@ public static class EncodedTokenAttributes
 {
     public static string ToBinaryStr(int metadata)
     {
-        List<char> builder = new List<char>(Convert.ToString((uint)metadata, 2));
+        var builder = new List<char>(Convert.ToString((uint)metadata, 2));
 
         while (builder.Count < 32)
             builder.Insert(0, '0');
@@ -18,37 +18,37 @@ public static class EncodedTokenAttributes
 
     public static int GetLanguageId(int metadata)
     {
-        uint uintValue = (uint)metadata;
+        var uintValue = (uint)metadata;
         return (int)((uintValue & MetadataConsts.LANGUAGEID_MASK) >> MetadataConsts.LANGUAGEID_OFFSET);
     }
 
     public static int GetTokenType(int metadata)
     {
-        uint uintValue = (uint)metadata;
+        var uintValue = (uint)metadata;
         return (int)((uintValue & MetadataConsts.TOKEN_TYPE_MASK) >> MetadataConsts.TOKEN_TYPE_OFFSET);
     }
 
     public static bool ContainsBalancedBrackets(int metadata)
     {
-        uint uintValue = (uint)metadata;
+        var uintValue = (uint)metadata;
         return (uintValue & MetadataConsts.BALANCED_BRACKETS_MASK) != 0;
     }
 
     public static FontStyle GetFontStyle(int metadata)
     {
-        uint uintValue = (uint)metadata;
+        var uintValue = (uint)metadata;
         return (FontStyle)((uintValue & MetadataConsts.FONT_STYLE_MASK) >> MetadataConsts.FONT_STYLE_OFFSET);
     }
 
     public static int GetForeground(int metadata)
     {
-        uint uintValue = (uint)metadata;
+        var uintValue = (uint)metadata;
         return (int)((uintValue & MetadataConsts.FOREGROUND_MASK) >> MetadataConsts.FOREGROUND_OFFSET);
     }
 
     public static int GetBackground(int metadata)
     {
-        ulong unitValue = (ulong)metadata;
+        var unitValue = (ulong)metadata;
         return (int)((unitValue & MetadataConsts.BACKGROUND_MASK) >> MetadataConsts.BACKGROUND_OFFSET);
     }
 

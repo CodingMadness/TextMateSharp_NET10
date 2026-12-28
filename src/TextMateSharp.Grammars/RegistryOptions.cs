@@ -124,11 +124,11 @@ public class RegistryOptions : IRegistryOptions
 
     public List<Language> GetAvailableLanguages()
     {
-        List<Language> result = new List<Language>();
+        var result = new List<Language>();
 
-        foreach (GrammarDefinition definition in _availableGrammars.Values)
+        foreach (var definition in _availableGrammars.Values)
         {
-            foreach (Language language in definition.Contributes.Languages)
+            foreach (var language in definition.Contributes.Languages)
             {
                 if (language.Aliases == null || language.Aliases.Count == 0)
                     continue;
@@ -150,7 +150,7 @@ public class RegistryOptions : IRegistryOptions
 
     public Language GetLanguageByExtension(string extension)
     {
-        foreach (GrammarDefinition definition in _availableGrammars.Values)
+        foreach (var definition in _availableGrammars.Values)
         {
             foreach (var language in definition.Contributes.Languages)
             {
@@ -173,7 +173,7 @@ public class RegistryOptions : IRegistryOptions
 
     public string GetScopeByExtension(string extension)
     {
-        foreach (GrammarDefinition definition in _availableGrammars.Values)
+        foreach (var definition in _availableGrammars.Values)
         {
             foreach (var language in definition.Contributes.Languages)
             {
@@ -208,7 +208,7 @@ public class RegistryOptions : IRegistryOptions
         if (string.IsNullOrEmpty(languageId))
             return null;
 
-        foreach (GrammarDefinition definition in _availableGrammars.Values)
+        foreach (var definition in _availableGrammars.Values)
         {
             foreach (var grammar in definition.Contributes.Grammars)
             {
@@ -236,18 +236,18 @@ public class RegistryOptions : IRegistryOptions
             return null;
 
         List<string> result = null;
-        string[] scopeParts = scopeName.Split('.');
+        var scopeParts = scopeName.Split('.');
 
-        for (int i = 1; i <= scopeParts.Length; i++)
+        for (var i = 1; i <= scopeParts.Length; i++)
         {
-            string subScopeName = string.Join(".", scopeParts, 0, i);
+            var subScopeName = string.Join(".", scopeParts, 0, i);
 
-            foreach (GrammarDefinition definition in _availableGrammars.Values)
+            foreach (var definition in _availableGrammars.Values)
             {
                 if (definition.Contributes?.Grammars == null)
                     continue;
 
-                foreach (Grammar grammar in definition.Contributes.Grammars)
+                foreach (var grammar in definition.Contributes.Grammars)
                 {
                     if (grammar.InjectTo == null || string.IsNullOrEmpty(grammar.ScopeName))
                         continue;
@@ -269,13 +269,13 @@ public class RegistryOptions : IRegistryOptions
 
     public IRawTheme GetTheme(string scopeName)
     {
-        Stream themeStream = ResourceLoader.TryOpenThemeStream(scopeName.Replace("./", string.Empty));
+        var themeStream = ResourceLoader.TryOpenThemeStream(scopeName.Replace("./", string.Empty));
 
         if (themeStream == null)
             return null;
 
         using (themeStream)
-        using (StreamReader reader = new StreamReader(themeStream))
+        using (var reader = new StreamReader(themeStream))
         {
             return ThemeReader.ReadThemeSync(reader);
         }
@@ -318,11 +318,11 @@ public class RegistryOptions : IRegistryOptions
 
     private void InitializeAvailableGrammars()
     {
-        foreach (string grammar in GrammarNames.SupportedGrammars)
+        foreach (var grammar in GrammarNames.SupportedGrammars)
         {
-            using (Stream stream = ResourceLoader.OpenGrammarPackage(grammar))
+            using (var stream = ResourceLoader.OpenGrammarPackage(grammar))
             {
-                GrammarDefinition definition = GrammarDefinition.Parse(stream);
+                var definition = GrammarDefinition.Parse(stream);
 
                 foreach (var language in definition.Contributes.Languages)
                 {
@@ -342,11 +342,11 @@ public class RegistryOptions : IRegistryOptions
 
     private Uri GetGrammarFile(string scopeName)
     {
-        foreach (string grammarName in _availableGrammars.Keys)
+        foreach (var grammarName in _availableGrammars.Keys)
         {
-            GrammarDefinition definition = _availableGrammars[grammarName];
+            var definition = _availableGrammars[grammarName];
 
-            foreach (Grammar grammar in definition.Contributes.Grammars)
+            foreach (var grammar in definition.Contributes.Grammars)
             {
                 if (scopeName.Equals(grammar.ScopeName))
                 {
@@ -420,7 +420,7 @@ public class RegistryOptions : IRegistryOptions
 
     private static bool HasGrammar(string id, List<Grammar> grammars)
     {
-        foreach (Grammar grammar in grammars)
+        foreach (var grammar in grammars)
         {
             if (id == grammar.Language)
                 return true;

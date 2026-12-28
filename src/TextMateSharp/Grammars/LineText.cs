@@ -44,8 +44,8 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
             return true;
 
         // Try to check if they reference the same memory region
-        if (MemoryMarshal.TryGetArray(_memory, out ArraySegment<char> thisSegment) &&
-            MemoryMarshal.TryGetArray(other._memory, out ArraySegment<char> otherSegment))
+        if (MemoryMarshal.TryGetArray(_memory, out var thisSegment) &&
+            MemoryMarshal.TryGetArray(other._memory, out var otherSegment))
         {
             // If same array and same offset, they're definitely equal (length already checked)
             if (ReferenceEquals(thisSegment.Array, otherSegment.Array) &&
@@ -66,7 +66,7 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
 
     public override int GetHashCode()
     {
-        ReadOnlySpan<char> span = _memory.Span;
+        var span = _memory.Span;
 
         if (span.IsEmpty)
             return 0;
@@ -74,7 +74,7 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
         // DJB2 hash algorithm - fast and good distribution, no allocations
         unchecked
         {
-            int hash = 5381;
+            var hash = 5381;
             foreach (var t in span)
             {
                 hash = ((hash << 5) + hash) ^ t;

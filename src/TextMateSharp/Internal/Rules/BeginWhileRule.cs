@@ -44,7 +44,7 @@ public sealed class BeginWhileRule : Rule
         if (isFirst)
         {
             Rule rule;
-            foreach (RuleId pattern in Patterns)
+            foreach (var pattern in Patterns)
             {
                 rule = grammar.GetRule(pattern);
                 rule.CollectPatternsRecursive(grammar, sourceList, false);

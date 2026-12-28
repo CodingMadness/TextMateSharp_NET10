@@ -43,9 +43,9 @@ public sealed class BeginEndRule : Rule
     {
         if (isFirst)
         {
-            foreach (RuleId pattern in Patterns)
+            foreach (var pattern in Patterns)
             {
-                Rule rule = grammar.GetRule(pattern);
+                var rule = grammar.GetRule(pattern);
                 rule.CollectPatternsRecursive(grammar, sourceList, false);
             }
         }
@@ -57,7 +57,7 @@ public sealed class BeginEndRule : Rule
 
     public override CompiledRule Compile(IRuleRegistry grammar, string endRegexSource, bool allowA, bool allowG)
     {
-        RegExpSourceList precompiled = Precompile(grammar);
+        var precompiled = Precompile(grammar);
         if (_end.HasBackReferences())
         {
             if (ApplyEndPatternLast)

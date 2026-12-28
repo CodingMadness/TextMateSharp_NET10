@@ -29,7 +29,7 @@ public class ThemeRaw : Dictionary<string, object>, IRawTheme, IRawThemeSetting,
 
     public ICollection<IRawThemeSetting> GetSettings()
     {
-        ICollection result = TryGetObject<ICollection>(SETTINGS);
+        var result = TryGetObject<ICollection>(SETTINGS);
 
         if (result == null)
             return null;
@@ -39,7 +39,7 @@ public class ThemeRaw : Dictionary<string, object>, IRawTheme, IRawThemeSetting,
 
     public ICollection<IRawThemeSetting> GetTokenColors()
     {
-        ICollection result = TryGetObject<ICollection>(TOKEN_COLORS);
+        var result = TryGetObject<ICollection>(TOKEN_COLORS);
 
         if (result == null)
             return null;
@@ -49,7 +49,7 @@ public class ThemeRaw : Dictionary<string, object>, IRawTheme, IRawThemeSetting,
 
     public ICollection<KeyValuePair<string,object>> GetGuiColors()
     {
-        ICollection result = TryGetObject<ICollection>(COLORS);
+        var result = TryGetObject<ICollection>(COLORS);
 
         if (result == null)
             return null;

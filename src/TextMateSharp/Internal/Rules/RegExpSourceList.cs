@@ -48,7 +48,7 @@ public sealed class RegExpSourceList
 
     internal void SetSource(int index, string newSource)
     {
-        RegExpSource r = _items[index];
+        var r = _items[index];
         if (!r.GetSource().Equals(newSource))
         {
             // bust the cache
@@ -68,8 +68,8 @@ public sealed class RegExpSourceList
         {
             if (_cached == null)
             {
-                List<string> regexps = new List<string>(_items.Count);
-                foreach (RegExpSource regExpSource in _items)
+                var regexps = new List<string>(_items.Count);
+                foreach (var regExpSource in _items)
                 {
                     regexps.Add(regExpSource.GetSource());
                 }
@@ -124,8 +124,8 @@ public sealed class RegExpSourceList
 
     private CompiledRule ResolveAnchors(bool allowA, bool allowG)
     {
-        List<string> regexps = new List<string>(_items.Count);
-        foreach (RegExpSource regExpSource in _items)
+        var regexps = new List<string>(_items.Count);
+        foreach (var regExpSource in _items)
         {
             regexps.Add(regExpSource.ResolveAnchors(allowA, allowG));
         }
@@ -141,8 +141,8 @@ public sealed class RegExpSourceList
         }
 
         // A source with back-references is resolved against the text that began its rule: it is not kept.
-        bool[] cacheable = new bool[regexps.Length];
-        for (int i = 0; i < cacheable.Length; i++)
+        var cacheable = new bool[regexps.Length];
+        for (var i = 0; i < cacheable.Length; i++)
         {
             cacheable[i] = !_items[i].HasBackReferences();
         }
@@ -152,8 +152,8 @@ public sealed class RegExpSourceList
 
     private IList<RuleId> GetRules()
     {
-        List<RuleId> ruleIds = new List<RuleId>(_items.Count);
-        foreach (RegExpSource item in _items)
+        var ruleIds = new List<RuleId>(_items.Count);
+        foreach (var item in _items)
         {
             ruleIds.Add(item.GetRuleId());
         }

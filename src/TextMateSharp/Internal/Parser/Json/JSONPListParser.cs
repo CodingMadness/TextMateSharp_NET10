@@ -20,9 +20,9 @@ public class JSONPListParser<T>
 
     internal T Parse(string jsonContent)
     {
-        PList<T> pList = new PList<T>(theme);
+        var pList = new PList<T>(theme);
 
-        JSONNode root = JSON.Parse(jsonContent);
+        var root = JSON.Parse(jsonContent);
 
         ProcessNode(root, pList);
 
@@ -37,7 +37,7 @@ public class JSONPListParser<T>
         if (node.IsArray)
         {
             pList.StartElement("array");
-            foreach (JSONNode child in node.Children)
+            foreach (var child in node.Children)
             {
                 ProcessNode(child, pList);
             }
@@ -65,16 +65,16 @@ public class JSONPListParser<T>
         else if (node.IsBoolean)
         {
             // As a plist's <true/> and <false/>
-            string tagName = node.AsBool ? "true" : "false";
+            var tagName = node.AsBool ? "true" : "false";
             pList.StartElement(tagName);
             pList.EndElement(tagName);
         }
         else if (node.IsNumber)
         {
             // As a plist's <integer> or <real>
-            double number = node.AsDouble;
-            bool isInteger = number == Math.Floor(number) && number >= int.MinValue && number <= int.MaxValue;
-            string tagName = isInteger ? "integer" : "real";
+            var number = node.AsDouble;
+            var isInteger = number == Math.Floor(number) && number >= int.MinValue && number <= int.MaxValue;
+            var tagName = isInteger ? "integer" : "real";
             pList.StartElement(tagName);
             pList.AddString(number.ToString(CultureInfo.InvariantCulture));
             pList.EndElement(tagName);

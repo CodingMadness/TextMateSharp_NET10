@@ -42,7 +42,7 @@ public sealed class OnigCapturePool
         if (length >= _byLength.Length)
         {
             // Grammars such as C#'s have patterns with a hundred groups and more.
-            int size = Math.Max(length + 1, 2 * _byLength.Length);
+            var size = Math.Max(length + 1, 2 * _byLength.Length);
             Array.Resize(ref _byLength, size);
             Array.Resize(ref _used, size);
         }
@@ -63,7 +63,7 @@ public sealed class OnigCapturePool
 
     public void Reset()
     {
-        foreach (int length in _touched)
+        foreach (var length in _touched)
         {
             _used[length] = 0;
         }
@@ -109,11 +109,11 @@ public class OnigScanner
     internal OnigScanner(string[] regexps, bool[] cacheable, OnigPatternCache cache)
     {
         var patterns = new OnigurumaPattern[regexps.Length];
-        for (int i = 0; i < regexps.Length; i++)
+        for (var i = 0; i < regexps.Length; i++)
         {
-            bool useCache = cache != null && (cacheable == null || cacheable[i]);
+            var useCache = cache != null && (cacheable == null || cacheable[i]);
             OnigurumaPattern pattern = null;
-            bool isCached = false;
+            var isCached = false;
             if (useCache)
             {
                 pattern = cache.Get(regexps[i], out isCached);
@@ -156,7 +156,7 @@ public class OnigScanner
 
     public IOnigNextMatchResult FindNextMatchSync(ReadOnlyMemory<char> source, in int charOffset)
     {
-        bool found = _scanner.FindNextMatch(source, charOffset, out int index);
+        var found = _scanner.FindNextMatch(source, charOffset, out var index);
         if (_invalidIndex >= 0 && (!found || index > _invalidIndex || _scanner.Captures[0].Index > charOffset))
         {
             // Onigwrap searches the regexes in order and stops at a match at the offset.
@@ -170,9 +170,9 @@ public class OnigScanner
 
         var captures = _scanner.Captures;
         var indices = new OnigCaptureIndex[captures.Length];
-        for (int i = 0; i < captures.Length; i++)
+        for (var i = 0; i < captures.Length; i++)
         {
-            RegexCapture c = captures[i];
+            var c = captures[i];
             indices[i] = c.Participated ? new OnigCaptureIndex(i, c.Index, c.Index + c.Length) : new OnigCaptureIndex(i, 0, 0);
         }
 
@@ -182,7 +182,7 @@ public class OnigScanner
     // Finds the next match into an array rented from pool: valid until pool.Reset().
     public bool FindNextMatch(ReadOnlyMemory<char> source, int charOffset, OnigCapturePool pool, out int index, out OnigCaptureIndex[] captureIndices)
     {
-        bool found = _scanner.FindNextMatch(source, charOffset, out index);
+        var found = _scanner.FindNextMatch(source, charOffset, out index);
         if (_invalidIndex >= 0 && (!found || index > _invalidIndex || _scanner.Captures[0].Index > charOffset))
         {
             throw new ArgumentException($"Invalid regular expression: {_invalidSource}");
@@ -196,9 +196,9 @@ public class OnigScanner
 
         var captures = _scanner.Captures;
         captureIndices = pool.Rent(captures.Length);
-        for (int i = 0; i < captures.Length; i++)
+        for (var i = 0; i < captures.Length; i++)
         {
-            RegexCapture c = captures[i];
+            var c = captures[i];
             captureIndices[i] = c.Participated ? new OnigCaptureIndex(i, c.Index, c.Index + c.Length) : new OnigCaptureIndex(i, 0, 0);
         }
         return true;
@@ -214,12 +214,12 @@ public class OnigScanner
         }
 
         var builder = new StringBuilder(pattern.Length + 8);
-        int i = 0;
+        var i = 0;
         while (i < pattern.Length)
         {
             if (pattern[i] == '\\' && i + 1 < pattern.Length && pattern[i + 1] == 'x')
             {
-                int digits = 0;
+                var digits = 0;
                 while (digits < 8 && i + 2 + digits < pattern.Length && IsHex(pattern[i + 2 + digits]))
                 {
                     digits++;

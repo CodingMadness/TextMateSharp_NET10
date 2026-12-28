@@ -97,8 +97,8 @@ internal static class StringUtils
     /// <returns>true if all characters in the specified substring are valid hexadecimal digits; otherwise, false.</returns>
     private static bool HasHexDigits(string hex, int startIndex, int count)
     {
-        int end = startIndex + count;
-        for (int i = startIndex; i < end; i++)
+        var end = startIndex + count;
+        for (var i = startIndex; i < end; i++)
         {
             if (!IsHexDigit(hex[i]))
             {
@@ -143,7 +143,7 @@ internal static class StringUtils
         {
             return 1;
         }
-        int result = a.CompareTo(b);
+        var result = a.CompareTo(b);
         if (result < 0)
         {
             return -1;
@@ -170,13 +170,13 @@ internal static class StringUtils
         {
             return 1;
         }
-        int len1 = a.Count;
-        int len2 = b.Count;
+        var len1 = a.Count;
+        var len2 = b.Count;
         if (len1 == len2)
         {
-            for (int i = 0; i < len1; i++)
+            for (var i = 0; i < len1; i++)
             {
-                int res = StrCmp(a[i], b[i]);
+                var res = StrCmp(a[i], b[i]);
                 if (res != 0)
                 {
                     return res;

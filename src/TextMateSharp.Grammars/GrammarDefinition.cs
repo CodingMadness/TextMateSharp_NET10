@@ -74,7 +74,7 @@ public class GrammarDefinition
 
     public static GrammarDefinition Parse(Stream stream)
     {
-        using (StreamReader reader = new StreamReader(stream))
+        using (var reader = new StreamReader(stream))
         {
             return Parse(reader.ReadToEnd());
         }
@@ -82,7 +82,7 @@ public class GrammarDefinition
 
     public static GrammarDefinition Parse(string jsonContent)
     {
-        JSONNode json = JSON.Parse(jsonContent);
+        var json = JSON.Parse(jsonContent);
         if (json == null)
             return null;
 
@@ -136,7 +136,7 @@ public class GrammarDefinition
         if (node["languages"] != null && node["languages"].IsArray)
         {
             contributes.Languages = new List<Language>();
-            foreach (JSONNode langNode in node["languages"].Children)
+            foreach (var langNode in node["languages"].Children)
             {
                 var language = new Language
                 {
@@ -147,7 +147,7 @@ public class GrammarDefinition
                 if (langNode["extensions"] != null && langNode["extensions"].IsArray)
                 {
                     language.Extensions = new List<string>();
-                    foreach (JSONNode ext in langNode["extensions"].Children)
+                    foreach (var ext in langNode["extensions"].Children)
                     {
                         language.Extensions.Add(ext.Value);
                     }
@@ -156,7 +156,7 @@ public class GrammarDefinition
                 if (langNode["aliases"] != null && langNode["aliases"].IsArray)
                 {
                     language.Aliases = new List<string>();
-                    foreach (JSONNode alias in langNode["aliases"].Children)
+                    foreach (var alias in langNode["aliases"].Children)
                     {
                         language.Aliases.Add(alias.Value);
                     }
@@ -165,7 +165,7 @@ public class GrammarDefinition
                 if (langNode["mimetypes"] != null && langNode["mimetypes"].IsArray)
                 {
                     language.MimeTypes = new List<string>();
-                    foreach (JSONNode mime in langNode["mimetypes"].Children)
+                    foreach (var mime in langNode["mimetypes"].Children)
                     {
                         language.MimeTypes.Add(mime.Value);
                     }
@@ -178,7 +178,7 @@ public class GrammarDefinition
         if (node["grammars"] != null && node["grammars"].IsArray)
         {
             contributes.Grammars = new List<Grammar>();
-            foreach (JSONNode grammarNode in node["grammars"].Children)
+            foreach (var grammarNode in node["grammars"].Children)
             {
                 var grammar = new Grammar
                 {
@@ -190,7 +190,7 @@ public class GrammarDefinition
                 if (grammarNode["injectTo"] != null && grammarNode["injectTo"].IsArray)
                 {
                     grammar.InjectTo = new List<string>();
-                    foreach (JSONNode scope in grammarNode["injectTo"].Children)
+                    foreach (var scope in grammarNode["injectTo"].Children)
                     {
                         grammar.InjectTo.Add(scope.Value);
                     }
@@ -203,7 +203,7 @@ public class GrammarDefinition
         if (node["snippets"] != null && node["snippets"].IsArray)
         {
             contributes.Snippets = new List<Snippet>();
-            foreach (JSONNode snippetNode in node["snippets"].Children)
+            foreach (var snippetNode in node["snippets"].Children)
             {
                 contributes.Snippets.Add(new Snippet
                 {
@@ -225,7 +225,7 @@ public class GrammarDefinition
         if (node == null || node.IsNull)
             return null;
             
-        string value = node.Value;
+        var value = node.Value;
         return string.IsNullOrEmpty(value) ? null : value;
     }
 }

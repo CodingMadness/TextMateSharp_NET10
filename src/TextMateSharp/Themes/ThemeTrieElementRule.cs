@@ -32,7 +32,7 @@ public class ThemeTrieElementRule
 
     public static List<ThemeTrieElementRule> cloneArr(List<ThemeTrieElementRule> arr)
     {
-        List<ThemeTrieElementRule> r = new List<ThemeTrieElementRule>(arr.Count);
+        var r = new List<ThemeTrieElementRule>(arr.Count);
         for (int i = 0, len = arr.Count; i < len; i++)
         {
             r.Add(arr[i].Clone());
@@ -92,7 +92,7 @@ public class ThemeTrieElementRule
         {
             return false;
         }
-        ThemeTrieElementRule other = (ThemeTrieElementRule)obj;
+        var other = (ThemeTrieElementRule)obj;
         return background == other.background && fontStyle == other.fontStyle && foreground == other.foreground &&
                Equals(parentScopes, other.parentScopes) && scopeDepth == other.scopeDepth;
     }

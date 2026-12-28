@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using TextMateSharp.Grammars;
-using TextMateSharp.Internal.Grammars.Parser;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Internal.Utils;
 using TextMateSharp.Themes;
@@ -31,7 +30,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
     {
         _theme = theme;
 
-        foreach (IGrammar grammar in _grammars.Values)
+        foreach (var grammar in _grammars.Values)
             ((Grammar)grammar).OnDidChangeTheme();
 
     }
@@ -50,7 +49,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         if (injectionScopeNames != null)
         {
             _injectionGrammars.Add(grammar.GetScopeName(), injectionScopeNames);
-            foreach (string scopeName in injectionScopeNames)
+            foreach (var scopeName in injectionScopeNames)
             {
                 AddIncludedScope(scopeName, includedScopes);
             }
@@ -80,16 +79,17 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         return _theme.Match(scopeNames);
     }
 
-    public IGrammar GrammarForScopeName(
-        string scopeName,
+    public IGrammar? GrammarForScopeName(
+        string scopeName?,
         int initialLanguage,
-        Dictionary<string, int> embeddedLanguages,
-        Dictionary<string, int> tokenTypes,
-        BalancedBracketSelectors balancedBracketSelectors)
+        Dictionary<string, int>? embeddedLanguages,
+        Dictionary<string, int>? tokenTypes,
+        BalancedBracketSelectors? balancedBracketSelectors)
     {
-        if (!_grammars.TryGetValue(scopeName, out IGrammar value))
+        if (!_grammars.TryGetValue(scopeName, out var value))
         {
-            IRawGrammar rawGrammar = Lookup(scopeName);
+            var rawGrammar = Lookup(scopeName);
+
             if (rawGrammar == null)
             {
                 return null;
@@ -111,13 +111,13 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
 
     private static void CollectIncludedScopes(ICollection<string> result, IRawGrammar grammar)
     {
-        ICollection<IRawRule> patterns = grammar.GetPatterns();
+        var patterns = grammar.GetPatterns();
         if (patterns != null /* && Array.isArray(grammar.patterns) */)
         {
             ExtractIncludedScopesInPatterns(result, patterns);
         }
 
-        IRawRepository repository = grammar.GetRepository();
+        var repository = grammar.GetRepository();
         if (repository != null)
         {
             ExtractIncludedScopesInRepository(result, repository);
@@ -129,15 +129,15 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
 
     private static void ExtractIncludedScopesInPatterns(ICollection<string> result, ICollection<IRawRule> patterns)
     {
-        foreach (IRawRule pattern in patterns)
+        foreach (var pattern in patterns)
         {
-            ICollection<IRawRule> p = pattern.GetPatterns();
+            var p = pattern.GetPatterns();
             if (p != null)
             {
                 ExtractIncludedScopesInPatterns(result, p);
             }
 
-            string include = pattern.GetInclude();
+            var include = pattern.GetInclude();
             if (include == null)
             {
                 continue;
@@ -155,7 +155,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
                 continue;
             }
 
-            int sharpIndex = include.IndexOf('#');
+            var sharpIndex = include.IndexOf('#');
             if (sharpIndex >= 0)
             {
                 AddIncludedScope(include.SubstringAtIndexes(0, sharpIndex), result);
@@ -187,10 +187,10 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         Raw rawRepository = (Raw)repository;
         foreach (string key in rawRepository.Keys)
         {
-            IRawRule rule = (IRawRule)rawRepository[key];
+            var rule = (IRawRule)rawRepository[key];
 
-            ICollection<IRawRule> patterns = rule.GetPatterns();
-            IRawRepository repositoryRule = rule.GetRepository();
+            var patterns = rule.GetPatterns();
+            var repositoryRule = rule.GetRepository();
 
             if (patterns != null)
             {

@@ -23,11 +23,11 @@ public sealed class NameMatcher : IMatchesName<List<string>>
             return false;
         }
 
-        int lastIndex = 0;
-        foreach (string identifier in identifers)
+        var lastIndex = 0;
+        foreach (var identifier in identifers)
         {
-            bool found = false;
-            for (int i = lastIndex; i < scopes.Count; i++)
+            var found = false;
+            for (var i = lastIndex; i < scopes.Count; i++)
             {
                 if (ScopesAreMatching(scopes[i], identifier))
                 {
@@ -57,7 +57,7 @@ public sealed class NameMatcher : IMatchesName<List<string>>
         {
             return true;
         }
-        int len = scopeName.Length;
+        var len = scopeName.Length;
         return thisScopeName.Length > len && thisScopeName[len] == '.' && thisScopeName.SubstringAtIndexes(0, len).Equals(scopeName);
     }
 }

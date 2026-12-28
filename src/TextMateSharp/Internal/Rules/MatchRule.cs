@@ -9,7 +9,7 @@ public sealed class MatchRule : Rule
     private readonly RegExpSource _match;
     private RegExpSourceList _cachedCompiledPatterns;
 
-    internal MatchRule(RuleId id, string name, string match, List<CaptureRule> captures) : base(id, name, null)
+    internal MatchRule(RuleId? id, string? name, string? match, List<CaptureRule>? captures) : base(id, name, null)
     {
         _match = new RegExpSource(match, Id);
         Captures = captures;

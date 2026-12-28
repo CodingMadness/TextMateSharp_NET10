@@ -20,20 +20,20 @@ public static class GrammarReader
     /// <exception cref="InvalidDataException">The contents hold no dictionary at their root.</exception>
     public static IRawGrammar ReadGrammarSync(StreamReader reader)
     {
-        string contents = reader.ReadToEnd();
+        var contents = reader.ReadToEnd();
 
-        int start = SkipLeadingWhitespace(contents);
+        var start = SkipLeadingWhitespace(contents);
         if (start < contents.Length && contents[start] == '<')
         {
             // XmlReader refuses anything before the XML declaration
-            XMLPListParser<IRawGrammar> xmlParser = new XMLPListParser<IRawGrammar>(false);
-            using (StringReader stringReader = new StringReader(contents.Substring(start)))
+            var xmlParser = new XMLPListParser<IRawGrammar>(false);
+            using (var stringReader = new StringReader(contents.Substring(start)))
             {
                 return EnsureGrammar(xmlParser.Parse(stringReader));
             }
         }
 
-        JSONPListParser<IRawGrammar> parser = new JSONPListParser<IRawGrammar>(false);
+        var parser = new JSONPListParser<IRawGrammar>(false);
         return EnsureGrammar(parser.Parse(contents));
     }
 
@@ -49,7 +49,7 @@ public static class GrammarReader
         if (!stream.CanSeek)
         {
             // Looking at the first bytes needs a way back to them
-            using (MemoryStream buffer = new MemoryStream())
+            using (var buffer = new MemoryStream())
             {
                 stream.CopyTo(buffer);
                 buffer.Position = 0;
@@ -57,16 +57,16 @@ public static class GrammarReader
             }
         }
 
-        long origin = stream.Position;
+        var origin = stream.Position;
         if (SkipToXmlStart(stream))
         {
             // XmlReader takes the bytes, so the XML declaration's encoding counts
-            XMLPListParser<IRawGrammar> xmlParser = new XMLPListParser<IRawGrammar>(false);
+            var xmlParser = new XMLPListParser<IRawGrammar>(false);
             return EnsureGrammar(xmlParser.Parse(stream));
         }
 
         stream.Position = origin;
-        using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
+        using (var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
         {
             return ReadGrammarSync(reader);
         }
@@ -81,7 +81,7 @@ public static class GrammarReader
 
     private static int SkipLeadingWhitespace(string contents)
     {
-        int i = 0;
+        var i = 0;
         while (i < contents.Length && (contents[i] == '\uFEFF' || char.IsWhiteSpace(contents[i])))
             i++;
         return i;
@@ -94,7 +94,7 @@ public static class GrammarReader
     /// </summary>
     private static bool SkipToXmlStart(Stream stream)
     {
-        int b = stream.ReadByte();
+        var b = stream.ReadByte();
         if (b == 0xEF)
         {
             if (stream.ReadByte() != 0xBB || stream.ReadByte() != 0xBF)

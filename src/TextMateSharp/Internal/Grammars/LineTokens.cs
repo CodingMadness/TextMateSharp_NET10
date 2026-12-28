@@ -1,20 +1,25 @@
+using System;
 using System.Collections.Generic;
-using TextMateSharp.Grammar;
+using TextMateSharp.Grammars;
 using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
 
+internal sealed record BinaryToken(int Start, int End, int MetaDataAsPackedBits) : IToken
+{
+    Index IToken.Start => Start;
+
+    Index IToken.End => End;
+}
+
 internal sealed class LineTokens
 {
     // used only if `_emitBinaryTokens` is false.
-    private readonly List<IToken> _tokens;
-
+    private readonly List<IToken>? _tokens;
+    // used only if _emitBinaryTokens is true.
+    private int _lastTokenEndIndex;
     private readonly bool _emitBinaryTokens;
 
-    // used only if `_emitBinaryTokens` is true.
-    private readonly List<int> binaryTokens;
-
-    private int _lastTokenEndIndex;
     private readonly List<TokenTypeMatcher> _tokenTypeOverrides;
 
     private readonly BalancedBracketSelectors _balancedBracketSelectors;
@@ -28,23 +33,18 @@ internal sealed class LineTokens
         if (_emitBinaryTokens)
         {
             _tokens = null;
-            binaryTokens = new List<int>();
+            binaryTokens = [];
         }
         else
         {
-            _tokens = new List<IToken>();
+            _tokens = [];
             binaryTokens = null;
         }
         _tokenTypeOverrides = tokenTypeOverrides;
         _balancedBracketSelectors = balancedBracketSelectors;
     }
 
-    internal void Produce(StateStack stack, int endIndex)
-    {
-        ProduceFromScopes(stack.ContentNameScopesList, endIndex);
-    }
-
-    internal void ProduceFromScopes(AttributedScopeStack scopesList, int endIndex)
+    internal void ProduceFromScopes(AttributedScopeStack? scopesList, int endIndex)
     {
         if (_lastTokenEndIndex >= endIndex)
         {
@@ -53,7 +53,7 @@ internal sealed class LineTokens
 
         if (_emitBinaryTokens)
         {
-            int metadata = scopesList.TokenAttributes;
+            var metadata = scopesList.TokenAttributes;
 
             var containsBalancedBrackets = false;
             var balancedBracketSelectors = _balancedBracketSelectors;
@@ -99,7 +99,7 @@ internal sealed class LineTokens
                     0);
             }
 
-            if (binaryTokens.Count != 0 && binaryTokens[binaryTokens.Count - 1] == metadata)
+            if (binaryTokens.Count != 0 && binaryTokens[^1] == metadata)
             {
                 // no need to push a token with the same metadata
                 _lastTokenEndIndex = endIndex;
@@ -113,7 +113,7 @@ internal sealed class LineTokens
             return;
         }
 
-        List<string> scopes = scopesList.GetScopeNames();
+        var scopes = scopesList.GetScopeNames();
 
         _tokens.Add(new Token(
             _lastTokenEndIndex >= 0 ? _lastTokenEndIndex : 0,
@@ -123,10 +123,9 @@ internal sealed class LineTokens
         _lastTokenEndIndex = endIndex;
     }
 
-
     internal IToken[] GetResult(StateStack stack, int lineLength)
     {
-        if (_tokens.Count != 0 && _tokens[_tokens.Count - 1].StartIndex == lineLength - 1)
+        if (_tokens.Count != 0 && _tokens[^1].Start == lineLength - 1)
         {
             // pop produced token for newline
             _tokens.RemoveAt(_tokens.Count - 1);
@@ -136,7 +135,7 @@ internal sealed class LineTokens
         {
             _lastTokenEndIndex = -1;
             Produce(stack, lineLength);
-            _tokens[_tokens.Count - 1].StartIndex = 0;
+            _tokens[^1].Start = 0;
         }
 
         return _tokens.ToArray();
@@ -144,7 +143,7 @@ internal sealed class LineTokens
 
     internal int[] GetBinaryResult(StateStack stack, int lineLength)
     {
-        if (binaryTokens.Count != 0 && binaryTokens[binaryTokens.Count - 2] == lineLength - 1)
+        if (binaryTokens.Count != 0 && binaryTokens[^2] == lineLength - 1)
         {
             // pop produced token for newline
             binaryTokens.RemoveAt(binaryTokens.Count - 1);
@@ -155,10 +154,11 @@ internal sealed class LineTokens
         {
             _lastTokenEndIndex = -1;
             Produce(stack, lineLength);
-            binaryTokens[binaryTokens.Count - 2] = 0;
+            binaryTokens[^2] = 0;
         }
 
-        int[] result = new int[binaryTokens.Count];
+        var result = new int[binaryTokens.Count];
+
         for (int i = 0, len = binaryTokens.Count; i < len; i++)
         {
             result[i] = binaryTokens[i];

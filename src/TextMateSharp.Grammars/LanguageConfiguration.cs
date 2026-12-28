@@ -30,12 +30,12 @@ public class LanguageConfiguration
         if (string.IsNullOrEmpty(configurationFile))
             return null;
 
-        using (Stream stream = ResourceLoader.TryOpenLanguageConfiguration(grammarName, configurationFile))
+        using (var stream = ResourceLoader.TryOpenLanguageConfiguration(grammarName, configurationFile))
         {
             if (stream == null)
                 return null;
 
-            using (StreamReader reader = new StreamReader(stream))
+            using (var reader = new StreamReader(stream))
             {
                 return Parse(reader.ReadToEnd());
             }
@@ -58,7 +58,7 @@ public class LanguageConfiguration
 
     public static LanguageConfiguration Parse(string jsonContent)
     {
-        JSONNode json = JSON.Parse(jsonContent);
+        var json = JSON.Parse(jsonContent);
         if (json == null)
             return null;
 
@@ -134,7 +134,7 @@ public class LanguageConfiguration
     private static StringPair[] ParseBrackets(JSONNode node)
     {
         var brackets = new List<StringPair>();
-        foreach (JSONNode bracketPair in node.Children)
+        foreach (var bracketPair in node.Children)
         {
             if (bracketPair.IsArray && bracketPair.Count >= 2)
             {
@@ -169,15 +169,15 @@ public class LanguageConfiguration
         var charPairs = new List<CharacterPair>();
         var autoPairs = new List<AutoPair>();
 
-        foreach (JSONNode pairNode in node.Children)
+        foreach (var pairNode in node.Children)
         {
             if (pairNode.IsArray)
             {
                 // It's a simple character pair like ["(", ")"]
                 var pair = new List<char>();
-                foreach (JSONNode charNode in pairNode.Children)
+                foreach (var charNode in pairNode.Children)
                 {
-                    string value = charNode.Value;
+                    var value = charNode.Value;
                     if (!string.IsNullOrEmpty(value))
                     {
                         pair.Add(value[0]);
@@ -200,7 +200,7 @@ public class LanguageConfiguration
                 if (pairNode["notIn"] != null && pairNode["notIn"].IsArray)
                 {
                     var notIn = new List<string>();
-                    foreach (JSONNode notInNode in pairNode["notIn"].Children)
+                    foreach (var notInNode in pairNode["notIn"].Children)
                     {
                         notIn.Add(notInNode.Value);
                     }
@@ -221,14 +221,14 @@ public class LanguageConfiguration
     {
         var surroundingPairs = new List<CharacterPair>();
 
-        foreach (JSONNode pairNode in node.Children)
+        foreach (var pairNode in node.Children)
         {
             if (pairNode.IsArray)
             {
                 var pair = new List<char>();
-                foreach (JSONNode charNode in pairNode.Children)
+                foreach (var charNode in pairNode.Children)
                 {
-                    string value = charNode.Value;
+                    var value = charNode.Value;
                     if (!string.IsNullOrEmpty(value))
                     {
                         pair.Add(value[0]);
@@ -283,7 +283,7 @@ public class LanguageConfiguration
     {
         var enterRules = new EnterRules();
 
-        foreach (JSONNode ruleNode in node.Children)
+        foreach (var ruleNode in node.Children)
         {
             if (ruleNode.IsObject)
             {
@@ -452,7 +452,7 @@ public class LanguageSnippets
 
     public static LanguageSnippets Parse(string jsonContent)
     {
-        JSONNode json = JSON.Parse(jsonContent);
+        var json = JSON.Parse(jsonContent);
         if (json == null)
             return null;
 
@@ -471,7 +471,7 @@ public class LanguageSnippets
                 if (kvp.Value["body"].IsArray)
                 {
                     var bodyList = new List<string>();
-                    foreach (JSONNode bodyNode in kvp.Value["body"].Children)
+                    foreach (var bodyNode in kvp.Value["body"].Children)
                     {
                         bodyList.Add(bodyNode.Value);
                     }

@@ -37,10 +37,10 @@ class DecodeMap
             return tokens;
         }
 
-        ReadOnlySpan<char> scopeSpan = scope.AsSpan();
+        var scopeSpan = scope.AsSpan();
 
-        int tokenCount = 1;
-        for (int i = 0; i < scopeSpan.Length; i++)
+        var tokenCount = 1;
+        for (var i = 0; i < scopeSpan.Length; i++)
         {
             if (scopeSpan[i] == ScopeSeparator)
             {
@@ -50,16 +50,16 @@ class DecodeMap
 
         tokens = new int[tokenCount];
 
-        int tokenIndex = 0;
-        int start = 0;
-        for (int i = 0; i <= scopeSpan.Length; i++)
+        var tokenIndex = 0;
+        var start = 0;
+        for (var i = 0; i <= scopeSpan.Length; i++)
         {
             if (i == scopeSpan.Length || scopeSpan[i] == ScopeSeparator)
             {
-                int length = i - start;
-                string token = scope.Substring(start, length);
+                var length = i - start;
+                var token = scope.Substring(start, length);
 
-                if (!_tokenToTokenId.TryGetValue(token, out int tokenId))
+                if (!_tokenToTokenId.TryGetValue(token, out var tokenId))
                 {
                     tokenId = ++lastAssignedId;
                     _tokenToTokenId[token] = tokenId;
@@ -79,11 +79,11 @@ class DecodeMap
 
     public string GetToken(Dictionary<int, bool> tokenMap)
     {
-        StringBuilder result = new StringBuilder();
-        bool isFirst = true;
-        for (int i = 1; i <= lastAssignedId; i++)
+        var result = new StringBuilder();
+        var isFirst = true;
+        for (var i = 1; i <= lastAssignedId; i++)
         {
-            if (tokenMap.TryGetValue(i, out bool isPresent) && isPresent)
+            if (tokenMap.TryGetValue(i, out var isPresent) && isPresent)
             {
                 if (!isFirst)
                 {

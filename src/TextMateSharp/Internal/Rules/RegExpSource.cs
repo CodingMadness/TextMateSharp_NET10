@@ -69,14 +69,14 @@ internal sealed class RegExpSource
     {
         if (regExpSource != null)
         {
-            int len = regExpSource.Length;
+            var len = regExpSource.Length;
             char ch;
             char nextCh;
-            int lastPushedPos = 0;
-            StringBuilder output = new StringBuilder();
+            var lastPushedPos = 0;
+            var output = new StringBuilder();
 
-            bool hasAnchor = false;
-            for (int pos = 0; pos < len; pos++)
+            var hasAnchor = false;
+            for (var pos = 0; pos < len; pos++)
             {
                 ch = regExpSource[pos];
 
@@ -121,13 +121,13 @@ internal sealed class RegExpSource
 
     internal string ResolveBackReferences(ReadOnlyMemory<char> lineText, OnigCaptureIndex[] captureIndices)
     {
-        List<string> capturedValues = new List<string>(captureIndices.Length);
+        var capturedValues = new List<string>(captureIndices.Length);
 
         try
         {
-            for (int i = 0; i < captureIndices.Length; i++)
+            for (var i = 0; i < captureIndices.Length; i++)
             {
-                OnigCaptureIndex captureIndex = captureIndices[i];
+                var captureIndex = captureIndices[i];
                 capturedValues.Add(lineText.SubstringAtIndexes(
                     captureIndex.Start,
                     captureIndex.End));
@@ -137,8 +137,8 @@ internal sealed class RegExpSource
             {
                 try
                 {
-                    string value = m.Value;
-                    int index = int.Parse(m.Value.SubstringAtIndexes(1, value.Length));
+                    var value = m.Value;
+                    var index = int.Parse(m.Value.SubstringAtIndexes(1, value.Length));
                     return EscapeRegExpCharacters(capturedValues.Count > index ? capturedValues[index] : "");
                 }
                 catch (Exception)
@@ -157,11 +157,11 @@ internal sealed class RegExpSource
 
     private static string EscapeRegExpCharacters(string value)
     {
-        int valueLen = value.Length;
+        var valueLen = value.Length;
         var sb = new StringBuilder(valueLen);
-        for (int i = 0; i < valueLen; i++)
+        for (var i = 0; i < valueLen; i++)
         {
-            char ch = value[i];
+            var ch = value[i];
             if (char.IsSurrogate(ch))
             {
                 if (char.IsHighSurrogate(ch) && i + 1 < valueLen && char.IsLowSurrogate(value[i + 1]))
@@ -215,13 +215,13 @@ internal sealed class RegExpSource
 
     private RegExpSourceAnchorCache BuildAnchorCache()
     {
-        string source = _source;
+        var source = _source;
         var sourceLen = source.Length;
 
-        StringBuilder A0_G0_result = new StringBuilder(sourceLen);
-        StringBuilder A0_G1_result = new StringBuilder(sourceLen);
-        StringBuilder A1_G0_result = new StringBuilder(sourceLen);
-        StringBuilder A1_G1_result = new StringBuilder(sourceLen);
+        var A0_G0_result = new StringBuilder(sourceLen);
+        var A0_G1_result = new StringBuilder(sourceLen);
+        var A1_G0_result = new StringBuilder(sourceLen);
+        var A1_G1_result = new StringBuilder(sourceLen);
 
         int pos;
         int len;

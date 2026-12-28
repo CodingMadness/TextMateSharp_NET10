@@ -15,7 +15,7 @@ public interface IRawRepository
 
     void SetSelf(IRawRule raw);
 
-    void SetBase(IRawRule ruleBase);
+    void SetBase(IRawRule? ruleBase);
 
     ICollection<IRawRule>? GetPatterns();
 }

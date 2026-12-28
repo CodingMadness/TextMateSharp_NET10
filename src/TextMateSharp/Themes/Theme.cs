@@ -20,30 +20,30 @@ public class Theme
         IRawTheme source,
         IRegistryOptions registryOptions)
     {
-        ColorMap colorMap = new ColorMap();
+        var colorMap = new ColorMap();
         var guiColorsDictionary = new Dictionary<string, string>();
 
         var themeRuleList = ParsedTheme.ParseTheme(source);
 
-        ParsedTheme theme = ParsedTheme.CreateFromParsedTheme(
+        var theme = ParsedTheme.CreateFromParsedTheme(
             themeRuleList,
             colorMap);
 
         // Follow the whole include chain, as VS Code does: the theme includes B, which
         // includes C, and so on. Each name is followed once, so a chain that comes back
         // to a theme already included ends there.
-        List<ParsedTheme> includes = new List<ParsedTheme>();
-        List<IRawTheme> themeIncludes = new List<IRawTheme>();
-        HashSet<string> followedIncludes = new HashSet<string>(StringComparer.Ordinal);
-        IRawTheme current = source;
+        var includes = new List<ParsedTheme>();
+        var themeIncludes = new List<IRawTheme>();
+        var followedIncludes = new HashSet<string>(StringComparer.Ordinal);
+        var current = source;
         while (true)
         {
-            string includeName = current.GetInclude();
+            var includeName = current.GetInclude();
             if (string.IsNullOrEmpty(includeName) || !followedIncludes.Add(includeName))
                 break;
 
-            List<ParsedThemeRule> includeRules = ParsedTheme.ParseInclude(
-                current, registryOptions, out IRawTheme themeInclude);
+            var includeRules = ParsedTheme.ParseInclude(
+                current, registryOptions, out var themeInclude);
             if (themeInclude == null)
                 break;
 
@@ -61,7 +61,7 @@ public class Theme
 
         // First get colors from the farthest include, then let each theme closer to the
         // source, and the source itself, overwrite them.
-        for (int i = themeIncludes.Count - 1; i >= 0; i--)
+        for (var i = themeIncludes.Count - 1; i >= 0; i--)
         {
             ParsedTheme.ParsedGuiColors(themeIncludes[i], guiColorsDictionary);
         }
@@ -80,15 +80,15 @@ public class Theme
 
     public List<ThemeTrieElementRule> Match(IList<string> scopeNames)
     {
-        List<ThemeTrieElementRule> result = new List<ThemeTrieElementRule>();
+        var result = new List<ThemeTrieElementRule>();
 
-        for (int i = scopeNames.Count - 1; i >= 0; i--)
+        for (var i = scopeNames.Count - 1; i >= 0; i--)
             result.AddRange(_theme.Match(scopeNames[i]));
 
         // Then each included theme, in the order the chain includes them
-        foreach (ParsedTheme include in _includes)
+        foreach (var include in _includes)
         {
-            for (int i = scopeNames.Count - 1; i >= 0; i--)
+            for (var i = scopeNames.Count - 1; i >= 0; i--)
                 result.AddRange(include.Match(scopeNames[i]));
         }
 
@@ -97,10 +97,10 @@ public class Theme
 
     public ReadOnlyDictionary<string, string> GetGuiColorDictionary()
     {
-        ReadOnlyDictionary<string, string> result = Volatile.Read(ref _cachedGuiColorDictionary);
+        var result = Volatile.Read(ref _cachedGuiColorDictionary);
         if (result == null)
         {
-            ReadOnlyDictionary<string, string> candidate = new ReadOnlyDictionary<string, string>(_guiColorDictionary);
+            var candidate = new ReadOnlyDictionary<string, string>(_guiColorDictionary);
             result = Interlocked.CompareExchange(ref _cachedGuiColorDictionary, candidate, null)
                      ?? candidate;
         }
@@ -140,7 +140,7 @@ class ParsedTheme
     // Static sort comparison to avoid delegate allocation per sort call
     private static readonly Comparison<ParsedThemeRule> _themeRuleComparison = (a, b) =>
     {
-        int r = StringUtils.StrCmp(a.scope, b.scope);
+        var r = StringUtils.StrCmp(a.scope, b.scope);
         if (r != 0)
             return r;
 
@@ -153,7 +153,7 @@ class ParsedTheme
 
     internal static List<ParsedThemeRule> ParseTheme(IRawTheme source)
     {
-        List<ParsedThemeRule> result = new List<ParsedThemeRule>();
+        var result = new List<ParsedThemeRule>();
 
         // process theme rules in vscode-textmate format:
         // see https://github.com/microsoft/vscode-textmate/tree/main/test-cases/themes
@@ -189,7 +189,7 @@ class ParsedTheme
         IRegistryOptions registryOptions,
         out IRawTheme themeInclude)
     {
-        string include = source.GetInclude();
+        var include = source.GetInclude();
 
         if (string.IsNullOrEmpty(include))
         {
@@ -212,21 +212,21 @@ class ParsedTheme
         if (settings == null)
             return;
 
-        int i = 0;
-        foreach (IRawThemeSetting entry in settings)
+        var i = 0;
+        foreach (var entry in settings)
         {
             if (entry.GetSetting() == null)
             {
                 continue;
             }
 
-            object settingScope = entry.GetScope();
+            var settingScope = entry.GetScope();
             List<string> scopes;
             const char separator = ',';
             if (settingScope is string scopeStr)
             {
                 // remove leading and trailing commas
-                ReadOnlySpan<char> trimmedScope = scopeStr.AsSpan().Trim(separator);
+                var trimmedScope = scopeStr.AsSpan().Trim(separator);
 
                 if (trimmedScope.Length == 0)
                 {
@@ -238,8 +238,8 @@ class ParsedTheme
                 else
                 {
                     // Count commas to pre-size list and avoid over-allocation
-                    int commaCount = 0;
-                    for (int k = 0; k < trimmedScope.Length; k++)
+                    var commaCount = 0;
+                    for (var k = 0; k < trimmedScope.Length; k++)
                     {
                         if (trimmedScope[k] == separator)
                             commaCount++;
@@ -250,7 +250,7 @@ class ParsedTheme
                     // Span-based split avoids intermediate string[] allocation from String.Split
                     while (trimmedScope.Length > 0)
                     {
-                        int commaIndex = trimmedScope.IndexOf(separator);
+                        var commaIndex = trimmedScope.IndexOf(separator);
                         if (commaIndex < 0)
                         {
                             // ToString() allocates the final string required by ParsedThemeRule.
@@ -259,7 +259,7 @@ class ParsedTheme
                             break;
                         }
 
-                        ReadOnlySpan<char> segment = trimmedScope.Slice(0, commaIndex);
+                        var segment = trimmedScope.Slice(0, commaIndex);
                         if (segment.Length > 0)
                             // ToString() allocates the final string required by ParsedThemeRule.
                             // This allocation is necessary as ParsedThemeRule stores string fields.
@@ -274,7 +274,7 @@ class ParsedTheme
                 // A loop avoids LINQ's OfType<string>() iterator/IEnumerable allocation.
                 // An entry that isn't a string is left out.
                 scopes = new List<string>(scopeList.Count);
-                for (int k = 0; k < scopeList.Count; k++)
+                for (var k = 0; k < scopeList.Count; k++)
                 {
                     if (scopeList[k] is string scopeEntry)
                     {
@@ -288,8 +288,8 @@ class ParsedTheme
                 scopes.Add(string.Empty);
             }
 
-            FontStyle fontStyle = FontStyle.NotSet;
-            object settingsFontStyle = entry.GetSetting().GetFontStyle();
+            var fontStyle = FontStyle.NotSet;
+            var settingsFontStyle = entry.GetSetting().GetFontStyle();
             if (settingsFontStyle is string fontStyleStr)
             {
                 // Span-based parsing avoids string[] allocation from String.Split.
@@ -312,16 +312,16 @@ class ParsedTheme
             }
             for (int j = 0, lenJ = scopes.Count; j < lenJ; j++)
             {
-                string _scope = scopes[j].Trim();
+                var _scope = scopes[j].Trim();
 
                 // Extract scope (last segment) and parentScopes (all segments reversed)
                 // in a single method call, eliminating redundant string scans from the
                 // previous LastIndexOf + Substring + BuildReversedSegments approach.
-                ExtractScopeAndParents(_scope, out string scope, out List<string> parentScopes);
+                ExtractScopeAndParents(_scope, out var scope, out var parentScopes);
 
-                string name = entry.GetName();
+                var name = entry.GetName();
 
-                ParsedThemeRule t = new ParsedThemeRule(name, scope, parentScopes, i, fontStyle, foreground, background);
+                var t = new ParsedThemeRule(name, scope, parentScopes, i, fontStyle, foreground, background);
                 parsedThemeRules.Add(t);
             }
             i++;
@@ -336,10 +336,10 @@ class ParsedTheme
     /// </summary>
     private static FontStyle ParseFontStyle(ReadOnlySpan<char> value)
     {
-        FontStyle fontStyle = FontStyle.None;
+        var fontStyle = FontStyle.None;
         while (value.Length > 0)
         {
-            int spaceIndex = value.IndexOf(SpaceChar);
+            var spaceIndex = value.IndexOf(SpaceChar);
             ReadOnlySpan<char> segment;
 
             if (spaceIndex < 0)
@@ -385,11 +385,11 @@ class ParsedTheme
     /// <param name="parentScopes">All segments in reverse order, or null if single-segment.</param>
     private static void ExtractScopeAndParents(string value, out string scope, out List<string> parentScopes)
     {
-        ReadOnlySpan<char> span = value.AsSpan();
+        var span = value.AsSpan();
 
         // Count segments with a single forward pass
-        int segmentCount = 1;
-        for (int i = 0; i < span.Length; i++)
+        var segmentCount = 1;
+        for (var i = 0; i < span.Length; i++)
         {
             if (span[i] == SpaceChar)
                 segmentCount++;
@@ -407,16 +407,16 @@ class ParsedTheme
 
         // Walk backwards through the span to build the reversed segment list.
         // The first segment encountered (rightmost in original string) is the scope.
-        int end = span.Length;
+        var end = span.Length;
         scope = null;
 
-        for (int i = span.Length - 1; i >= 0; i--)
+        for (var i = span.Length - 1; i >= 0; i--)
         {
             if (span[i] == SpaceChar)
             {
                 // Substring allocates a new string. This is necessary because downstream
                 // consumers (ParsedThemeRule, ThemeTrieElement) store and operate on strings
-                string segment = value.Substring(i + 1, end - i - 1);
+                var segment = value.Substring(i + 1, end - i - 1);
                 scope ??= segment;
                 parentScopes.Add(segment);
                 end = i;
@@ -424,7 +424,7 @@ class ParsedTheme
         }
 
         // Add first (leftmost) segment. Substring allocation is necessary for storage
-        string firstSegment = value.Substring(0, end);
+        var firstSegment = value.Substring(0, end);
         parentScopes.Add(firstSegment);
     }
 
@@ -446,15 +446,15 @@ class ParsedTheme
         parsedThemeRules.Sort(_themeRuleComparison);
 
         // Determine defaults
-        FontStyle defaultFontStyle = FontStyle.None;
-        string defaultForeground = "#000000";
-        string defaultBackground = "#ffffff";
+        var defaultFontStyle = FontStyle.None;
+        var defaultForeground = "#000000";
+        var defaultBackground = "#ffffff";
 
         // Use an index cursor instead of RemoveAt(0) which is O(n) due to array shifting
-        int startIndex = 0;
+        var startIndex = 0;
         while (startIndex < parsedThemeRules.Count && string.IsNullOrEmpty(parsedThemeRules[startIndex].scope))
         {
-            ParsedThemeRule incomingDefaults = parsedThemeRules[startIndex];
+            var incomingDefaults = parsedThemeRules[startIndex];
             startIndex++;
 
             if (incomingDefaults.fontStyle != FontStyle.NotSet)
@@ -470,16 +470,16 @@ class ParsedTheme
                 defaultBackground = incomingDefaults.background;
             }
         }
-        ThemeTrieElementRule defaults = new ThemeTrieElementRule(string.Empty, 0, null, defaultFontStyle,
+        var defaults = new ThemeTrieElementRule(string.Empty, 0, null, defaultFontStyle,
             colorMap.GetId(defaultForeground), colorMap.GetId(defaultBackground));
 
-        ThemeTrieElement root = new ThemeTrieElement(new ThemeTrieElementRule(string.Empty, 0, null, FontStyle.NotSet, 0, 0),
+        var root = new ThemeTrieElement(new ThemeTrieElementRule(string.Empty, 0, null, FontStyle.NotSet, 0, 0),
             new List<ThemeTrieElementRule>());
 
         // Iterate from startIndex to skip already-processed default rules
-        for (int i = startIndex; i < parsedThemeRules.Count; i++)
+        for (var i = startIndex; i < parsedThemeRules.Count; i++)
         {
-            ParsedThemeRule rule = parsedThemeRules[i];
+            var rule = parsedThemeRules[i];
             root.Insert(rule.name, 0, rule.scope, rule.parentScopes, rule.fontStyle, colorMap.GetId(rule.foreground),
                 colorMap.GetId(rule.background));
         }

@@ -118,7 +118,7 @@ public class TMModel : ITMModel
                 if (_task != null)
                     return;
 
-                CancellationTokenSource cts = _cts;
+                var cts = _cts;
                 if (cts == null)
                     return;
 
@@ -193,7 +193,7 @@ public class TMModel : ITMModel
                 ObserveTask(task);
 
                 // When the worker task completes, dispose this instance
-                Task continuation = task.ContinueWith(_ =>
+                var continuation = task.ContinueWith(_ =>
                 {
                     try
                     {
@@ -332,8 +332,8 @@ public class TMModel : ITMModel
             // but it is owned by this TokenizerThread's CancellationTokenSource (_cts).
             // We intentionally do NOT dispose cancellationToken.WaitHandle directly; disposing _cts in Dispose()
             // releases any resources associated with the token (including its underlying wait handle).
-            WaitHandle cancellationHandle = cancellationToken.WaitHandle;
-            WaitHandle[] waitHandles = new[] { workAvailable, cancellationHandle };
+            var cancellationHandle = cancellationToken.WaitHandle;
+            var waitHandles = new[] { workAvailable, cancellationHandle };
 
             try
             {
@@ -350,7 +350,7 @@ public class TMModel : ITMModel
                             break;
                     }
 
-                    int toProcess = -1;
+                    var toProcess = -1;
 
                     // Snapshot _grammar under lock so we get a consistent read.
                     // SetGrammar can change _grammar on the UI thread at any time.
@@ -397,7 +397,7 @@ public class TMModel : ITMModel
                         continue;
                     }
 
-                    IModelLines lines = model._lines;
+                    var lines = model._lines;
 
                     bool isInvalid;
                     lock (model._lock)
@@ -406,7 +406,7 @@ public class TMModel : ITMModel
                         if (model._thread != this)
                             break;
 
-                        ModelLine modelLine = lines.Get(toProcess);
+                        var modelLine = lines.Get(toProcess);
                         isInvalid = modelLine != null && modelLine.IsInvalid;
 
                         // A forced range tokenized the line this walk paused on, and the walk owes the lines below it
@@ -478,9 +478,9 @@ public class TMModel : ITMModel
 
             model.BuildEventWithCallback(eventBuilder =>
             {
-                IModelLines lines = model._lines;
+                var lines = model._lines;
 
-                int toLineIndex = toLineIndexOrNull ?? 0;
+                var toLineIndex = toLineIndexOrNull ?? 0;
                 if (toLineIndexOrNull == null || toLineIndex >= lines.GetNumberOfLines())
                 {
                     toLineIndex = lines.GetNumberOfLines() - 1;
@@ -497,7 +497,7 @@ public class TMModel : ITMModel
                 // - MAX_ALLOWED_TIME is reached
                 // - tokenizing the next line would go above MAX_ALLOWED_TIME
 
-                int lineIndex = startLine;
+                var lineIndex = startLine;
                 while (lineIndex <= toLineIndex && lineIndex < lines.GetNumberOfLines())
                 {
                     elapsedTime = _stopwatch.ElapsedMilliseconds;
@@ -557,9 +557,9 @@ public class TMModel : ITMModel
             if (tokenizer == null || lines == null)
                 return startIndex;
 
-            TimeSpan stopLineTokenizationAfter = TimeSpan.FromMilliseconds(3000);
-            int nextInvalidLineIndex = startIndex;
-            int lineIndex = startIndex;
+            var stopLineTokenizationAfter = TimeSpan.FromMilliseconds(3000);
+            var nextInvalidLineIndex = startIndex;
+            var lineIndex = startIndex;
             while (lineIndex <= endLineIndex && lineIndex < lines.GetNumberOfLines())
             {
                 if (grammar != null && grammar.IsCompiling)
@@ -569,12 +569,12 @@ public class TMModel : ITMModel
                     return nextInvalidLineIndex;
                 }
 
-                int endStateIndex = lineIndex + 1;
+                var endStateIndex = lineIndex + 1;
                 LineTokens r = null;
                 LineText text = default;
                 ModelLine modelLine = null;
                 TMState startingState = null;
-                int lineVersion = 0;
+                var lineVersion = 0;
                 try
                 {
                     lock (model._lock)
@@ -618,7 +618,7 @@ public class TMModel : ITMModel
 
                 if (r != null && r.Tokens != null && r.Tokens.Count != 0)
                 {
-                    TMToken tmToken = r.Tokens[r.Tokens.Count - 1];
+                    var tmToken = r.Tokens[r.Tokens.Count - 1];
                     if (tmToken != null)
                     {
                         // Cannot have a stop offset before the last token
@@ -656,7 +656,7 @@ public class TMModel : ITMModel
                     }
 
                     // The line was invalidated after this run started, so these tokens may be for older text
-                    bool isOutdated = modelLine.Version != lineVersion;
+                    var isOutdated = modelLine.Version != lineVersion;
 
                     if (isOutdated && !modelLine.IsInvalid)
                     {
@@ -682,7 +682,7 @@ public class TMModel : ITMModel
 
                     if (endStateIndex < lines.GetNumberOfLines())
                     {
-                        ModelLine endStateLine = lines.Get(endStateIndex);
+                        var endStateLine = lines.Get(endStateIndex);
                         if (endStateLine?.State != null && r.EndState != null && r.EndState.Equals(endStateLine.State))
                         {
                             // The end state of this line remains the same
@@ -691,9 +691,9 @@ public class TMModel : ITMModel
                             while (nextInvalidLineIndex < lines.GetNumberOfLines()
                                    && (!isForced || nextInvalidLineIndex <= endLineIndex))
                             {
-                                bool isLastLine = nextInvalidLineIndex + 1 >= lines.GetNumberOfLines();
-                                ModelLine nextLine = lines.Get(nextInvalidLineIndex);
-                                ModelLine nextNextLine = !isLastLine ? lines.Get(nextInvalidLineIndex + 1) : null;
+                                var isLastLine = nextInvalidLineIndex + 1 >= lines.GetNumberOfLines();
+                                var nextLine = lines.Get(nextInvalidLineIndex);
+                                var nextNextLine = !isLastLine ? lines.Get(nextInvalidLineIndex + 1) : null;
                                 if (nextLine == null || nextLine.IsInvalid
                                                      || (!isLastLine && (nextNextLine == null || nextNextLine.State == null))
                                                      || (isLastLine && lastState == null))
@@ -752,8 +752,8 @@ public class TMModel : ITMModel
 
         TokenizerThread oldThread = null;
         TokenizerThread newThreadToRun = null;
-        bool shouldInvalidate = false;
-        int endLineIndex = 0;
+        var shouldInvalidate = false;
+        var endLineIndex = 0;
 
         // Single lock: snapshot old thread, bump epoch, apply new grammar
         // state, and install new thread - all atomically.
@@ -777,7 +777,7 @@ public class TMModel : ITMModel
             if (grammar != null)
             {
                 _tokenizer = new Tokenizer(grammar);
-                ModelLine firstLine = _lines.Get(0);
+                var firstLine = _lines.Get(0);
                 if (firstLine != null)
                 {
                     firstLine.State = _tokenizer.GetInitialState();
@@ -859,7 +859,7 @@ public class TMModel : ITMModel
         if (IsDisposed)
             return;
 
-        bool shouldStop = false;
+        var shouldStop = false;
 
         // Make remove + stop decision atomic relative to Add by synchronizing under _lock.
         // Correct lock ordering is: _lock -> listeners.
@@ -1020,7 +1020,7 @@ public class TMModel : ITMModel
                 return;
         }
 
-        ModelTokensChangedEventBuilder eventBuilder = new ModelTokensChangedEventBuilder(this);
+        var eventBuilder = new ModelTokensChangedEventBuilder(this);
 
         callback(eventBuilder);
 
@@ -1047,7 +1047,7 @@ public class TMModel : ITMModel
                 return;
         }
 
-        ModelTokensChangedEvent e = eventBuilder.Build();
+        var e = eventBuilder.Build();
         if (e != null)
         {
             Emit(e, expectedThread, expectedGrammarEpoch);
@@ -1090,9 +1090,9 @@ public class TMModel : ITMModel
         // Call the listeners outside the lock to avoid deadlocks. Listeners may synchronously call back into the model,
         // but they will see a consistent state because we release the lock before invoking them, and we re-check
         // IsDisposed and thread identity after the callback and before emitting.
-        for (int i = 0; i < listenerSnapshot.Length; i++)
+        for (var i = 0; i < listenerSnapshot.Length; i++)
         {
-            IModelTokensChangedListener listener = listenerSnapshot[i];
+            var listener = listenerSnapshot[i];
             if (listener == null)
             {
                 continue;
@@ -1158,7 +1158,7 @@ public class TMModel : ITMModel
             if (tokenizerThread == null || tokenizerThread.IsStopped)
                 return;
 
-            int lineCount = _lines.GetNumberOfLines();
+            var lineCount = _lines.GetNumberOfLines();
             if (lineCount <= 0)
                 return;
 
@@ -1205,7 +1205,7 @@ public class TMModel : ITMModel
             if (IsDisposed)
                 return null;
 
-            ModelLine line = _lines.Get(lineIndex);
+            var line = _lines.Get(lineIndex);
             if (line == null)
                 return null;
 
@@ -1236,7 +1236,7 @@ public class TMModel : ITMModel
             if (IsDisposed)
                 return false;
 
-            ModelLine line = _lines.Get(lineIndex);
+            var line = _lines.Get(lineIndex);
             if (line == null)
                 return false;
 
@@ -1260,7 +1260,7 @@ public class TMModel : ITMModel
             if (IsDisposed)
                 return;
 
-            ModelLine line = _lines.Get(lineIndex);
+            var line = _lines.Get(lineIndex);
             if (line == null)
                 return;
 
@@ -1279,10 +1279,10 @@ public class TMModel : ITMModel
     // A grammar change leaves lines without tokens but not marked invalid.
     private int FindLineToTokenize(int lineIndex)
     {
-        int lineCount = _lines.GetNumberOfLines();
-        for (int i = lineIndex; i < lineCount; i++)
+        var lineCount = _lines.GetNumberOfLines();
+        for (var i = lineIndex; i < lineCount; i++)
         {
-            ModelLine line = _lines.Get(i);
+            var line = _lines.Get(i);
             if (line != null && (line.IsInvalid || line.Tokens == null))
                 return i;
         }
@@ -1298,16 +1298,16 @@ public class TMModel : ITMModel
         TokenizerThread thread;
         lock (_lock)
         {
-            int lineCount = _lines.GetNumberOfLines();
+            var lineCount = _lines.GetNumberOfLines();
             if (lineCount != 0)
             {
                 // clamp to valid range
-                int clampedStart = Math.Max(0, iniLineIndex);
-                int clampedEnd = Math.Min(endLineIndex, lineCount - 1);
+                var clampedStart = Math.Max(0, iniLineIndex);
+                var clampedEnd = Math.Min(endLineIndex, lineCount - 1);
 
-                for (int i = clampedStart; i <= clampedEnd; i++)
+                for (var i = clampedStart; i <= clampedEnd; i++)
                 {
-                    ModelLine line = _lines.Get(i);
+                    var line = _lines.Get(i);
                     if (line != null)
                     {
                         line.IsInvalid = true;

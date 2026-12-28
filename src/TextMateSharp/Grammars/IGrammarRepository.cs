@@ -6,5 +6,5 @@ namespace TextMateSharp.Grammars;
 public interface IGrammarRepository
 {
     IRawGrammar? Lookup(string scopeName);
-    ICollection<string>? Injections(string targetScope);
+    ICollection<string>? Injections(string? targetScope);
 }

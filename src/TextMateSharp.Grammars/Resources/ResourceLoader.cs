@@ -11,7 +11,7 @@ internal class ResourceLoader
 
     internal static Stream OpenGrammarPackage(string grammarName)
     {
-        string grammarPackage = GrammarPrefix + grammarName.ToLowerInvariant() + ".package.json";
+        var grammarPackage = GrammarPrefix + grammarName.ToLowerInvariant() + ".package.json";
 
         var result = typeof(ResourceLoader).GetTypeInfo().Assembly.GetManifestResourceStream(
             grammarPackage);
@@ -25,7 +25,7 @@ internal class ResourceLoader
     internal static Stream TryOpenLanguageConfiguration(string grammarName, string configurationFileName)
     {
         configurationFileName = configurationFileName.Replace('/', '.').TrimStart('.');
-        string grammarPackage = GrammarPrefix + grammarName.ToLowerInvariant() + "." + configurationFileName;
+        var grammarPackage = GrammarPrefix + grammarName.ToLowerInvariant() + "." + configurationFileName;
 
         var result = typeof(ResourceLoader).GetTypeInfo().Assembly.GetManifestResourceStream(
             grammarPackage);
@@ -36,7 +36,7 @@ internal class ResourceLoader
     internal static Stream TryOpenLanguageSnippet(string grammarName, string snippetFileName)
     {
         snippetFileName = snippetFileName.Replace('/', '.').TrimStart('.');
-        string snippetPackage = SnippetPrefix + grammarName.ToLowerInvariant() + "." + snippetFileName;
+        var snippetPackage = SnippetPrefix + grammarName.ToLowerInvariant() + "." + snippetFileName;
 
         var result = typeof(ResourceLoader).GetTypeInfo().Assembly.GetManifestResourceStream(
             snippetPackage);

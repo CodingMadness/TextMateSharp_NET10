@@ -15,16 +15,16 @@ public static class RegexSource
     {
         if (value == null) throw new ArgumentNullException(nameof(value));
 
-        int valueLen = value.Length;
+        var valueLen = value.Length;
         if (valueLen == 0)
         {
             return string.Empty;
         }
 
         var sb = new StringBuilder(valueLen);
-        for (int i = 0; i < valueLen; i++)
+        for (var i = 0; i < valueLen; i++)
         {
-            char ch = value[i];
+            var ch = value[i];
             switch (ch)
             {
                 case '-':
@@ -69,7 +69,7 @@ public static class RegexSource
         return CAPTURING_REGEX_SOURCE.IsMatch(regexSource);
     }
 
-    public static string ReplaceCaptures(string regexSource, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
+    public static string ReplaceCaptures(string? regexSource, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
     {
         return CAPTURING_REGEX_SOURCE.Replace(
             regexSource, m => GetReplacement(m.Value, captureSource, captureIndices));
@@ -77,29 +77,29 @@ public static class RegexSource
 
     private static string GetReplacement(string match, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
     {
-        ReadOnlySpan<char> matchSpan = match.AsSpan();
-        int doublePointIndex = matchSpan.IndexOf(':');
+        var matchSpan = match.AsSpan();
+        var doublePointIndex = matchSpan.IndexOf(':');
 
-        int index = ParseCaptureIndex(matchSpan, doublePointIndex);
+        var index = ParseCaptureIndex(matchSpan, doublePointIndex);
 
         ReadOnlySpan<char> commandSpan = default;
         if (doublePointIndex != -1)
         {
-            int commandStart = doublePointIndex + 2;
-            int commandLength = matchSpan.Length - commandStart - 1; // exclude trailing '}'
+            var commandStart = doublePointIndex + 2;
+            var commandLength = matchSpan.Length - commandStart - 1; // exclude trailing '}'
             if (commandLength > 0)
             {
                 commandSpan = matchSpan.Slice(commandStart, commandLength);
             }
         }
 
-        OnigCaptureIndex capture = captureIndices != null && captureIndices.Length > index ? captureIndices[index] : default;
+        var capture = captureIndices != null && captureIndices.Length > index ? captureIndices[index] : default;
         if (capture.IsDefined)
         {
-            string result = captureSource.SubstringAtIndexes(capture.Start, capture.End);
+            var result = captureSource.SubstringAtIndexes(capture.Start, capture.End);
 
             // Remove leading dots that would make the selector invalid
-            int start = 0;
+            var start = 0;
             while (start < result.Length && result[start] == '.')
             {
                 start++;
@@ -126,11 +126,11 @@ public static class RegexSource
 
     private static int ParseCaptureIndex(ReadOnlySpan<char> matchSpan, int doublePointIndex)
     {
-        int start = doublePointIndex != -1 ? 2 : 1;
-        int end = doublePointIndex != -1 ? doublePointIndex : matchSpan.Length;
+        var start = doublePointIndex != -1 ? 2 : 1;
+        var end = doublePointIndex != -1 ? doublePointIndex : matchSpan.Length;
 
-        int value = 0;
-        for (int i = start; i < end; i++)
+        var value = 0;
+        for (var i = start; i < end; i++)
         {
             value = value * 10 + (matchSpan[i] - '0');
         }

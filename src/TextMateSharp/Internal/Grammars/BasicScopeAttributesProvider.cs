@@ -35,9 +35,9 @@ internal sealed class BasicScopeAttributesProvider
         if (embeddedLanguages != null)
         {
             // If embeddedLanguages are configured, fill in `this.embeddedLanguages`
-            foreach (string scope in embeddedLanguages.Keys)
+            foreach (var scope in embeddedLanguages.Keys)
             {
-                int languageId = embeddedLanguages[scope];
+                var languageId = embeddedLanguages[scope];
                 _embeddedLanguages[scope] = languageId;
             }
         }
@@ -52,7 +52,7 @@ internal sealed class BasicScopeAttributesProvider
         }
         else
         {
-            List<string> reversedScopes = new List<string>(escapedScopes);
+            var reversedScopes = new List<string>(escapedScopes);
             reversedScopes.Sort(StringComparer.Ordinal);
             reversedScopes.Reverse();
             _embeddedLanguagesRegex = new Regex(
@@ -96,9 +96,9 @@ internal sealed class BasicScopeAttributesProvider
 
     private BasicScopeAttributes DoGetMetadataForScope(string scopeName)
     {
-        int languageId = ScopeToLanguage(scopeName);
-        int standardTokenType = ToStandardTokenType(scopeName);
-        List<ThemeTrieElementRule> themeData = _themeProvider.ThemeMatch(new[] { scopeName });
+        var languageId = ScopeToLanguage(scopeName);
+        var standardTokenType = ToStandardTokenType(scopeName);
+        var themeData = _themeProvider.ThemeMatch(new[] { scopeName });
 
         return new BasicScopeAttributes(languageId, standardTokenType, themeData);
     }
@@ -123,18 +123,18 @@ internal sealed class BasicScopeAttributesProvider
             return 0;
         }
 
-        string scopeName = m.Groups[1].Value;
-        return _embeddedLanguages.TryGetValue(scopeName, out int value) ? value : 0;
+        var scopeName = m.Groups[1].Value;
+        return _embeddedLanguages.TryGetValue(scopeName, out var value) ? value : 0;
     }
 
     private static int ToStandardTokenType(string tokenType)
     {
-        Match m = STANDARD_TOKEN_TYPE_REGEXP.Match(tokenType);
+        var m = STANDARD_TOKEN_TYPE_REGEXP.Match(tokenType);
 
         if (!m.Success)
             return OptionalStandardTokenType.NotSet;
 
-        string group = m.Value;
+        var group = m.Value;
 
         switch (group)
         {

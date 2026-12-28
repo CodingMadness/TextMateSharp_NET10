@@ -246,14 +246,14 @@ public abstract class JSONNode
 
     public override string ToString()
     {
-        StringBuilder sb = new StringBuilder();
+        var sb = new StringBuilder();
         WriteToStringBuilder(sb, 0, 0, JSONTextMode.Compact);
         return sb.ToString();
     }
 
     public virtual string ToString(int aIndent)
     {
-        StringBuilder sb = new StringBuilder();
+        var sb = new StringBuilder();
         WriteToStringBuilder(sb, 0, aIndent, JSONTextMode.Indent);
         return sb.ToString();
     }
@@ -434,8 +434,8 @@ public abstract class JSONNode
     {
         if (ReferenceEquals(a, b))
             return true;
-        bool aIsNull = a is JSONNull || ReferenceEquals(a, null) || a is JSONLazyCreator;
-        bool bIsNull = b is JSONNull || ReferenceEquals(b, null) || b is JSONLazyCreator;
+        var aIsNull = a is JSONNull || ReferenceEquals(a, null) || a is JSONLazyCreator;
+        var bIsNull = b is JSONNull || ReferenceEquals(b, null) || b is JSONLazyCreator;
         if (aIsNull && bIsNull)
             return true;
         return !aIsNull && a.Equals(b);
@@ -475,7 +475,7 @@ public abstract class JSONNode
         sb.Length = 0;
         if (sb.Capacity < aText.Length + aText.Length / 10)
             sb.Capacity = aText.Length + aText.Length / 10;
-        foreach (char c in aText)
+        foreach (var c in aText)
         {
             switch (c)
             {
@@ -511,7 +511,7 @@ public abstract class JSONNode
                     break;
             }
         }
-        string result = sb.ToString();
+        var result = sb.ToString();
         sb.Length = 0;
         return result;
     }
@@ -522,7 +522,7 @@ public abstract class JSONNode
             return token;
         if (token.Length <= 5)
         {
-            string tmp = token.ToLower();
+            var tmp = token.ToLower();
             if (tmp == "false" || tmp == "true")
                 return tmp == "true";
             if (tmp == "null")
@@ -536,14 +536,14 @@ public abstract class JSONNode
 
     public static JSONNode Parse(string aJSON)
     {
-        Stack<JSONNode> stack = new Stack<JSONNode>();
+        var stack = new Stack<JSONNode>();
         JSONNode ctx = null;
-        int i = 0;
-        StringBuilder Token = new StringBuilder();
-        string TokenName = "";
-        bool QuoteMode = false;
-        bool TokenIsQuoted = false;
-        bool HasNewlineChar = false;
+        var i = 0;
+        var Token = new StringBuilder();
+        var TokenName = "";
+        var QuoteMode = false;
+        var TokenIsQuoted = false;
+        var HasNewlineChar = false;
         while (i < aJSON.Length)
         {
             switch (aJSON[i])
@@ -651,7 +651,7 @@ public abstract class JSONNode
                     ++i;
                     if (QuoteMode)
                     {
-                        char C = aJSON[i];
+                        var C = aJSON[i];
                         switch (C)
                         {
                             case 't':
@@ -671,7 +671,7 @@ public abstract class JSONNode
                                 break;
                             case 'u':
                             {
-                                string s = aJSON.Substring(i + 1, 4);
+                                var s = aJSON.Substring(i + 1, 4);
                                 Token.Append((char)int.Parse(
                                     s,
                                     NumberStyles.AllowHexSpecifier));
@@ -773,7 +773,7 @@ public class JSONArray : JSONNode
     {
         if (aIndex < 0 || aIndex >= m_List.Count)
             return null;
-        JSONNode tmp = m_List[aIndex];
+        var tmp = m_List[aIndex];
         m_List.RemoveAt(aIndex);
         return tmp;
     }
@@ -807,7 +807,7 @@ public class JSONArray : JSONNode
     {
         get
         {
-            foreach (JSONNode N in m_List)
+            foreach (var N in m_List)
                 yield return N;
         }
     }
@@ -816,10 +816,10 @@ public class JSONArray : JSONNode
     internal override void WriteToStringBuilder(StringBuilder aSB, int aIndent, int aIndentInc, JSONTextMode aMode)
     {
         aSB.Append('[');
-        int count = m_List.Count;
+        var count = m_List.Count;
         if (inline)
             aMode = JSONTextMode.Compact;
-        for (int i = 0; i < count; i++)
+        for (var i = 0; i < count; i++)
         {
             if (i > 0)
                 aSB.Append(',');
@@ -858,7 +858,7 @@ public class JSONObject : JSONNode
     {
         get
         {
-            if (m_Dict.TryGetValue(aKey, out JSONNode outJsonNode))
+            if (m_Dict.TryGetValue(aKey, out var outJsonNode))
                 return outJsonNode;
             return new JSONLazyCreator(this, aKey);
         }
@@ -885,7 +885,7 @@ public class JSONObject : JSONNode
                 value = JSONNull.CreateOrGet();
             if (aIndex < 0 || aIndex >= m_Dict.Count)
                 return;
-            string key = m_Dict.ElementAt(aIndex).Key;
+            var key = m_Dict.ElementAt(aIndex).Key;
             m_Dict[key] = value;
         }
     }
@@ -976,7 +976,7 @@ public class JSONObject : JSONNode
     {
         get
         {
-            foreach (KeyValuePair<string, JSONNode> N in m_Dict)
+            foreach (var N in m_Dict)
                 yield return N.Value;
         }
     }
@@ -984,7 +984,7 @@ public class JSONObject : JSONNode
     internal override void WriteToStringBuilder(StringBuilder aSB, int aIndent, int aIndentInc, JSONTextMode aMode)
     {
         aSB.Append('{');
-        bool first = true;
+        var first = true;
         if (inline)
             aMode = JSONTextMode.Compact;
         foreach (var k in m_Dict)
@@ -1047,10 +1047,10 @@ public class JSONString : JSONNode
     {
         if (base.Equals(obj))
             return true;
-        string s = obj as string;
+        var s = obj as string;
         if (s != null)
             return m_Data == s;
-        JSONString s2 = obj as JSONString;
+        var s2 = obj as JSONString;
         if (s2 != null)
             return m_Data == s2.m_Data;
         return false;
@@ -1134,7 +1134,7 @@ public class JSONNumber : JSONNode
             return false;
         if (base.Equals(obj))
             return true;
-        JSONNumber s2 = obj as JSONNumber;
+        var s2 = obj as JSONNumber;
         if (s2 != null)
             return m_Data == s2.m_Data;
         if (IsNumeric(obj))

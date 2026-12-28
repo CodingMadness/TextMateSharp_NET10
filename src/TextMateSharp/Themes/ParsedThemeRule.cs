@@ -28,8 +28,8 @@ public class ParsedThemeRule
 
     public override int GetHashCode()
     {
-        int prime = 31;
-        int result = 1;
+        var prime = 31;
+        var result = 1;
         result = prime * result + (background == null ? 0 : background.GetHashCode());
         result = prime * result + (int)fontStyle;
         result = prime * result + (foreground == null ? 0 : foreground.GetHashCode());
@@ -53,7 +53,7 @@ public class ParsedThemeRule
             return false;
         if (GetType() != obj.GetType())
             return false;
-        ParsedThemeRule other = (ParsedThemeRule)obj;
+        var other = (ParsedThemeRule)obj;
         if (background == null)
         {
             if (other.background != null)

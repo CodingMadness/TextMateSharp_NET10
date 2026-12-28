@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using TextMateSharp.Internal.Rules;
 using TextMateSharp.Internal.Types;
 
@@ -8,37 +9,38 @@ namespace TextMateSharp.Internal.Grammars.parser;
 
 public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGrammar, IRawCaptures
 {
-    private static string FIRST_LINE_MATCH = "firstLineMatch";
-    private static string FILE_TYPES = "fileTypes";
-    private static string SCOPE_NAME = "scopeName";
-    private static string APPLY_END_PATTERN_LAST = "applyEndPatternLast";
-    private static string REPOSITORY = "repository";
-    private static string INJECTION_SELECTOR = "injectionSelector";
-    private static string INJECTIONS = "injections";
-    private static string PATTERNS = "patterns";
-    private static string WHILE_CAPTURES = "whileCaptures";
-    private static string END_CAPTURES = "endCaptures";
-    private static string INCLUDE = "include";
-    private static string WHILE = "while";
-    private static string END = "end";
-    private static string BEGIN = "begin";
-    private static string CAPTURES = "captures";
-    private static string MATCH = "match";
-    private static string BEGIN_CAPTURES = "beginCaptures";
-    private static string CONTENT_NAME = "contentName";
-    private static string NAME = "name";
-    private static string ID = "id";
-    private static string DOLLAR_SELF = "$self";
-    private static string DOLLAR_BASE = "$base";
-    private List<string> fileTypes;
+    private const string V = "include";
+    private static readonly string FIRST_LINE_MATCH = "firstLineMatch";
+    private static readonly string FILE_TYPES = "fileTypes";
+    private static readonly string SCOPE_NAME = "scopeName";
+    private static readonly string APPLY_END_PATTERN_LAST = "applyEndPatternLast";
+    private static readonly string REPOSITORY = "repository";
+    private static readonly string INJECTION_SELECTOR = "injectionSelector";
+    private static readonly string INJECTIONS = "injections";
+    private static readonly string PATTERNS = "patterns";
+    private static readonly string WHILE_CAPTURES = "whileCaptures";
+    private static readonly string END_CAPTURES = "endCaptures";
+    private static readonly string INCLUDE = V;
+    private static readonly string WHILE = "while";
+    private static readonly string END = "end";
+    private static readonly string BEGIN = "begin";
+    private static readonly string CAPTURES = "captures";
+    private static readonly string MATCH = "match";
+    private static readonly string BEGIN_CAPTURES = "beginCaptures";
+    private static readonly string CONTENT_NAME = "contentName";
+    private static readonly string NAME = "name";
+    private static readonly string ID = "id";
+    private static readonly string DOLLAR_SELF = "$self";
+    private static readonly string DOLLAR_BASE = "$base";
+    private StringBuilder? fileTypes;
 
     public IRawRepository Merge(params IRawRepository[] sources)
     {
-        Raw target = new Raw();
-        foreach (IRawRepository source in sources)
+        var target = new Raw();
+        foreach (var source in sources)
         {
-            Raw sourceRaw = (Raw)source;
-            foreach (string key in sourceRaw.Keys)
+            var sourceRaw = (Raw)source;
+            foreach (var key in sourceRaw.Keys)
             {
                 target[key] = sourceRaw[key];
             }
@@ -86,7 +88,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return TryGetObject<string>(NAME);
     }
 
-    public void SetName(string name)
+    public void SetName(string? name)
     {
         this[NAME] = name;
     }
@@ -109,12 +111,12 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
     private void UpdateCaptures(string name)
     {
-        object captures = TryGetObject<object>(name);
+        var captures = TryGetObject<object>(name);
         if (captures is IList capturesList)
         {
-            Raw rawCaptures = new Raw();
-            int i = 0;
-            foreach (object capture in capturesList)
+            var rawCaptures = new Raw();
+            var i = 0;
+            foreach (var capture in capturesList)
             {
                 i++;
                 rawCaptures[i.ToString()] = capture;
@@ -173,7 +175,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
     public ICollection<IRawRule> GetPatterns()
     {
-        ICollection result = TryGetObject<ICollection>(PATTERNS);
+        var result = TryGetObject<ICollection>(PATTERNS);
 
         if (result == null)
             return null;
@@ -181,14 +183,17 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return result.Cast<IRawRule>().ToList();
     }
 
-    public void SetPatterns(ICollection<IRawRule> patterns)
+    public void SetPatterns(ICollection<IRawRule>? patterns)
     {
+        if (patterns is null)
+            return;
+
         this[PATTERNS] = patterns;
     }
 
     public Dictionary<string, IRawRule> GetInjections()
     {
-        Raw result = TryGetObject<Raw>(INJECTIONS);
+        var result = TryGetObject<Raw>(INJECTIONS);
 
         if (result == null)
             return null;
@@ -213,7 +218,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
     public bool IsApplyEndPatternLast()
     {
-        object applyEndPatternLast = TryGetObject<object>(APPLY_END_PATTERN_LAST);
+        var applyEndPatternLast = TryGetObject<object>(APPLY_END_PATTERN_LAST);
         if (applyEndPatternLast == null)
         {
             return false;
@@ -239,18 +244,18 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return TryGetObject<string>(SCOPE_NAME);
     }
 
-    public ICollection<string> GetFileTypes()
+    public StringBuilder GetFileTypes()
     {
         if (fileTypes == null)
         {
             List<string> list;
-            ICollection unparsedFileTypes = TryGetObject<ICollection>(FILE_TYPES);
+            var unparsedFileTypes = TryGetObject<ICollection>(FILE_TYPES);
             if (unparsedFileTypes != null)
             {
                 list = new List<string>(unparsedFileTypes.Count);
-                foreach (object o in unparsedFileTypes)
+                foreach (var o in unparsedFileTypes)
                 {
-                    string str = o.ToString();
+                    var str = o.ToString();
                     // #202
                     if (!string.IsNullOrEmpty(str) && str[0] == '.')
                     {
@@ -288,9 +293,9 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
     {
         if (value is Raw rawToClone)
         {
-            Raw raw = new Raw();
+            var raw = new Raw();
 
-            foreach (string key in rawToClone.Keys)
+            foreach (var key in rawToClone.Keys)
             {
                 raw[key] = Clone(rawToClone[key]);
             }
@@ -299,8 +304,8 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
         if (value is IList list)
         {
-            List<object> result = new List<object>(list.Count);
-            for (int i = 0; i < list.Count; i++)
+            var result = new List<object>(list.Count);
+            for (var i = 0; i < list.Count; i++)
             {
                 result.Add(Clone(list[i]));
             }
@@ -331,20 +336,19 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
     private static Dictionary<string, T> ConvertToDictionary<T>(Raw raw)
     {
-        Dictionary<string, T> result = new Dictionary<string, T>(raw.Keys.Count);
+        var result = new Dictionary<string, T>(raw.Keys.Count);
 
-        foreach (string key in raw.Keys)
+        foreach (var key in raw.Keys)
             result.Add(key, (T)raw[key]);
 
         return result;
     }
 
-    private T TryGetObject<T>(string key)
+    private T? TryGetObject<T>(string key)
     {
-        object result;
-        if (!TryGetValue(key, out result))
+        if (!TryGetValue(key, out var result))
         {
-            return default(T);
+            return default;
         }
 
         return (T)result;

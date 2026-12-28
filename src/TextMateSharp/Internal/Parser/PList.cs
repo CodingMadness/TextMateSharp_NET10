@@ -56,7 +56,7 @@ public class PList<T>
     public void EndElement(string tagName)
     {
         object value = null;
-        string t = text.ToString();
+        var t = text.ToString();
         if ("key".Equals(tagName))
         {
             if (currObject == null || currObject.IsValueAsArray())
@@ -88,7 +88,7 @@ public class PList<T>
         }
         else if ("integer".Equals(tagName))
         {
-            if (!int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out int i))
+            if (!int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i))
             {
                 errors.Add(t + " is not an integer");
                 return;
@@ -97,7 +97,7 @@ public class PList<T>
         }
         else if ("real".Equals(tagName))
         {
-            if (!float.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out float f))
+            if (!float.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var f))
             {
                 errors.Add(t + " is not a float");
                 return;

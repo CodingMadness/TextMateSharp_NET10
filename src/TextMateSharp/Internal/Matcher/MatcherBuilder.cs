@@ -23,7 +23,7 @@ internal sealed class MatcherBuilder<T>
         _token = _tokenizer.Next();
         while (_token != null)
         {
-            int priority = 0;
+            var priority = 0;
             if (_token.Length == 2 && _token[1] == ':')
             {
                 switch (_token[0])
@@ -37,7 +37,7 @@ internal sealed class MatcherBuilder<T>
                 }
                 _token = _tokenizer.Next();
             }
-            Predicate<T> matcher = ParseConjunction();
+            var matcher = ParseConjunction();
             if (matcher != null)
             {
                 Results.Add(new MatcherWithPriority<T>(matcher, priority));
@@ -52,7 +52,7 @@ internal sealed class MatcherBuilder<T>
 
     private Predicate<T> ParseInnerExpression()
     {
-        Predicate<T> firstMatcher = ParseConjunction();
+        var firstMatcher = ParseConjunction();
         if (firstMatcher == null)
         {
             return null;
@@ -64,7 +64,7 @@ internal sealed class MatcherBuilder<T>
             return firstMatcher;
         }
 
-        List<Predicate<T>> matchers = new List<Predicate<T>>(4);
+        var matchers = new List<Predicate<T>>(4);
         matchers.Add(firstMatcher);
         while (true)
         {
@@ -81,7 +81,7 @@ internal sealed class MatcherBuilder<T>
                 break;
             }
 
-            Predicate<T> matcher = ParseConjunction();
+            var matcher = ParseConjunction();
             if (matcher == null)
             {
                 break;
@@ -101,7 +101,7 @@ internal sealed class MatcherBuilder<T>
         // some (or)
         return matcherInput =>
         {
-            for (int i = 0; i < matchers.Count; i++)
+            for (var i = 0; i < matchers.Count; i++)
             {
                 if (matchers[i].Invoke(matcherInput))
                 {
@@ -114,24 +114,24 @@ internal sealed class MatcherBuilder<T>
 
     private Predicate<T> ParseConjunction()
     {
-        Predicate<T> firstMatcher = ParseOperand();
+        var firstMatcher = ParseOperand();
         if (firstMatcher == null)
         {
             return null;
         }
 
         // Fast path: single operand, no AND chain.
-        Predicate<T> secondMatcher = ParseOperand();
+        var secondMatcher = ParseOperand();
         if (secondMatcher == null)
         {
             return firstMatcher;
         }
 
-        List<Predicate<T>> matchers = new List<Predicate<T>>(4);
+        var matchers = new List<Predicate<T>>(4);
         matchers.Add(firstMatcher);
         matchers.Add(secondMatcher);
 
-        Predicate<T> matcher = ParseOperand();
+        var matcher = ParseOperand();
         while (matcher != null)
         {
             matchers.Add(matcher);
@@ -140,7 +140,7 @@ internal sealed class MatcherBuilder<T>
         // every (and)
         return matcherInput =>
         {
-            for (int i = 0; i < matchers.Count; i++)
+            for (var i = 0; i < matchers.Count; i++)
             {
                 if (!matchers[i].Invoke(matcherInput))
                 {
@@ -156,7 +156,7 @@ internal sealed class MatcherBuilder<T>
         if ("-".Equals(_token))
         {
             _token = _tokenizer.Next();
-            Predicate<T> expressionToNegate = ParseOperand();
+            var expressionToNegate = ParseOperand();
             return matcherInput =>
             {
                 if (expressionToNegate == null)
@@ -169,7 +169,7 @@ internal sealed class MatcherBuilder<T>
         if ("(".Equals(_token))
         {
             _token = _tokenizer.Next();
-            Predicate<T> expressionInParents = ParseInnerExpression();
+            var expressionInParents = ParseInnerExpression();
             if (")".Equals(_token))
             {
                 _token = _tokenizer.Next();
@@ -178,7 +178,7 @@ internal sealed class MatcherBuilder<T>
         }
         if (IsIdentifier(_token))
         {
-            List<string> identifiers = new List<string>();
+            var identifiers = new List<string>();
             do
             {
                 identifiers.Add(_token);
@@ -201,9 +201,9 @@ internal sealed class MatcherBuilder<T>
          * Aprox. 10% faster than:
          * token.chars().allMatch(ch -> ... )
          */
-        for (int i = 0; i < token.Length; i++)
+        for (var i = 0; i < token.Length; i++)
         {
-            char ch = token[i];
+            var ch = token[i];
             if (ch == '.' || ch == ':' || ch == '_'
                 || ch >= 'a' && ch <= 'z'
                 || ch >= 'A' && ch <= 'Z'

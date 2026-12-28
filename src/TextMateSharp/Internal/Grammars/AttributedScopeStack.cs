@@ -148,10 +148,10 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         const int seed = 17; // Common seed for hash code computation (different from primeFactor to reduce collisions)
         unchecked
         {
-            int hash = parent?._hashCode ?? seed;
+            var hash = parent?._hashCode ?? seed;
             hash = hash * primeFactor + tokenAttributes;
 
-            int scopeHashCode = scopePath == null ? 0 : StringComparer.Ordinal.GetHashCode(scopePath);
+            var scopeHashCode = scopePath == null ? 0 : StringComparer.Ordinal.GetHashCode(scopePath);
             return hash * primeFactor + scopeHashCode;
         }
     }
@@ -163,8 +163,8 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
             return false;
         }
 
-        int selectorLen = selector.Length;
-        int scopeLen = scope.Length;
+        var selectorLen = selector.Length;
+        var scopeLen = scope.Length;
 
         if (scopeLen == selectorLen)
             return string.Equals(scope, selector, StringComparison.Ordinal);
@@ -183,9 +183,9 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
             return true;
         }
 
-        int len = parentScopes.Count;
-        int index = 0;
-        string selector = parentScopes[index];
+        var len = parentScopes.Count;
+        var index = 0;
+        var selector = parentScopes[index];
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
         while (!ReferenceEquals(target, null))
@@ -212,17 +212,17 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
             return existingTokenAttributes;
         }
 
-        FontStyle fontStyle = FontStyle.NotSet;
-        int foreground = 0;
-        int background = 0;
+        var fontStyle = FontStyle.NotSet;
+        var foreground = 0;
+        var background = 0;
 
         if (basicScopeAttributes.ThemeData is not null)
         {
             // Find the first themeData that matches
-            List<ThemeTrieElementRule> themeDataList = basicScopeAttributes.ThemeData;
-            for (int i = 0; i < themeDataList.Count; i++)
+            var themeDataList = basicScopeAttributes.ThemeData;
+            for (var i = 0; i < themeDataList.Count; i++)
             {
-                ThemeTrieElementRule themeData = themeDataList[i];
+                var themeData = themeDataList[i];
                 if (Matches(scopesList, themeData.parentScopes))
                 {
                     fontStyle = themeData.fontStyle;
@@ -245,7 +245,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
 
     private static AttributedScopeStack? Push(AttributedScopeStack? target, Grammar grammar, string scopePath)
     {
-        ReadOnlySpan<char> remaining = scopePath.AsSpan();
+        var remaining = scopePath.AsSpan();
 
         // Use while(true) instead of while(remaining.Length > 0) to match
         // StringSplitOptions.None behavior: if the string ends with a space, the final
@@ -253,7 +253,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         // (e.g. "a b " => push "a", "b", "")
         while (true)
         {
-            int spaceIndex = remaining.IndexOf(' ');
+            var spaceIndex = remaining.IndexOf(' ');
             if (spaceIndex < 0)
             {
                 target = PushSingleScope(target, grammar, GetScopeSlice(scopePath, remaining));
@@ -286,18 +286,18 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         if (target is null)
             return null;
         
-        BasicScopeAttributes rawMetadata = grammar.GetMetadataForScope(scope);
+        var rawMetadata = grammar.GetMetadataForScope(scope);
         
         // The child for a scope depends only on this node and the scope's attributes, which the grammar caches
         // until a theme change replaces them: reuse it while they are the same object. Nodes are pushed under the
         // tokenizing grammar's lock.
-        Dictionary<string, (BasicScopeAttributes? Raw, AttributedScopeStack? Child)>? children = target._children;
+        var children = target._children;
         if (children != null && children.TryGetValue(scope, out var cached) && ReferenceEquals(cached.Raw, rawMetadata))
         {
             return cached.Child;
         }
 
-        int metadata = MergeAttributes(target.TokenAttributes, target, rawMetadata);
+        var metadata = MergeAttributes(target.TokenAttributes, target, rawMetadata);
         var child = new AttributedScopeStack(target, scope, metadata);
         (target._children ??= new Dictionary<string, (BasicScopeAttributes?, AttributedScopeStack?)>(StringComparer.Ordinal))[scope] = (rawMetadata, child);
         return child;
@@ -339,8 +339,8 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
     private static List<string> GenerateScopes(AttributedScopeStack? scopesList)
     {
         // First pass: count depth to pre-size the list
-        int depth = 0;
-        AttributedScopeStack? current = scopesList;
+        var depth = 0;
+        var current = scopesList;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
         while (!ReferenceEquals(current, null))

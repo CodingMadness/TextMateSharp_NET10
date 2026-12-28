@@ -45,16 +45,16 @@ public class ThemeTrieElement
     {
         if (a.scopeDepth == b.scopeDepth)
         {
-            List<string> aParentScopes = a.parentScopes;
-            List<string> bParentScopes = b.parentScopes;
-            int aParentScopesLen = aParentScopes == null ? 0 : aParentScopes.Count;
-            int bParentScopesLen = bParentScopes == null ? 0 : bParentScopes.Count;
+            var aParentScopes = a.parentScopes;
+            var bParentScopes = b.parentScopes;
+            var aParentScopesLen = aParentScopes == null ? 0 : aParentScopes.Count;
+            var bParentScopesLen = bParentScopes == null ? 0 : bParentScopes.Count;
             if (aParentScopesLen == bParentScopesLen)
             {
-                for (int i = 0; i < aParentScopesLen; i++)
+                for (var i = 0; i < aParentScopesLen; i++)
                 {
-                    int aLen = aParentScopes[i].Length;
-                    int bLen = bParentScopes[i].Length;
+                    var aLen = aParentScopes[i].Length;
+                    var bLen = bParentScopes[i].Length;
                     if (aLen != bLen)
                     {
                         return bLen - aLen;
@@ -81,7 +81,7 @@ public class ThemeTrieElement
             return SortBySpecificity(arr);
         }
 
-        int dotIndex = scope.IndexOf('.');
+        var dotIndex = scope.IndexOf('.');
         string head;
         string tail;
         if (dotIndex == -1)
@@ -95,7 +95,7 @@ public class ThemeTrieElement
             tail = scope.Substring(dotIndex + 1);
         }
 
-        if (children.TryGetValue(head, out ThemeTrieElement value))
+        if (children.TryGetValue(head, out var value))
         {
             return value.Match(tail);
         }
@@ -121,7 +121,7 @@ public class ThemeTrieElement
             return;
         }
 
-        int dotIndex = scope.IndexOf('.');
+        var dotIndex = scope.IndexOf('.');
         string head;
         string tail;
         if (dotIndex == -1)
@@ -136,7 +136,7 @@ public class ThemeTrieElement
         }
 
         ThemeTrieElement child;
-        if (children.TryGetValue(head, out ThemeTrieElement value))
+        if (children.TryGetValue(head, out var value))
         {
             child = value;
         }
@@ -162,7 +162,7 @@ public class ThemeTrieElement
         }
 
         // Try to merge into existing rule
-        foreach (ThemeTrieElementRule rule in rulesWithParentScopes)
+        foreach (var rule in rulesWithParentScopes)
         {
             if (StringUtils.StrArrCmp(rule.parentScopes, parentScopes) == 0)
             {
@@ -217,7 +217,7 @@ public class ThemeTrieElement
         {
             return false;
         }
-        ThemeTrieElement other = (ThemeTrieElement)obj;
+        var other = (ThemeTrieElement)obj;
         return Equals(children, other.children) && Equals(mainRule, other.mainRule) && Equals(rulesWithParentScopes, other.rulesWithParentScopes);
     }
 }

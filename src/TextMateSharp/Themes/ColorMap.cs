@@ -33,7 +33,7 @@ public class ColorMap
 
     public string GetColor(int id)
     {
-        foreach (string color in _color2id.Keys)
+        foreach (var color in _color2id.Keys)
         {
             if (_color2id[color].Value == id)
             {
@@ -67,7 +67,7 @@ public class ColorMap
         {
             return false;
         }
-        ColorMap other = (ColorMap)obj;
+        var other = (ColorMap)obj;
         return Equals(_color2id, other._color2id) && _lastColorId == other._lastColorId;
     }
 }

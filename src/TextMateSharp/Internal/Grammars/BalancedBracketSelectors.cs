@@ -51,9 +51,9 @@ public sealed class BalancedBracketSelectors
 
     private Predicate<List<string>>[] CreateBalancedBracketScopes(List<string> balancedBracketScopes)
     {
-        List<Predicate<List<string>>> result = new List<Predicate<List<string>>>();
+        var result = new List<Predicate<List<string>>>();
 
-        foreach (string selector in balancedBracketScopes)
+        foreach (var selector in balancedBracketScopes)
         {
             if ("*".Equals(selector))
             {
@@ -74,9 +74,9 @@ public sealed class BalancedBracketSelectors
 
     private Predicate<List<string>>[] CreateUnbalancedBracketScopes(List<string> unbalancedBracketScopes)
     {
-        List<Predicate<List<string>>> result = new List<Predicate<List<string>>>();
+        var result = new List<Predicate<List<string>>>();
 
-        foreach (string selector in unbalancedBracketScopes)
+        foreach (var selector in unbalancedBracketScopes)
         {
             var matcher = Matcher.Matcher.CreateMatchers(selector);
 
