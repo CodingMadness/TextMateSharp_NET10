@@ -573,8 +573,8 @@ internal sealed class LineTokenizer
 
     private sealed class WhileStack
     {
-        internal StateStack Stack { get; private set; }
-        internal BeginWhileRule Rule { get; private set; }
+        internal StateStack Stack { get; }
+        internal BeginWhileRule Rule { get; }
 
         internal WhileStack(StateStack stack, BeginWhileRule rule)
         {

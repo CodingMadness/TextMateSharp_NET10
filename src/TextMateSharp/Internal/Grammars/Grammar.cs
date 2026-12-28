@@ -167,11 +167,7 @@ public sealed class Grammar(
             {
                 // Only add \n if the passed lineText didn't have it. The copy is a string, not an array: the scanners
                 // reuse each regex's last result only for immutable (string-backed) text.
-#if NETSTANDARD2_0
-            effectiveLineText = (lineText.ToString() + "\n").AsMemory();
-#else
                 effectiveLineText = string.Concat(lineText.Span, "\n".AsSpan()).AsMemory();
-#endif
             }
             else
             {
@@ -185,9 +181,7 @@ public sealed class Grammar(
                                                                                0, prevState, lineTokens,
                                                                                true, timeLimit);
 
-            ReadOnlySpan<IToken> result;
-
-            result = lineTokens.GetResult(tokenizeResult.Stack, lineLength);
+            var result = lineTokens.GetResult(tokenizeResult.Stack, lineLength);
             return new TokenizeLineResult(result, tokenizeResult.Stack, tokenizeResult.StoppedEarly);
         }
     }

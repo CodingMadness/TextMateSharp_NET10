@@ -19,7 +19,7 @@ public class PList<T>
     public PList(bool theme)
     {
         this.theme = theme;
-        errors = new List<string>();
+        errors = [];
         currObject = null;
     }
 

@@ -394,7 +394,7 @@ public class EnterRule
 
 public class EnterRules
 {
-    public IList<EnterRule> Rules { get; set; } = [];
+    public IList<EnterRule> Rules { get; } = [];
 }
 
 public class AutoPair
@@ -424,7 +424,7 @@ public class LanguageSnippet
 
 public class LanguageSnippets
 {
-    public IDictionary<string, LanguageSnippet> Snippets { get; set; } = new Dictionary<string, LanguageSnippet>();
+    public IDictionary<string, LanguageSnippet> Snippets { get; } = new Dictionary<string, LanguageSnippet>();
 
     public static LanguageSnippets? Load(string grammarName, Contributes? contributes)
     {

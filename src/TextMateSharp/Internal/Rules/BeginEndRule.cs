@@ -11,7 +11,7 @@ public sealed class BeginEndRule : Rule
     public List<CaptureRule?> EndCaptures { get; private set; }
     private bool ApplyEndPatternLast { get; }
     internal bool HasMissingPatterns { get; private set; }
-    internal IList<RuleId> Patterns { get; private set; }
+    internal IList<RuleId> Patterns { get; }
 
     private readonly RegExpSource _begin;
     private readonly RegExpSource _end;

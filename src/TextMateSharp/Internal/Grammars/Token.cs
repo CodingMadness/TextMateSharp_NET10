@@ -6,7 +6,7 @@ namespace TextMateSharp.Internal.Grammars;
 
 class Token(int startIndex, int endIndex, List<string> scopes) : IToken
 {
-    public List<string> Scopes { get; private set; } = scopes;
+    public List<string> Scopes { get; } = scopes;
 
     public Index Start { get; set; } = startIndex;
 

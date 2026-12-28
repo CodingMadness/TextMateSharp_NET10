@@ -10,7 +10,7 @@ public sealed class BeginWhileRule : Rule
     public List<CaptureRule?> WhileCaptures { get; private set; }
     public bool WhileHasBackReferences { get; private set; }
     internal bool HasMissingPatterns { get; private set; }
-    internal IList<RuleId> Patterns { get; private set; }
+    internal IList<RuleId> Patterns { get; }
 
     private readonly RegExpSource _begin;
     private readonly RegExpSource _while;

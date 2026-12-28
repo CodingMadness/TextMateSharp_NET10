@@ -436,8 +436,8 @@ public abstract class JSONNode
     {
         if (ReferenceEquals(a, b))
             return true;
-        var aIsNull = a is JSONNull || ReferenceEquals(a, null) || a is JSONLazyCreator;
-        var bIsNull = b is JSONNull || ReferenceEquals(b, null) || b is JSONLazyCreator;
+        var aIsNull = a is JSONNull || a is null || a is JSONLazyCreator;
+        var bIsNull = b is JSONNull || b is null || b is JSONLazyCreator;
         if (aIsNull && bIsNull)
             return true;
         return !aIsNull && a!.Equals(b);
@@ -721,7 +721,7 @@ public abstract class JSONNode
 
 public class JSONArray : JSONNode
 {
-    private readonly List<JSONNode> m_List = new();
+    private readonly List<JSONNode> m_List = [];
     private bool inline;
     public override bool Inline
     {
@@ -847,7 +847,7 @@ public class JSONArray : JSONNode
 
 public class JSONObject : JSONNode
 {
-    private readonly Dictionary<string, JSONNode> m_Dict = new();
+    private readonly Dictionary<string, JSONNode> m_Dict = [];
 
     private bool inline;
     public override bool Inline

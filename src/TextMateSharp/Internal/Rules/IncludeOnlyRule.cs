@@ -5,7 +5,7 @@ namespace TextMateSharp.Internal.Rules;
 internal sealed class IncludeOnlyRule : Rule
 {
     internal bool HasMissingPatterns { get; private set; }
-    internal IList<RuleId> Patterns { get; private set; }
+    internal IList<RuleId> Patterns { get; }
 
     private RegExpSourceList? _cachedCompiledPatterns;
 
