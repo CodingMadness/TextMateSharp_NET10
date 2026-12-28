@@ -16,9 +16,9 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
     public SyncRegistry(Theme theme)
     {
         _theme = theme;
-        _grammars = new Dictionary<string, IGrammar>();
-        _rawGrammars = new Dictionary<string, IRawGrammar>();
-        _injectionGrammars = new Dictionary<string, ICollection<string>>();
+        _grammars = [];
+        _rawGrammars = [];
+        _injectionGrammars = [];
     }
 
     public Theme GetTheme()
@@ -43,7 +43,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
     public ICollection<string> AddGrammar(IRawGrammar grammar, ICollection<string> injectionScopeNames)
     {
         _rawGrammars.Add(grammar.GetScopeName(), grammar);
-        ICollection<string> includedScopes = new List<string>();
+        ICollection<string> includedScopes = [];
         CollectIncludedScopes(includedScopes, grammar);
 
         if (injectionScopeNames != null)

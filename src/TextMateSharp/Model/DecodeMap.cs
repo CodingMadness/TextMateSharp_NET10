@@ -16,17 +16,17 @@ class DecodeMap
 
     public DecodeMap()
     {
-        PrevToken = new TMTokenDecodeData(Array.Empty<string>(), new Dictionary<int, Dictionary<int, bool>>());
+        PrevToken = new TMTokenDecodeData(Array.Empty<string>(), []);
 
         lastAssignedId = 0;
-        _scopeToTokenIds = new Dictionary<string, int[]>();
-        _tokenToTokenId = new Dictionary<string, int>();
+        _scopeToTokenIds = [];
+        _tokenToTokenId = [];
 
         // Index 0 is unused so tokenId can be used directly as the index
-        _tokenIdToToken = new List<string>
-        {
+        _tokenIdToToken =
+        [
             string.Empty // placeholder for index 0
-        };
+        ];
     }
 
     public int[] getTokenIds(string scope)

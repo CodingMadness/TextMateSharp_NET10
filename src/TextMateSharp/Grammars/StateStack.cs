@@ -222,7 +222,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     {
         var el = this;
         // Use ReferenceEquals to bypass overloaded != operator for performance
-        while (!ReferenceEquals(el, null))
+        while (el is not null)
         {
             el._enterPos = -1;
             el._anchorPos = -1;
@@ -238,7 +238,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     public StateStack SafePop()
     {
         // Use ReferenceEquals to bypass overloaded != operator for performance
-        if (!ReferenceEquals(Parent, null))
+        if (Parent is not null)
         {
             return Parent;
         }
@@ -251,8 +251,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         int anchorPos,
         bool beginRuleCapturedEOL,
         string? endRule,
-        AttributedScopeStack nameScopesList,
-        AttributedScopeStack contentNameScopesList)
+        AttributedScopeStack? nameScopesList,
+        AttributedScopeStack? contentNameScopesList)
     {
         return new StateStack(
             this,
@@ -261,8 +261,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
             anchorPos,
             beginRuleCapturedEOL,
             endRule,
-            nameScopesList,
-            contentNameScopesList);
+            nameScopesList!,
+            contentNameScopesList!);
     }
 
     public int GetEnterPos()
@@ -280,7 +280,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         return grammar.GetRule(RuleId);
     }
 
-    public override string ToString()
+    public override string? ToString()
     {
         var depth = Depth;
         var ruleIds = new RuleId?[depth];
@@ -362,7 +362,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         var el = this;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
-        while (!ReferenceEquals(el, null) && el._enterPos == other._enterPos)
+        while (el is not null && el._enterPos == other._enterPos)
         {
             if (el.RuleId is not null && el.RuleId.Equals(other.RuleId))
             {

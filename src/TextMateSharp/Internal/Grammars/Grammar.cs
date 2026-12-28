@@ -52,7 +52,7 @@ public sealed class Grammar(
     private bool _isCompiling;
     private readonly Lock _tokenizeLock = new();
     private readonly Dictionary<RuleId, Rule?>? _ruleId2desc = [];
-    private readonly Dictionary<string, IRawGrammar?>? _includedGrammars = new();
+    private readonly Dictionary<string, IRawGrammar?>? _includedGrammars = [];
     private readonly IGrammarRepository? _grammarRepository = grammarRepository;
     private readonly IRawGrammar? _rawGrammar = InitGrammar(grammar, null);
     private List<Injection>? _injections;
@@ -234,7 +234,7 @@ public sealed class Grammar(
     {
         if (_injections == null)
         {
-            _injections = new List<Injection>();
+            _injections = [];
 
             var grammarRepository = new GrammarRepository(this);
             var scopeName = _rootScopeName;

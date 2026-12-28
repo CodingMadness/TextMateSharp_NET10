@@ -51,7 +51,7 @@ public class TMModel : ITMModel
     private readonly IModelLines _lines;
     private readonly Queue<int> _invalidLines = new();
     // Queued lines whose entry resumes a walk that paused at the end of its time slice
-    private readonly HashSet<int> _walkResumeLines = new();
+    private readonly HashSet<int> _walkResumeLines = [];
     private readonly object _lock = new();
     private int _isDisposedFlag; // atomic disposed state (0 = not disposed, 1 = disposed)
     private int _grammarEpoch;
@@ -629,14 +629,14 @@ public class TMModel : ITMModel
                 if (r != null && r.ActualStopOffset < text.Length && r.Tokens != null)
                 {
                     // Treat the rest of the line (if above limit) as one default token
-                    r.Tokens.Add(new TMToken(r.ActualStopOffset, new List<string>()));
+                    r.Tokens.Add(new TMToken(r.ActualStopOffset, []));
                     // Use as end state the starting state
                     r.EndState = startingState;
                 }
 
                 if (r == null)
                 {
-                    r = new LineTokens(new List<TMToken> { new(0, new List<string>()) }, text.Length,
+                    r = new LineTokens([new(0, [])], text.Length,
                         startingState);
                 }
 

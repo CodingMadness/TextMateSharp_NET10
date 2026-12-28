@@ -68,7 +68,7 @@ internal sealed class BasicScopeAttributesProvider
         _defaultAttributes = new BasicScopeAttributes(
             _initialLanguage,
             OptionalStandardTokenType.NotSet,
-            new List<ThemeTrieElementRule> { _themeProvider.GetDefaults() });
+            [_themeProvider.GetDefaults()]);
     }
 
     internal BasicScopeAttributes GetDefaultAttributes()

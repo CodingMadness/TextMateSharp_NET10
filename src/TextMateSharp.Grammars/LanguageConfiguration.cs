@@ -138,7 +138,7 @@ public class LanguageConfiguration
         {
             if (bracketPair.IsArray && bracketPair.Count >= 2)
             {
-                brackets.Add(new List<string> { bracketPair[0].Value, bracketPair[1].Value });
+                brackets.Add([bracketPair[0].Value, bracketPair[1].Value]);
             }
         }
         return brackets.ToArray();
@@ -153,11 +153,11 @@ public class LanguageConfiguration
 
         if (node["blockComment"] != null && node["blockComment"].IsArray && node["blockComment"].Count >= 2)
         {
-            comments.BlockComment = new List<string>
-            {
+            comments.BlockComment =
+            [
                 node["blockComment"][0].Value,
                 node["blockComment"][1].Value
-            };
+            ];
         }
 
         return comments;
@@ -382,7 +382,7 @@ public class EnterRule
 
 public class EnterRules
 {
-    public IList<EnterRule> Rules { get; set; } = new List<EnterRule>();
+    public IList<EnterRule> Rules { get; set; } = [];
 }
 
 public class AutoPair

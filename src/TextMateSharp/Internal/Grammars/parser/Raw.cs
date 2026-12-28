@@ -36,7 +36,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
     public IRawRepository Merge(params IRawRepository[] sources)
     {
-        Raw target = new Raw();
+        Raw target = [];
         foreach (IRawRepository source in sources)
         {
             Raw sourceRaw = (Raw)source;
@@ -58,7 +58,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return TryGetObject<IRawRule>(DOLLAR_BASE);
     }
 
-    public void SetBase(IRawRule ruleBase)
+    public void SetBase(IRawRule? ruleBase)
     {
         this[DOLLAR_BASE] = ruleBase;
     }
@@ -292,7 +292,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         {
             case Raw rawToClone:
             {
-                Raw raw = new Raw();
+                Raw raw = [];
 
                 foreach (string key in rawToClone.Keys)
                 {
@@ -320,7 +320,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
     private static Dictionary<string, T> ConvertToDictionary<T>(Raw raw)
     {
-        Dictionary<string, T> result = new Dictionary<string, T>(raw.Keys.Count);
+        Dictionary<string, T> result = [with(raw.Keys.Count)];
 
         foreach (string key in raw.Keys)
             result.Add(key, (T)raw[key]);

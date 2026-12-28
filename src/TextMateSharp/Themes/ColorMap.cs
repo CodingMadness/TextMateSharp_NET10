@@ -11,7 +11,7 @@ public class ColorMap
     public ColorMap()
     {
         _lastColorId = 0;
-        _color2id = new Dictionary<string, int?>();
+        _color2id = [];
     }
 
     public int GetId(string color)

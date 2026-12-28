@@ -4,12 +4,12 @@ using System.Text.RegularExpressions;
 
 namespace TextMateSharp.Internal.Matcher;
 
-internal sealed class MatcherBuilder<T>
+internal sealed partial class MatcherBuilder<T>
 {
-    internal List<MatcherWithPriority<T>> Results { get; }
+    internal List<PriorityBasedMatcher<T>> Results { get; }
     private readonly Tokenizer _tokenizer;
     private readonly IMatchesName<T> _matchesName;
-    private string _token;
+    private string? _token;
 
     internal MatcherBuilder(string expression, IMatchesName<T> matchesName)
     {
@@ -21,11 +21,11 @@ internal sealed class MatcherBuilder<T>
         _matchesName = matchesName;
 
         _token = _tokenizer.Next();
-        
+
         while (_token != null)
         {
             var priority = 0;
-            
+
             if (_token.Length == 2 && _token[1] == ':')
             {
                 switch (_token[0])
@@ -42,7 +42,7 @@ internal sealed class MatcherBuilder<T>
             var matcher = ParseConjunction();
             if (matcher != null)
             {
-                Results.Add(new MatcherWithPriority<T>(matcher, priority));
+                Results.Add(new PriorityBasedMatcher<T>(matcher, priority));
             }
             if (!",".Equals(_token))
             {
@@ -52,7 +52,7 @@ internal sealed class MatcherBuilder<T>
         }
     }
 
-    private Func<T, bool> ParseInnerExpression()
+    private Func<T, bool>? ParseInnerExpression()
     {
         var firstMatcher = ParseConjunction();
         if (firstMatcher == null)
@@ -66,8 +66,10 @@ internal sealed class MatcherBuilder<T>
             return firstMatcher;
         }
 
-        var matchers = new List<Predicate<T>>(4);
-        matchers.Add(firstMatcher);
+        var matchers = new List<Predicate<T>>(4)
+        {
+            firstMatcher
+        };
         while (true)
         {
             if ("|".Equals(_token) || ",".Equals(_token))
@@ -114,7 +116,7 @@ internal sealed class MatcherBuilder<T>
         };
     }
 
-    private Func<T, bool> ParseConjunction()
+    private Func<T, bool>? ParseConjunction()
     {
         var firstMatcher = ParseOperand();
         if (firstMatcher == null)
@@ -129,9 +131,11 @@ internal sealed class MatcherBuilder<T>
             return firstMatcher;
         }
 
-        var matchers = new List<Predicate<T>>(4);
-        matchers.Add(firstMatcher);
-        matchers.Add(secondMatcher);
+        var matchers = new List<Func<T, bool>>(4)
+        {
+            firstMatcher,
+            secondMatcher
+        };
 
         var matcher = ParseOperand();
         while (matcher != null)
@@ -153,7 +157,7 @@ internal sealed class MatcherBuilder<T>
         };
     }
 
-    private Func<T, bool> ParseOperand()
+    private Func<T, bool>? ParseOperand()
     {
         if ("-".Equals(_token))
         {
@@ -178,7 +182,7 @@ internal sealed class MatcherBuilder<T>
             }
             return expressionInParents;
         }
-        if (IsIdentifier(_token))
+        if (IsIdentifier(_token!))
         {
             var identifiers = new List<string>();
             do
@@ -216,18 +220,13 @@ internal sealed class MatcherBuilder<T>
         return true;
     }
 
-    private class Tokenizer
+    private partial class Tokenizer(string input)
     {
-        private static readonly Regex REGEXP = new(@"([LR]:|[\w\.:][\w\.:\-]*|[\,\|\-\(\)])");
-        private readonly string _input;
-        private Match _currentMatch;
+        private static readonly Regex REGEXP = TokenMatcher();
+        private readonly string _input = input ?? throw new ArgumentNullException(nameof(input));
+        private Match? _currentMatch;
 
-        public Tokenizer(string input)
-        {
-            _input = input ?? throw new ArgumentNullException(nameof(input));
-        }
-
-        public string Next()
+        public string? Next()
         {
             if (_currentMatch == null)
             {
@@ -243,5 +242,8 @@ internal sealed class MatcherBuilder<T>
 
             return null;
         }
+
+        [GeneratedRegex(@"([LR]:|[\w\.:][\w\.:\-]*|[\,\|\-\(\)])")]
+        private static partial Regex TokenMatcher();
     }
 }

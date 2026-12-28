@@ -95,7 +95,7 @@ public class Tokenizer : ITokenizationSupport
             }
 
             var tokens = decodeMap.getTokenIds(scope);
-            prevScopeTokensMaps = new Dictionary<int, bool>(prevScopeTokensMaps);
+            prevScopeTokensMaps = [with(prevScopeTokensMaps)];
             foreach (var token in tokens)
             {
                 prevScopeTokensMaps[token] = true;

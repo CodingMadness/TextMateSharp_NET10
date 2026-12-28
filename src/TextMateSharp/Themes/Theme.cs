@@ -56,7 +56,7 @@ public class Theme
         {
             // As before: with no included theme, an empty one still puts the default
             // colors in the color map
-            includes.Add(ParsedTheme.CreateFromParsedTheme(new List<ParsedThemeRule>(), colorMap));
+            includes.Add(ParsedTheme.CreateFromParsedTheme([], colorMap));
         }
 
         // First get colors from the farthest include, then let each theme closer to the
@@ -194,13 +194,13 @@ class ParsedTheme
         if (string.IsNullOrEmpty(include))
         {
             themeInclude = null;
-            return new List<ParsedThemeRule>();
+            return [];
         }
 
         themeInclude = registryOptions.GetTheme(include);
 
         if (themeInclude == null)
-            return new List<ParsedThemeRule>();
+            return [];
 
         return ParseTheme(themeInclude);
     }
@@ -233,7 +233,7 @@ class ParsedTheme
                     // Matches original behavior: String.Split with RemoveEmptyEntries on an empty
                     // string returns an empty array, so no scopes are produced and no rules are
                     // generated for this entry
-                    scopes = new List<string>();
+                    scopes = [];
                 }
                 else
                 {
@@ -245,7 +245,7 @@ class ParsedTheme
                             commaCount++;
                     }
 
-                    scopes = new List<string>(commaCount + 1);
+                    scopes = [with(commaCount + 1)];
 
                     // Span-based split avoids intermediate string[] allocation from String.Split
                     while (trimmedScope.Length > 0)
@@ -273,7 +273,7 @@ class ParsedTheme
             {
                 // A loop avoids LINQ's OfType<string>() iterator/IEnumerable allocation.
                 // An entry that isn't a string is left out.
-                scopes = new List<string>(scopeList.Count);
+                scopes = [with(scopeList.Count)];
                 for (var k = 0; k < scopeList.Count; k++)
                 {
                     if (scopeList[k] is string scopeEntry)
@@ -284,8 +284,7 @@ class ParsedTheme
             }
             else
             {
-                scopes = new List<string>(1);
-                scopes.Add(string.Empty);
+                scopes = [string.Empty];
             }
 
             var fontStyle = FontStyle.NotSet;
@@ -403,7 +402,7 @@ class ParsedTheme
             return;
         }
 
-        parentScopes = new List<string>(segmentCount);
+        parentScopes = [with(segmentCount)];
 
         // Walk backwards through the span to build the reversed segment list.
         // The first segment encountered (rightmost in original string) is the scope.
@@ -474,7 +473,7 @@ class ParsedTheme
             colorMap.GetId(defaultForeground), colorMap.GetId(defaultBackground));
 
         var root = new ThemeTrieElement(new ThemeTrieElementRule(string.Empty, 0, null, FontStyle.NotSet, 0, 0),
-            new List<ThemeTrieElementRule>());
+            []);
 
         // Iterate from startIndex to skip already-processed default rules
         for (var i = startIndex; i < parsedThemeRules.Count; i++)

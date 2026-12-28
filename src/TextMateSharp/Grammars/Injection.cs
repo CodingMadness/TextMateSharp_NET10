@@ -11,9 +11,9 @@ internal sealed class Injection
     internal RuleId RuleId { get; private set; }
     internal IRawGrammar Grammar { get; private set; }
 
-    private readonly Predicate<List<string>> _matcher;
+    private readonly Func<List<string>, bool> _matcher;
 
-    internal Injection(Predicate<List<string>> matcher, RuleId ruleId, IRawGrammar grammar, int priority)
+    internal Injection(Func<List<string>, bool> matcher, RuleId ruleId, IRawGrammar grammar, int priority)
     {
         RuleId = ruleId;
         Grammar = grammar;

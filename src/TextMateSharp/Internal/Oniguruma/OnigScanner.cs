@@ -35,7 +35,7 @@ public sealed class OnigCapturePool
 {
     private List<OnigCaptureIndex[]>[] _byLength = new List<OnigCaptureIndex[]>[16];
     private int[] _used = new int[16];
-    private readonly List<int> _touched = new();
+    private readonly List<int> _touched = [];
 
     public OnigCaptureIndex[] Rent(int length)
     {
@@ -47,7 +47,7 @@ public sealed class OnigCapturePool
             Array.Resize(ref _used, size);
         }
 
-        var arrays = _byLength[length] ??= new List<OnigCaptureIndex[]>();
+        var arrays = _byLength[length] ??= [];
         if (_used[length] == 0)
         {
             _touched.Add(length);

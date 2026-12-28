@@ -76,7 +76,7 @@ public static class RuleFactory
     {
         if (captures == null)
         {
-            return new List<CaptureRule>();
+            return [];
         }
 
         int numericCaptureId;

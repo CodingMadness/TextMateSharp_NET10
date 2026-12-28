@@ -9,7 +9,7 @@ namespace TextMateSharp.Internal.Oniguruma;
 // kept: they change with the text.
 internal sealed class OnigPatternCache
 {
-    private readonly Dictionary<string, OnigurumaPattern> _patterns = new();
+    private readonly Dictionary<string, OnigurumaPattern> _patterns = [];
     private readonly object _lock = new();
 
     internal int Count

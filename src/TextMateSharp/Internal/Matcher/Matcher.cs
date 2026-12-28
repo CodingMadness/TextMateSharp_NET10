@@ -4,14 +4,13 @@ namespace TextMateSharp.Internal.Matcher;
 
 internal class Matcher
 {
-    internal static ICollection<MatcherWithPriority<List<string>>> CreateMatchers(string selector)
+    internal static IList<PriorityBasedMatcher<IList<string>>> CreateMatchers(string selector)
     {
         return CreateMatchers(selector, NameMatcher.Default);
     }
 
-    public static List<MatcherWithPriority<List<string>>> CreateMatchers(
-        string selector, IMatchesName<List<string>> matchesName)
+    public static IList<PriorityBasedMatcher<IList<string>>> CreateMatchers(string selector, IMatchesName<IList<string>> matchesName)
     {
-        return new MatcherBuilder<List<string>> (selector, matchesName).Results;
+        return new MatcherBuilder<IList<string>>(selector, matchesName).Results;
     }
 }

@@ -23,7 +23,7 @@ namespace TextMateSharp.Model;
 public abstract class AbstractLineList : IModelLines
 {
     // readonly only protects the reference to the list, not the contents; we still need mLock to synchronize access to the list contents
-    private readonly IList<ModelLine> _list = new List<ModelLine>();
+    private readonly IList<ModelLine> _list = [];
 
     // Published by SetModel(), consumed by Invalidate* / ForceTokenization()
     // Use Volatile.Read/Write for safe cross-thread publication without involving mLock.

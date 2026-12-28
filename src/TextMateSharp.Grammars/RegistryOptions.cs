@@ -15,7 +15,7 @@ public class RegistryOptions : IRegistryOptions
 {
     private readonly ThemeName _defaultTheme;
 
-    private readonly Dictionary<string, GrammarDefinition> _availableGrammars = new();
+    private readonly Dictionary<string, GrammarDefinition> _availableGrammars = [];
 
     public RegistryOptions(ThemeName defaultTheme)
     {
@@ -256,7 +256,7 @@ public class RegistryOptions : IRegistryOptions
                         continue;
 
                     if (result == null)
-                        result = new List<string>();
+                        result = [];
 
                     if (!result.Contains(grammar.ScopeName))
                         result.Add(grammar.ScopeName);

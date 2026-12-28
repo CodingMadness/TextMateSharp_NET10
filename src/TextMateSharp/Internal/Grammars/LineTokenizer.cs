@@ -22,8 +22,8 @@ internal sealed class LineTokenizer
     private int _anchorPosition = -1;
     private bool _stop;
     private int _lineLength;
-    private readonly List<LocalStackElement> _localStackBuffer = new();
-    private readonly List<WhileStack> _whileRulesBuffer = new();
+    private readonly List<LocalStackElement> _localStackBuffer = [];
+    private readonly List<WhileStack> _whileRulesBuffer = [];
     private readonly OnigCapturePool _capturePool = new();
 
     private void Start(Grammar grammar, ReadOnlyMemory<char> lineText,

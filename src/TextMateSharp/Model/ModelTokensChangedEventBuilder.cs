@@ -10,7 +10,7 @@ class ModelTokensChangedEventBuilder
     public ModelTokensChangedEventBuilder(ITMModel model)
     {
         _model = model;
-        _ranges = new List<Range>();
+        _ranges = [];
     }
 
     public void registerChangedTokens(int lineNumber)

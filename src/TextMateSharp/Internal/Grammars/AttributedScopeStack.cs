@@ -188,7 +188,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         var selector = parentScopes[index];
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
-        while (!ReferenceEquals(target, null))
+        while (target is not null)
         {
             if (MatchesScope(target.ScopePath, selector))
             {
@@ -299,7 +299,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
 
         var metadata = MergeAttributes(target.TokenAttributes, target, rawMetadata);
         var child = new AttributedScopeStack(target, scope, metadata);
-        (target._children ??= new Dictionary<string, (BasicScopeAttributes?, AttributedScopeStack?)>(StringComparer.Ordinal))[scope] = (rawMetadata, child);
+        (target._children ??= [with(StringComparer.Ordinal)])[scope] = (rawMetadata, child);
         return child;
     }
 
@@ -343,7 +343,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         var current = scopesList;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
-        while (!ReferenceEquals(current, null))
+        while (current is not null)
         {
             depth++;
             current = current.Parent;
@@ -354,7 +354,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         current = scopesList;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
-        while (!ReferenceEquals(current, null))
+        while (current is not null)
         {
             result.Add(current.ScopePath);
             current = current.Parent;

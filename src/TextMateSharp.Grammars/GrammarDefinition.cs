@@ -135,7 +135,7 @@ public class GrammarDefinition
 
         if (node["languages"] != null && node["languages"].IsArray)
         {
-            contributes.Languages = new List<Language>();
+            contributes.Languages = [];
             foreach (var langNode in node["languages"].Children)
             {
                 var language = new Language
@@ -146,7 +146,7 @@ public class GrammarDefinition
 
                 if (langNode["extensions"] != null && langNode["extensions"].IsArray)
                 {
-                    language.Extensions = new List<string>();
+                    language.Extensions = [];
                     foreach (var ext in langNode["extensions"].Children)
                     {
                         language.Extensions.Add(ext.Value);
@@ -155,7 +155,7 @@ public class GrammarDefinition
 
                 if (langNode["aliases"] != null && langNode["aliases"].IsArray)
                 {
-                    language.Aliases = new List<string>();
+                    language.Aliases = [];
                     foreach (var alias in langNode["aliases"].Children)
                     {
                         language.Aliases.Add(alias.Value);
@@ -164,7 +164,7 @@ public class GrammarDefinition
 
                 if (langNode["mimetypes"] != null && langNode["mimetypes"].IsArray)
                 {
-                    language.MimeTypes = new List<string>();
+                    language.MimeTypes = [];
                     foreach (var mime in langNode["mimetypes"].Children)
                     {
                         language.MimeTypes.Add(mime.Value);
@@ -177,7 +177,7 @@ public class GrammarDefinition
 
         if (node["grammars"] != null && node["grammars"].IsArray)
         {
-            contributes.Grammars = new List<Grammar>();
+            contributes.Grammars = [];
             foreach (var grammarNode in node["grammars"].Children)
             {
                 var grammar = new Grammar
@@ -189,7 +189,7 @@ public class GrammarDefinition
 
                 if (grammarNode["injectTo"] != null && grammarNode["injectTo"].IsArray)
                 {
-                    grammar.InjectTo = new List<string>();
+                    grammar.InjectTo = [];
                     foreach (var scope in grammarNode["injectTo"].Children)
                     {
                         grammar.InjectTo.Add(scope.Value);
@@ -202,7 +202,7 @@ public class GrammarDefinition
 
         if (node["snippets"] != null && node["snippets"].IsArray)
         {
-            contributes.Snippets = new List<Snippet>();
+            contributes.Snippets = [];
             foreach (var snippetNode in node["snippets"].Children)
             {
                 contributes.Snippets.Add(new Snippet

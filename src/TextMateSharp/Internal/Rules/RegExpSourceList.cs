@@ -13,7 +13,7 @@ public sealed class RegExpSourceList
         internal CompiledRule A1_G1;
     }
 
-    private readonly List<RegExpSource> _items = new();
+    private readonly List<RegExpSource> _items = [];
     private bool _hasAnchors;
     private CompiledRule _cached;
     private readonly RegExpSourceListAnchorCache _anchorCache = new();

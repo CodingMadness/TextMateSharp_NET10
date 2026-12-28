@@ -8,7 +8,7 @@ public class ModelTokensChangedEvent
     public ITMModel Model { get; private set; }
 
     public ModelTokensChangedEvent(Range range, ITMModel model) :
-        this(new List<Range> { range }, model)
+        this([range], model)
     {
     }
 

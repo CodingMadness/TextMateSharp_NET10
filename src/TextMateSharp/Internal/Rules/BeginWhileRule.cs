@@ -14,8 +14,8 @@ public sealed class BeginWhileRule : Rule
 
     private readonly RegExpSource _begin;
     private readonly RegExpSource _while;
-    private RegExpSourceList _cachedCompiledPatterns;
-    private RegExpSourceList _cachedCompiledWhilePatterns;
+    private RegExpSourceList? _cachedCompiledPatterns;
+    private RegExpSourceList? _cachedCompiledWhilePatterns;
 
     internal BeginWhileRule(RuleId id, string name, string contentName, string begin,
         List<CaptureRule> beginCaptures, string whileStr, List<CaptureRule> whileCaptures,
@@ -46,7 +46,7 @@ public sealed class BeginWhileRule : Rule
             Rule rule;
             foreach (var pattern in Patterns)
             {
-                rule = grammar.GetRule(pattern);
+                rule = grammar.GetRule(pattern)!;
                 rule.CollectPatternsRecursive(grammar, sourceList, false);
             }
         }

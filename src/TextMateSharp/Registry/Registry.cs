@@ -44,11 +44,15 @@ public class Registry
         if (string.IsNullOrEmpty(initialScopeName))
             return null;
 
-        var remainingScopeNames = new List<string>();
-        remainingScopeNames.Add(initialScopeName);
+        var remainingScopeNames = new List<string>
+        {
+            initialScopeName
+        };
 
-        var seenScopeNames = new List<string>();
-        seenScopeNames.Add(initialScopeName);
+        var seenScopeNames = new List<string>
+        {
+            initialScopeName
+        };
 
         while (remainingScopeNames.Count > 0)
         {

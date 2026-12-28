@@ -6,17 +6,17 @@ namespace TextMateSharp.Internal.Matcher;
 
 public interface IMatchesName<T>
 {
-    bool Match(ICollection<string> names, T scopes);
+    bool Match(IList<string> names, T scopes);
 }
 
-public sealed class NameMatcher : IMatchesName<List<string>>
+public sealed class NameMatcher : IMatchesName<IList<string>>
 {
-    public static IMatchesName<List<string>> Default = new NameMatcher();
+    public static readonly IMatchesName<IList<string>> Default = new NameMatcher();
 
-    public bool Match(ICollection<string> identifers, List<string> scopes)
+    public bool Match(IList<string> identifers, IList<string> scopes)
     {
-        if (identifers == null) throw new ArgumentNullException(nameof(identifers));
-        if (scopes == null) throw new ArgumentNullException(nameof(scopes));
+        ArgumentNullException.ThrowIfNull(identifers);
+        ArgumentNullException.ThrowIfNull(scopes);
 
         if (scopes.Count < identifers.Count)
         {
@@ -24,9 +24,11 @@ public sealed class NameMatcher : IMatchesName<List<string>>
         }
 
         var lastIndex = 0;
+
         foreach (var identifier in identifers)
         {
             var found = false;
+
             for (var i = lastIndex; i < scopes.Count; i++)
             {
                 if (ScopesAreMatching(scopes[i], identifier))
