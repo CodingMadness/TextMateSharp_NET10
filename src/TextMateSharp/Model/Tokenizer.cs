@@ -6,7 +6,7 @@ namespace TextMateSharp.Model;
 
 public class Tokenizer : ITokenizationSupport
 {
-    private readonly IGrammar _grammar;
+    private readonly IGrammar? _grammar;
     private readonly DecodeMap _decodeMap;
 
     public Tokenizer(IGrammar grammar)
@@ -20,12 +20,12 @@ public class Tokenizer : ITokenizationSupport
         return new TMState(null, null);
     }
 
-    public LineTokens Tokenize(LineText line, TMState state, TimeSpan timeLimit)
+    public LineTokens? Tokenize(LineText line, TMState state, TimeSpan timeLimit)
     {
         return Tokenize(line, state, 0, 0, timeLimit);
     }
 
-    public LineTokens Tokenize(LineText line, TMState state, int offsetDelta, int maxLen, TimeSpan timeLimit)
+    public LineTokens? Tokenize(LineText line, TMState state, int offsetDelta, int maxLen, TimeSpan timeLimit)
     {
         if (_grammar == null)
             return null;
@@ -43,6 +43,7 @@ public class Tokenizer : ITokenizationSupport
         var tokens = new List<TMToken>();
         string lastTokenType = null;
         var tmResultTokens = textMateResult.Tokens;
+
         for (int tokenIndex = 0, len = tmResultTokens.Length; tokenIndex < len; tokenIndex++)
         {
             var token = tmResultTokens[tokenIndex];

@@ -22,17 +22,16 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         0,
         false,
         null,
-        null,
-        null);
+        null!,
+        null!);
 
     public StateStack? Parent { get; private set; }
     public int Depth { get; private set; }
     public RuleId? RuleId { get; private set; }
     public string? EndRule { get; private set; }
-    internal AttributedScopeStack? NameScopesList { get; private set; }
-    internal AttributedScopeStack? ContentNameScopesList { get; private set; }
+    internal AttributedScopeStack NameScopesList { get; private set; }
+    internal AttributedScopeStack ContentNameScopesList { get; private set; }
     internal bool BeginRuleCapturedEOL { get; private set; }
-
     private int _enterPos;
     private int _anchorPos;
 
@@ -48,22 +47,18 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         int anchorPos,
         bool beginRuleCapturedEOL,
         string? endRule,
-        AttributedScopeStack? nameScopesList,
-        AttributedScopeStack? contentNameScopesList)
+        AttributedScopeStack nameScopesList,
+        AttributedScopeStack contentNameScopesList)
     {
         Parent = parent;
-
-        // Use ReferenceEquals to bypass overloaded != operator for performance
-        Depth = !ReferenceEquals(Parent, null) ? Parent.Depth + 1 : 1;
+        Depth = Parent is not null ? Parent.Depth + 1 : 1;
         RuleId = ruleId;
         BeginRuleCapturedEOL = beginRuleCapturedEOL;
         EndRule = endRule;
         NameScopesList = nameScopesList;
         ContentNameScopesList = contentNameScopesList;
-
         _enterPos = enterPos;
         _anchorPos = anchorPos;
-
         _hashCode = ComputeHashCode(parent, ruleId, endRule, Depth, contentNameScopesList);
     }
 
@@ -256,8 +251,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         int anchorPos,
         bool beginRuleCapturedEOL,
         string? endRule,
-        AttributedScopeStack? nameScopesList,
-        AttributedScopeStack? contentNameScopesList)
+        AttributedScopeStack nameScopesList,
+        AttributedScopeStack contentNameScopesList)
     {
         return new StateStack(
             this,

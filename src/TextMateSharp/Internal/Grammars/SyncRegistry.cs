@@ -63,7 +63,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         return result;
     }
 
-    public ICollection<string> Injections(string targetScope)
+    public ICollection<string>? Injections(string targetScope)
     {
         _injectionGrammars.TryGetValue(targetScope, out var result);
         return result;
@@ -80,13 +80,13 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
     }
 
     public IGrammar? GrammarForScopeName(
-        string scopeName?,
+        string? scopeName,
         int initialLanguage,
         Dictionary<string, int>? embeddedLanguages,
         Dictionary<string, int>? tokenTypes,
         BalancedBracketSelectors? balancedBracketSelectors)
     {
-        if (!_grammars.TryGetValue(scopeName, out var value))
+        if (scopeName is not null && !_grammars.TryGetValue(scopeName, out var value))
         {
             var rawGrammar = Lookup(scopeName);
 
@@ -102,11 +102,12 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
                 embeddedLanguages,
                 tokenTypes,
                 balancedBracketSelectors,
-                this,
-                this);
+                this, this);
+
             _grammars.Add(scopeName, value);
+            return value;
         }
-        return value;
+        return null;
     }
 
     private static void CollectIncludedScopes(ICollection<string> result, IRawGrammar grammar)

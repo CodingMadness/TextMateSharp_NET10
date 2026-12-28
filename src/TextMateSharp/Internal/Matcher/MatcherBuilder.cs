@@ -13,17 +13,19 @@ internal sealed class MatcherBuilder<T>
 
     internal MatcherBuilder(string expression, IMatchesName<T> matchesName)
     {
-        if (expression == null) throw new ArgumentNullException(nameof(expression));
-        if (matchesName == null) throw new ArgumentNullException(nameof(matchesName));
+        ArgumentNullException.ThrowIfNull(expression);
+        ArgumentNullException.ThrowIfNull(matchesName);
 
-        Results = new List<MatcherWithPriority<T>>();
+        Results = [];
         _tokenizer = new Tokenizer(expression);
         _matchesName = matchesName;
 
         _token = _tokenizer.Next();
+        
         while (_token != null)
         {
             var priority = 0;
+            
             if (_token.Length == 2 && _token[1] == ':')
             {
                 switch (_token[0])
@@ -50,7 +52,7 @@ internal sealed class MatcherBuilder<T>
         }
     }
 
-    private Predicate<T> ParseInnerExpression()
+    private Func<T, bool> ParseInnerExpression()
     {
         var firstMatcher = ParseConjunction();
         if (firstMatcher == null)
@@ -112,7 +114,7 @@ internal sealed class MatcherBuilder<T>
         };
     }
 
-    private Predicate<T> ParseConjunction()
+    private Func<T, bool> ParseConjunction()
     {
         var firstMatcher = ParseOperand();
         if (firstMatcher == null)
@@ -151,7 +153,7 @@ internal sealed class MatcherBuilder<T>
         };
     }
 
-    private Predicate<T> ParseOperand()
+    private Func<T, bool> ParseOperand()
     {
         if ("-".Equals(_token))
         {
@@ -216,7 +218,6 @@ internal sealed class MatcherBuilder<T>
 
     private class Tokenizer
     {
-
         private static readonly Regex REGEXP = new(@"([LR]:|[\w\.:][\w\.:\-]*|[\,\|\-\(\)])");
         private readonly string _input;
         private Match _currentMatch;

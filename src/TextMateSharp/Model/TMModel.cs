@@ -60,7 +60,7 @@ public class TMModel : ITMModel
 
     public TMModel(IModelLines lines)
     {
-        listeners = new List<IModelTokensChangedListener>();
+        listeners = [];
         _lines = lines;
         ((AbstractLineList)lines).SetModel(this);
     }

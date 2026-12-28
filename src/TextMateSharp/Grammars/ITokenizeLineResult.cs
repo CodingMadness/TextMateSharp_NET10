@@ -2,6 +2,6 @@ namespace TextMateSharp.Grammars;
 
 public interface ITokenizeLineResult
 {
-    IToken[] Tokens { get; }
+    TokenBuffer Tokens { get; }
     IStateStack RuleStack { get; }
 }

@@ -1,36 +1,66 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
+using DotNext.Buffers;
 
 namespace TextMateSharp.Internal.Grammars;
 
-public sealed class BalancedBracketSelectors
+public sealed class BalancedBracketSelectors(List<string> balancedBracketScopes, List<string> unbalancedBracketScopes)
 {
-    private readonly Predicate<List<string>>[] _balancedBracketScopes;
-    private readonly Predicate<List<string>>[] _unbalancedBracketScopes;
+    private readonly Func<List<string>, bool>[] _balancedBracketScopesDelegates = CreateBalancedBracketScopes(balancedBracketScopes);
+    private readonly Func<List<string>, bool>[] _unbalancedBracketScopesDelegates = CreateUnbalancedBracketScopes(unbalancedBracketScopes);
+    private bool AllowAny { get; } = balancedBracketScopes.Any(x => x.Equals('*'));
 
-    private bool _allowAny;
-
-    public BalancedBracketSelectors(
-        List<string> balancedBracketScopes,
-        List<string> unbalancedBracketScopes)
+    private static ReadOnlySpan<Func<List<string>, bool>> CreateBalancedBracketScopes(List<string> balancedBracketScopes)
     {
-        _balancedBracketScopes = CreateBalancedBracketScopes(balancedBracketScopes);
-        _unbalancedBracketScopes = CreateUnbalancedBracketScopes(unbalancedBracketScopes);
+        SpanOwner<Func<List<string>, bool>> result = default;
+
+        foreach (var selector in balancedBracketScopes)
+        {
+            if ("*".Equals(selector))
+            {
+                return [];
+            }
+
+            var matcher = Matcher.Matcher.CreateMatchers(selector);
+            result = new(matcher.Count);
+            int i = 0;
+
+            foreach (var matches in matcher)
+            {
+                // result.Add(matches.Matcher);
+                result[i++] = matches.Matcher;
+            }
+        }
+
+        return result.Span;
     }
 
-    internal bool MatchesAlways()
+    private static ReadOnlySpan<Func<List<string>, bool>> CreateUnbalancedBracketScopes(List<string> unbalancedBracketScopes)
     {
-        return _allowAny && _unbalancedBracketScopes.Length == 0;
+        SpanOwner<Func<List<string>, bool>> result = default;
+
+        foreach (var selector in unbalancedBracketScopes)
+        {
+            var matcher = Matcher.Matcher.CreateMatchers(selector);
+            int i = 0;
+
+            foreach (var matches in matcher)
+            {
+                result[i++] = matches.Matcher;
+            }
+        }
+
+        return result.Span;
     }
 
-    internal bool MatchesNever()
-    {
-        return !_allowAny && _balancedBracketScopes.Length == 0;
-    }
+    internal bool MatchesAlways => AllowAny && _unbalancedBracketScopesDelegates.Length == 0;
+
+    internal bool MatchesNever => !AllowAny && _balancedBracketScopesDelegates.Length == 0;
 
     internal bool Match(List<string> scopes)
     {
-        foreach (var excluder in _unbalancedBracketScopes)
+        foreach (var excluder in _unbalancedBracketScopesDelegates)
         {
             if (excluder.Invoke(scopes))
             {
@@ -38,7 +68,7 @@ public sealed class BalancedBracketSelectors
             }
         }
 
-        foreach (var includer in _balancedBracketScopes)
+        foreach (var includer in _balancedBracketScopesDelegates)
         {
             if (includer.Invoke(scopes))
             {
@@ -46,46 +76,6 @@ public sealed class BalancedBracketSelectors
             }
         }
 
-        return _allowAny;
-    }
-
-    private Predicate<List<string>>[] CreateBalancedBracketScopes(List<string> balancedBracketScopes)
-    {
-        var result = new List<Predicate<List<string>>>();
-
-        foreach (var selector in balancedBracketScopes)
-        {
-            if ("*".Equals(selector))
-            {
-                _allowAny = true;
-                return new Predicate<List<string>>[0];
-            }
-
-            var matcher = Matcher.Matcher.CreateMatchers(selector);
-
-            foreach (var matches in matcher)
-            {
-                result.Add(matches.Matcher);
-            }
-        }
-
-        return result.ToArray();
-    }
-
-    private Predicate<List<string>>[] CreateUnbalancedBracketScopes(List<string> unbalancedBracketScopes)
-    {
-        var result = new List<Predicate<List<string>>>();
-
-        foreach (var selector in unbalancedBracketScopes)
-        {
-            var matcher = Matcher.Matcher.CreateMatchers(selector);
-
-            foreach (var matches in matcher)
-            {
-                result.Add(matches.Matcher);
-            }
-        }
-
-        return result.ToArray();
+        return AllowAny;
     }
 }
