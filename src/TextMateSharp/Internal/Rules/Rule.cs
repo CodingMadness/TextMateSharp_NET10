@@ -24,7 +24,7 @@ public abstract class Rule
         if (_contentName != null) _contentNameIsCapturing = RegexSource.HasCaptures(_contentName);
     }
 
-    public string? GetName(ReadOnlyMemory<char> lineText, ReadOnlySpan<OnigCaptureIndex> captureIndices)
+    public string? GetName(ReadOnlyMemory<char> lineText, OnigCaptureIndex[]? captureIndices)
     {
         if (_name is null || !_nameIsCapturing)
         {
@@ -34,7 +34,7 @@ public abstract class Rule
         return RegexSource.ReplaceCaptures(_name, lineText, captureIndices);
     }
 
-    public string? GetContentName(ReadOnlyMemory<char> lineText, ReadOnlySpan<OnigCaptureIndex> captureIndices)
+    public string? GetContentName(ReadOnlyMemory<char> lineText, OnigCaptureIndex[]? captureIndices)
     {
         if (_contentName is null || !_contentNameIsCapturing)
         {

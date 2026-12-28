@@ -44,7 +44,7 @@ public class Tokenizer : ITokenizationSupport
         for (int tokenIndex = 0, len = tmResultTokens.Length; tokenIndex < len; tokenIndex++)
         {
             var token = tmResultTokens[tokenIndex];
-            var tokenStartIndex = token.Start;
+            var tokenStartIndex = token.Start.Value;
             // Read outside the lock: IToken is an interface, so its getter may take locks of its own
             var scopes = token.Scopes;
 
@@ -92,7 +92,7 @@ public class Tokenizer : ITokenizationSupport
             }
 
             var tokens = decodeMap.getTokenIds(scope);
-            prevScopeTokensMaps = [with(prevScopeTokensMaps)];
+            prevScopeTokensMaps = new Dictionary<int, bool>(prevScopeTokensMaps);
             foreach (var token in tokens)
             {
                 prevScopeTokensMaps[token] = true;

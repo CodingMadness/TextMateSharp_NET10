@@ -1,4 +1,4 @@
-global using TokenBuffer = DotNext.Buffers.SpanOwner<TextMateSharp.Grammars.IToken>; 
+global using TokenBuffer = TextMateSharp.Grammars.IToken[]; 
 using System;
 using TextMateSharp.Grammars;
 
@@ -11,7 +11,7 @@ internal sealed class TokenizeLineResult : ITokenizeLineResult
     public bool StoppedEarly { get; private set; }
     internal TokenizeLineResult(ReadOnlySpan<IToken> tokens, IStateStack ruleStack, bool stoppedEarly)
     {
-        Tokens = tokens;
+        Tokens = tokens.ToArray();
         RuleStack = ruleStack;
         StoppedEarly = stoppedEarly;
     }

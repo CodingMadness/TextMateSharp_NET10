@@ -70,13 +70,13 @@ public static class RegexSource
         return CAPTURING_REGEX_SOURCE.IsMatch(regexSource);
     }
 
-    public static string ReplaceCaptures(string regexSource, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
+    public static string ReplaceCaptures(string regexSource, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[]? captureIndices)
     {
         return CAPTURING_REGEX_SOURCE.Replace(
             regexSource, m => GetReplacement(m.Value, captureSource, captureIndices));
     }
 
-    private static string GetReplacement(string match, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
+    private static string GetReplacement(string match, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[]? captureIndices)
     {
         var matchSpan = match.AsSpan();
         var doublePointIndex = matchSpan.IndexOf(':');

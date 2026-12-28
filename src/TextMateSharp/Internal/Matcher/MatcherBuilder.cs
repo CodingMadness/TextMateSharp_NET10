@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace TextMateSharp.Internal.Matcher;
 
-internal sealed partial class MatcherBuilder<T>
+internal sealed partial class MatcherBuilder<T> where T : IList<string>
 {
     internal List<PriorityBasedMatcher<T>> Results { get; }
     private readonly Tokenizer _tokenizer;
@@ -67,7 +67,7 @@ internal sealed partial class MatcherBuilder<T>
             return firstMatcher;
         }
 
-        var matchers = new List<Predicate<T>>(4)
+        var matchers = new List<Func<T, bool>>(4)
         {
             firstMatcher
         };

@@ -11,6 +11,9 @@ internal sealed record BinaryToken(int Start, int End, int MetaDataAsPackedBits)
     Index IToken.Start { get; set; } = Start;
 
     Index IToken.End => End;
+
+    // A binary token carries its metadata only
+    List<string> IToken.Scopes => [];
 }
 
 internal sealed record ScopeToken(int Start, int End, IEnumerable<string> Scopes) : IToken
@@ -18,6 +21,8 @@ internal sealed record ScopeToken(int Start, int End, IEnumerable<string> Scopes
     Index IToken.Start { get; set; } = Start;
 
     Index IToken.End => End;
+
+    List<string> IToken.Scopes => [.. Scopes];
 }
 
 internal sealed class LineTokens

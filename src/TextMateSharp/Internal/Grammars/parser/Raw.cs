@@ -304,10 +304,11 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
             }
             case IList list:
             {
-                List<object?> result =
-                [
-                    with(list.Count), ..from object? t in list select Clone(t)
-                ];
+                List<object?> result = new(list.Count);
+                foreach (object? item in list)
+                {
+                    result.Add(Clone(item));
+                }
                 return result;
             }
             default:
@@ -322,7 +323,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
 
     private static Dictionary<string, T> ConvertToDictionary<T>(Raw raw)
     {
-        Dictionary<string, T> result = [with(raw.Keys.Count)];
+        Dictionary<string, T> result = new(raw.Keys.Count);
 
         foreach (string key in raw.Keys)
             result.Add(key, (T)raw[key]!);

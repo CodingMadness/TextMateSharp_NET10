@@ -71,7 +71,7 @@ public class ThemeTrieElement
         List<ThemeTrieElementRule> arr;
         if ("".Equals(scope))
         {
-            arr = [with(rulesWithParentScopes.Count + 1)];
+            arr = new List<ThemeTrieElementRule>(rulesWithParentScopes.Count + 1);
             // A node created only on the way to a more specific scope (`keyword` for a
             // `keyword.control` rule) has a main rule that sets nothing. Returned first, it
             // would hide the included theme's rule for the same scope.
@@ -100,7 +100,7 @@ public class ThemeTrieElement
             return value.Match(tail);
         }
 
-        arr = [with(rulesWithParentScopes.Count + 1)];
+        arr = new List<ThemeTrieElementRule>(rulesWithParentScopes.Count + 1);
         if (mainRule.foreground > 0)
             arr.Add(mainRule);
         arr.AddRange(rulesWithParentScopes);

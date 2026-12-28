@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TextMateSharp.Grammars;
+using TextMateSharp.Internal.Grammars.Parser;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Internal.Utils;
 using TextMateSharp.Themes;
@@ -109,9 +110,8 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
                 this, this);
 
             _grammars.Add(scopeName, value);
-            return value;
         }
-        return null;
+        return value;
     }
 
     private static void CollectIncludedScopes(ICollection<string> result, string ownScopeName, IRawGrammar grammar)

@@ -246,7 +246,7 @@ class ParsedTheme
                             commaCount++;
                     }
 
-                    scopes = [with(commaCount + 1)];
+                    scopes = new List<string>(commaCount + 1);
 
                     // Span-based split avoids intermediate string[] allocation from String.Split
                     while (trimmedScope.Length > 0)
@@ -274,7 +274,7 @@ class ParsedTheme
             {
                 // A loop avoids LINQ's OfType<string>() iterator/IEnumerable allocation.
                 // An entry that isn't a string is left out.
-                scopes = [with(scopeList.Count)];
+                scopes = new List<string>(scopeList.Count);
                 for (var k = 0; k < scopeList.Count; k++)
                 {
                     if (scopeList[k] is string scopeEntry)
@@ -403,7 +403,7 @@ class ParsedTheme
             return;
         }
 
-        parentScopes = [with(segmentCount)];
+        parentScopes = new List<string>(segmentCount);
 
         // Walk backwards through the span to build the reversed segment list.
         // The first segment encountered (rightmost in original string) is the scope.

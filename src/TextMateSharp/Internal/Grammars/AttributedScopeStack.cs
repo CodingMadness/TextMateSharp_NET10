@@ -283,7 +283,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
 
         var metadata = MergeAttributes(target.TokenAttributes, target, rawMetadata);
         var child = new AttributedScopeStack(target, scope, metadata);
-        (target._children ??= [with(StringComparer.Ordinal)])[scope] = (rawMetadata, child);
+        (target._children ??= new(StringComparer.Ordinal))[scope] = (rawMetadata, child);
         return child;
     }
 
