@@ -6,9 +6,9 @@ namespace TextMateSharp.Internal.Grammars;
 internal sealed class TokenTypeMatcher
 {
     internal int Type { get; }
-    internal Predicate<List<string>> Matcher { get; }
+    internal Func<List<string>, bool> Matcher { get; }
 
-    internal TokenTypeMatcher(int type, Predicate<List<string>> matcher)
+    internal TokenTypeMatcher(int type, Func<List<string>, bool> matcher)
     {
         Type = type;
         Matcher = matcher;

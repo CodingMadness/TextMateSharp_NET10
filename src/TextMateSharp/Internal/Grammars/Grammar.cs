@@ -126,85 +126,93 @@ public sealed class Grammar(
     }
     // The regex patterns this grammar's scanners have parsed, shared by its rules.
 
-    private object? TokenizeCore(ReadOnlyMemory<char> lineText, StateStack? prevState, bool emitBinaryTokens, TimeSpan timeLimit)
+    private TokenizeLineResult? TokenizeCore(ReadOnlyMemory<char> lineText, StateStack? prevState, bool emitBinaryTokens, TimeSpan timeLimit)
     {
-        if (_rootId == null)
+        // The grammar is compiled lazily on first use, and its rules cache and mutate their
+        // compiled patterns while tokenizing, so tokenizing is serialized per grammar instance.
+        // This lets the same grammar be shared by several threads (e.g. several editors).
+        lock (_tokenizeLock)
         {
-            GenerateRootId();
-        }
-
-        bool isFirstLine;
-
-        if (prevState == null || prevState.Equals(StateStack.NULL))
-        {
-            isFirstLine = true;
-            BasicScopeAttributes rawDefaultMetadata = _basicScopeAttributesProvider.GetDefaultAttributes();
-
-            if (rawDefaultMetadata.ThemeData is null)
-                return null;
-
-            var defaultTheme = rawDefaultMetadata.ThemeData[0];
-            int defaultMetadata = EncodedTokenAttributes.Set(0, rawDefaultMetadata.LanguageId,
-                rawDefaultMetadata.TokenType, null, defaultTheme.fontStyle, defaultTheme.foreground,
-                defaultTheme.background);
-
-            string? rootScopeName = GetRule(_rootId)?.GetName(ReadOnlyMemory<char>.Empty, null);
-
-            if (rootScopeName == null)
-                return null;
-
-            BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes(rootScopeName);
-            int rootMetadata = AttributedScopeStack.MergeAttributes(defaultMetadata, null, rawRootMetadata);
-
-            // One root scope node per grammar and attributes: the scope nodes pushed under it are reused across
-            // documents (AttributedScopeStack caches its children).
-            var scopeList = _rootScopes;
-            if (scopeList == null || scopeList.TokenAttributes != rootMetadata || !string.Equals(scopeList.ScopePath, rootScopeName, StringComparison.Ordinal))
+            if (_rootId == null)
             {
-                scopeList = new AttributedScopeStack(null, rootScopeName, rootMetadata);
-                _rootScopes = scopeList;
+                GenerateRootId();
             }
 
-            prevState = new StateStack(null, _rootId, -1, -1, false, null, scopeList, scopeList);
-        }
-        else
-        {
-            isFirstLine = false;
-            prevState.Reset();
-        }
+            bool isFirstLine;
 
-        // Check if we need to append newline
+            if (prevState == null || prevState.Equals(StateStack.NULL))
+            {
+                isFirstLine = true;
+                BasicScopeAttributes rawDefaultMetadata = _basicScopeAttributesProvider.GetDefaultAttributes();
 
-        ReadOnlyMemory<char> effectiveLineText;
-        if (lineText.Length == 0 || lineText.Span[^1] != '\n')
-        {
-            // Only add \n if the passed lineText didn't have it. The copy is a string, not an array: the scanners
-            // reuse each regex's last result only for immutable (string-backed) text.
+                if (rawDefaultMetadata.ThemeData is null)
+                    return null;
+
+                var defaultTheme = rawDefaultMetadata.ThemeData[0];
+                int defaultMetadata = EncodedTokenAttributes.Set(0, rawDefaultMetadata.LanguageId,
+                    rawDefaultMetadata.TokenType, null, defaultTheme.fontStyle, defaultTheme.foreground,
+                    defaultTheme.background);
+
+                string? rootScopeName = GetRule(_rootId)?.GetName(ReadOnlyMemory<char>.Empty, null);
+
+                if (rootScopeName == null)
+                    return null;
+
+                BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes(rootScopeName);
+                int rootMetadata = AttributedScopeStack.MergeAttributes(defaultMetadata, null, rawRootMetadata);
+
+                // One root scope node per grammar and attributes: the scope nodes pushed under it are reused across
+                // documents (AttributedScopeStack caches its children).
+                var scopeList = _rootScopes;
+                if (scopeList == null || scopeList.TokenAttributes != rootMetadata || !string.Equals(scopeList.ScopePath, rootScopeName, StringComparison.Ordinal))
+                {
+                    scopeList = new AttributedScopeStack(null, rootScopeName, rootMetadata);
+                    _rootScopes = scopeList;
+                }
+
+                prevState = new StateStack(null, _rootId, -1, -1, false, null, scopeList, scopeList);
+            }
+            else
+            {
+                isFirstLine = false;
+                prevState.Reset();
+            }
+
+            // Check if we need to append newline
+
+            ReadOnlyMemory<char> effectiveLineText;
+            if (lineText.Length == 0 || lineText.Span[^1] != '\n')
+            {
+                // Only add \n if the passed lineText didn't have it. The copy is a string, not an array: the scanners
+                // reuse each regex's last result only for immutable (string-backed) text.
 #if NETSTANDARD2_0
             effectiveLineText = (lineText.ToString() + "\n").AsMemory();
 #else
-            effectiveLineText = string.Concat(lineText.Span, "\n".AsSpan()).AsMemory();
+                effectiveLineText = string.Concat(lineText.Span, "\n".AsSpan()).AsMemory();
 #endif
+            }
+            else
+            {
+                effectiveLineText = lineText;
+            }
+
+            int lineLength = effectiveLineText.Length;
+            LineTokens lineTokens = new(emitBinaryTokens, _tokenTypeMatchers, balancedBracketSelectors);
+
+            TokenizeStringResult tokenizeResult = LineTokenizer.TokenizeString(this, effectiveLineText,
+                isFirstLine, 0, prevState, lineTokens, true, timeLimit);
+
+            ReadOnlySpan<IToken> result;
+
+            if (emitBinaryTokens)
+            {
+                result = lineTokens.GetResult(tokenizeResult.Stack, lineLength);
+                return new TokenizeLineResult2(result, tokenizeResult.Stack, tokenizeResult.StoppedEarly);
+            }
+
+            result = lineTokens.GetResult(tokenizeResult.Stack, lineLength);
+            return new TokenizeLineResult(result, tokenizeResult.Stack, tokenizeResult.StoppedEarly);
         }
-        else
-        {
-            effectiveLineText = lineText;
-        }
-
-        int lineLength = effectiveLineText.Length;
-        LineTokens lineTokens = new(emitBinaryTokens, _tokenTypeMatchers, balancedBracketSelectors);
-
-        TokenizeStringResult tokenizeResult = LineTokenizer.TokenizeString(this, effectiveLineText,
-            isFirstLine, 0, prevState, lineTokens, true, timeLimit);
-
-        if (emitBinaryTokens)
-        {
-            return new TokenizeLineResult2(lineTokens.GetBinaryResult(tokenizeResult.Stack, lineLength),
-                tokenizeResult.Stack, tokenizeResult.StoppedEarly);
-        }
-
-        var result = lineTokens.GetResult(tokenizeResult.Stack, lineLength);
-        return new TokenizeLineResult(result, tokenizeResult.Stack, tokenizeResult.StoppedEarly);
     }
 
     private void GenerateRootId()
@@ -217,17 +225,6 @@ public sealed class Grammar(
         finally
         {
             _isCompiling = false;
-        }
-    }
-
-    private object? Tokenize(ReadOnlyMemory<char> lineText, StateStack? prevState, bool emitBinaryTokens, TimeSpan timeLimit)
-    {
-        // The grammar is compiled lazily on first use, and its rules cache and mutate their
-        // compiled patterns while tokenizing, so tokenizing is serialized per grammar instance.
-        // This lets the same grammar be shared by several threads (e.g. several editors).
-        lock (_tokenizeLock)
-        {
-            return TokenizeCore(lineText, prevState, emitBinaryTokens, timeLimit);
         }
     }
 
@@ -358,17 +355,7 @@ public sealed class Grammar(
 
     public ITokenizeLineResult? TokenizeLine(LineText lineText, IStateStack? prevState, TimeSpan timeLimit)
     {
-        return Tokenize(lineText.Memory, (prevState as StateStack) ?? null, false, timeLimit) as ITokenizeLineResult;
-    }
-
-    public ITokenizeLineResult2? TokenizeLine2(LineText lineText)
-    {
-        return TokenizeLine2(lineText, null, TimeSpan.MaxValue);
-    }
-
-    public ITokenizeLineResult2? TokenizeLine2(LineText lineText, IStateStack? prevState, TimeSpan timeLimit)
-    {
-        return Tokenize(lineText.Memory, (prevState as StateStack) ?? null, false, timeLimit) as ITokenizeLineResult2;
+        return TokenizeCore(lineText.Memory, (prevState as StateStack) ?? null, false, timeLimit);
     }
 
     public string? GetName()
