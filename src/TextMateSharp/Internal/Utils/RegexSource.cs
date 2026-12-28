@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
 using TextMateSharp.Internal.Oniguruma;
@@ -60,7 +61,7 @@ public static class RegexSource
         return sb.ToString();
     }
 
-    public static bool HasCaptures(string regexSource)
+    public static bool HasCaptures([NotNullWhen(true)] string? regexSource)
     {
         if (regexSource == null)
         {
@@ -69,7 +70,7 @@ public static class RegexSource
         return CAPTURING_REGEX_SOURCE.IsMatch(regexSource);
     }
 
-    public static string ReplaceCaptures(string? regexSource, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
+    public static string ReplaceCaptures(string regexSource, ReadOnlyMemory<char> captureSource, OnigCaptureIndex[] captureIndices)
     {
         return CAPTURING_REGEX_SOURCE.Replace(
             regexSource, m => GetReplacement(m.Value, captureSource, captureIndices));

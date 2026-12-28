@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
 using TextMateSharp.Internal.Oniguruma;
@@ -17,7 +18,7 @@ internal sealed class RegExpSource
     private readonly RuleId _ruleId;
     private bool _hasAnchor;
     private readonly bool _hasBackReferences;
-    private RegExpSourceAnchorCache _anchorCache;
+    private RegExpSourceAnchorCache? _anchorCache;
     private string _source;
 
     internal RegExpSource(string regExpSource, RuleId ruleId) :
@@ -65,57 +66,50 @@ internal sealed class RegExpSource
         }
     }
 
+    [MemberNotNull(nameof(_source))]
     private void HandleAnchors(string regExpSource)
     {
-        if (regExpSource != null)
+        var len = regExpSource.Length;
+        char ch;
+        char nextCh;
+        var lastPushedPos = 0;
+        var output = new StringBuilder();
+
+        var hasAnchor = false;
+        for (var pos = 0; pos < len; pos++)
         {
-            var len = regExpSource.Length;
-            char ch;
-            char nextCh;
-            var lastPushedPos = 0;
-            var output = new StringBuilder();
+            ch = regExpSource[pos];
 
-            var hasAnchor = false;
-            for (var pos = 0; pos < len; pos++)
+            if (ch == '\\')
             {
-                ch = regExpSource[pos];
-
-                if (ch == '\\')
+                if (pos + 1 < len)
                 {
-                    if (pos + 1 < len)
+                    nextCh = regExpSource[pos + 1];
+                    if (nextCh == 'z')
                     {
-                        nextCh = regExpSource[pos + 1];
-                        if (nextCh == 'z')
-                        {
-                            output.Append(regExpSource.SubstringAtIndexes(lastPushedPos, pos));
-                            output.Append(@"$(?!\n)(?<!\n)");
-                            lastPushedPos = pos + 2;
-                        }
-                        else if (nextCh == 'A' || nextCh == 'G')
-                        {
-                            hasAnchor = true;
-                        }
-                        pos++;
+                        output.Append(regExpSource.SubstringAtIndexes(lastPushedPos, pos));
+                        output.Append(@"$(?!\n)(?<!\n)");
+                        lastPushedPos = pos + 2;
                     }
+                    else if (nextCh == 'A' || nextCh == 'G')
+                    {
+                        hasAnchor = true;
+                    }
+                    pos++;
                 }
             }
+        }
 
-            _hasAnchor = hasAnchor;
-            if (lastPushedPos == 0)
-            {
-                // No \z hit
-                _source = regExpSource;
-            }
-            else
-            {
-                output.Append(regExpSource.SubstringAtIndexes(lastPushedPos, len));
-                _source = output.ToString();
-            }
+        _hasAnchor = hasAnchor;
+        if (lastPushedPos == 0)
+        {
+            // No \z hit
+            _source = regExpSource;
         }
         else
         {
-            _hasAnchor = false;
-            _source = regExpSource;
+            output.Append(regExpSource.SubstringAtIndexes(lastPushedPos, len));
+            _source = output.ToString();
         }
     }
 
@@ -276,7 +270,8 @@ internal sealed class RegExpSource
 
     internal string ResolveAnchors(bool allowA, bool allowG)
     {
-        if (!_hasAnchor)
+        // Built exactly when the source has an anchor
+        if (_anchorCache is null)
             return _source;
 
         if (allowA)

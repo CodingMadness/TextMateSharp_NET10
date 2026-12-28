@@ -6,16 +6,17 @@ namespace TextMateSharp.Themes;
 public class ParsedThemeRule
 {
     public string scope;
-    public string name;
-    public List<string> parentScopes;
+    public string? name;
+    // Null when the scope selector has a single segment
+    public List<string>? parentScopes;
     public int index;
 
     // -1 if not set.An or mask of `FontStyle` otherwise.
     public FontStyle fontStyle;
-    public string foreground;
-    public string background;
+    public string? foreground;
+    public string? background;
 
-    public ParsedThemeRule(string name, string scope, List<string> parentScopes, int index, FontStyle fontStyle, string foreground, string background)
+    public ParsedThemeRule(string? name, string scope, List<string>? parentScopes, int index, FontStyle fontStyle, string? foreground, string? background)
     {
         this.name = name;
         this.scope = scope;
@@ -35,17 +36,17 @@ public class ParsedThemeRule
         result = prime * result + (foreground == null ? 0 : foreground.GetHashCode());
         result = prime * result + index;
         result = prime * result + (parentScopes == null ? 0 : parentScopes.GetHashCode());
-        result = prime * result + (scope == null ? 0 : scope.GetHashCode());
+        result = prime * result + scope.GetHashCode();
         return result;
     }
 
     public override string ToString()
     {
-        return "ParsedThemeRule [scope=" + scope + ", parentScopes=" + string.Join(", ", parentScopes) + ", index=" + index
+        return "ParsedThemeRule [scope=" + scope + ", parentScopes=" + string.Join(", ", parentScopes ?? []) + ", index=" + index
                + ", fontStyle=" + fontStyle + ", foreground=" + foreground + ", background=" + background + "]";
     }
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (this == obj)
             return true;
@@ -77,14 +78,9 @@ public class ParsedThemeRule
             if (other.parentScopes != null)
                 return false;
         }
-        else if (!parentScopes.SequenceEqual(other.parentScopes))
+        else if (other.parentScopes == null || !parentScopes.SequenceEqual(other.parentScopes))
             return false;
-        if (scope == null)
-        {
-            if (other.scope != null)
-                return false;
-        }
-        else if (!scope.Equals(other.scope))
+        if (!scope.Equals(other.scope))
             return false;
         return true;
     }

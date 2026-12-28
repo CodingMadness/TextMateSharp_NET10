@@ -10,7 +10,7 @@ public static class GrammarHelper
         string scopeName,
         IRawGrammar grammar,
         int initialLanguage,
-        Dictionary<string, int> embeddedLanguages,
+        Dictionary<string, int>? embeddedLanguages,
         IGrammarRepository repository,
         IThemeProvider themeProvider)
     {
@@ -19,8 +19,8 @@ public static class GrammarHelper
             grammar,
             initialLanguage,
             embeddedLanguages,
-            /*TODO*/null!,
-            /*TODO*/null!,
+            /*TODO*/null,
+            /*TODO*/null,
             repository,
             themeProvider);
     }

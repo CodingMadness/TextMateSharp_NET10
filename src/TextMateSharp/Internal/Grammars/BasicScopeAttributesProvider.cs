@@ -9,8 +9,6 @@ namespace TextMateSharp.Internal.Grammars;
 
 internal sealed class BasicScopeAttributesProvider
 {
-    private static readonly BasicScopeAttributes _NULL_SCOPE_METADATA = new(0, 0, null!);
-
     private static readonly Regex STANDARD_TOKEN_TYPE_REGEXP = new(@"\b(comment|string|regex|meta\.embedded)\b");
 
     private readonly int _initialLanguage;
@@ -76,13 +74,8 @@ internal sealed class BasicScopeAttributesProvider
         return _defaultAttributes;
     }
 
-    internal BasicScopeAttributes GetBasicScopeAttributes(string? scopeName)
+    internal BasicScopeAttributes GetBasicScopeAttributes(string scopeName)
     {
-        if (scopeName is null)
-        {
-            return _NULL_SCOPE_METADATA;
-        }
-
         _cache.TryGetValue(scopeName, out var value);
         if (value != null)
         {
@@ -105,11 +98,6 @@ internal sealed class BasicScopeAttributesProvider
 
     private int ScopeToLanguage(string scope)
     {
-        if (scope is null)
-        {
-            return 0;
-        }
-
         if (_embeddedLanguagesRegex is null)
         {
             // no scopes registered

@@ -6,9 +6,9 @@ public class LineTokens
 {
     public List<TMToken> Tokens { get; private set; }
     public int ActualStopOffset { get; set; }
-    public TMState EndState { get; set; }
+    public TMState? EndState { get; set; }
 
-    public LineTokens(List<TMToken> tokens, int actualStopOffset, TMState endState)
+    public LineTokens(List<TMToken> tokens, int actualStopOffset, TMState? endState)
     {
         Tokens = tokens;
         ActualStopOffset = actualStopOffset;

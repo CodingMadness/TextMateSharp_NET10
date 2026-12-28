@@ -6,7 +6,7 @@ namespace TextMateSharp.Internal.Rules;
 
 public abstract class Rule
 {
-    internal RuleId? Id { get; private set; }
+    internal RuleId Id { get; private set; }
 
     private readonly bool _nameIsCapturing;
     private readonly string? _name;
@@ -14,7 +14,7 @@ public abstract class Rule
     private readonly bool _contentNameIsCapturing;
     private readonly string? _contentName;
 
-    protected Rule(RuleId? id, string? name, string? contentName)
+    protected Rule(RuleId id, string? name, string? contentName)
     {
         Id = id;
 
@@ -26,7 +26,7 @@ public abstract class Rule
 
     public string? GetName(ReadOnlyMemory<char> lineText, ReadOnlySpan<OnigCaptureIndex> captureIndices)
     {
-        if (!_nameIsCapturing)
+        if (_name is null || !_nameIsCapturing)
         {
             return _name;
         }
@@ -36,7 +36,7 @@ public abstract class Rule
 
     public string? GetContentName(ReadOnlyMemory<char> lineText, ReadOnlySpan<OnigCaptureIndex> captureIndices)
     {
-        if (!_contentNameIsCapturing)
+        if (_contentName is null || !_contentNameIsCapturing)
         {
             return _contentName;
         }
@@ -45,5 +45,6 @@ public abstract class Rule
 
     public abstract void CollectPatternsRecursive(IRuleRegistry grammar, RegExpSourceList sourceList, bool isFirst);
 
-    public abstract CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG);
+    // Null for a rule that has nothing to scan for (CaptureRule)
+    public abstract CompiledRule? Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG);
 }

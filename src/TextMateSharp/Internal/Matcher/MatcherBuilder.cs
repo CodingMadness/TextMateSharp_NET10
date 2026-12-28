@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
 namespace TextMateSharp.Internal.Matcher;
@@ -182,7 +183,7 @@ internal sealed partial class MatcherBuilder<T>
             }
             return expressionInParents;
         }
-        if (IsIdentifier(_token!))
+        if (IsIdentifier(_token))
         {
             var identifiers = new List<string>();
             do
@@ -195,7 +196,7 @@ internal sealed partial class MatcherBuilder<T>
         return null;
     }
 
-    private static bool IsIdentifier(string token)
+    private static bool IsIdentifier([NotNullWhen(true)] string? token)
     {
         if (string.IsNullOrEmpty(token))
             return false;

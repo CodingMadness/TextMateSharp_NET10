@@ -37,6 +37,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -90,7 +91,7 @@ public abstract class JSONNode
                     return new KeyValuePair<string, JSONNode>(string.Empty, m_Array.Current);
                 if (type == Type.Object)
                     return m_Object.Current;
-                return new KeyValuePair<string, JSONNode>(string.Empty, null);
+                return new KeyValuePair<string, JSONNode>(string.Empty, null!);
             }
         }
         public bool MoveNext()
@@ -125,9 +126,9 @@ public abstract class JSONNode
 
     public class LinqEnumerator : IEnumerator<KeyValuePair<string, JSONNode>>, IEnumerable<KeyValuePair<string, JSONNode>>
     {
-        private JSONNode m_Node;
+        private JSONNode? m_Node;
         private Enumerator m_Enumerator;
-        internal LinqEnumerator(JSONNode aNode)
+        internal LinqEnumerator(JSONNode? aNode)
         {
             m_Node = aNode;
             if (m_Node != null)
@@ -170,9 +171,10 @@ public abstract class JSONNode
 
     public abstract JSONNodeType Tag { get; }
 
-    public virtual JSONNode this[int aIndex] { get { return null; } set { } }
+    // Null for a node that has no children to index, such as a string; setting null stores a JSONNull
+    public virtual JSONNode? this[int aIndex] { get { return null; } set { } }
 
-    public virtual JSONNode this[string aKey] { get { return null; } set { } }
+    public virtual JSONNode? this[string aKey] { get { return null; } set { } }
 
     public virtual string Value { get { return ""; } set { } }
 
@@ -187,31 +189,31 @@ public abstract class JSONNode
 
     public virtual bool Inline { get { return false; } set { } }
 
-    public virtual void Add(string aKey, JSONNode aItem)
+    public virtual void Add(string? aKey, JSONNode? aItem)
     {
     }
-    public virtual void Add(JSONNode aItem)
+    public virtual void Add(JSONNode? aItem)
     {
         Add("", aItem);
     }
 
-    public virtual JSONNode Remove(string aKey)
+    public virtual JSONNode? Remove(string aKey)
     {
         return null;
     }
 
-    public virtual JSONNode Remove(int aIndex)
+    public virtual JSONNode? Remove(int aIndex)
     {
         return null;
     }
 
-    public virtual JSONNode Remove(JSONNode aNode)
+    public virtual JSONNode? Remove(JSONNode aNode)
     {
         return aNode;
     }
     public virtual void Clear() { }
 
-    public virtual JSONNode Clone()
+    public virtual JSONNode? Clone()
     {
         return null;
     }
@@ -239,7 +241,7 @@ public abstract class JSONNode
         return false;
     }
 
-    public virtual JSONNode GetValueOrDefault(string aKey, JSONNode aDefault)
+    public virtual JSONNode? GetValueOrDefault(string aKey, JSONNode? aDefault)
     {
         return aDefault;
     }
@@ -337,7 +339,7 @@ public abstract class JSONNode
         }
     }
 
-    public virtual JSONArray AsArray
+    public virtual JSONArray? AsArray
     {
         get
         {
@@ -345,7 +347,7 @@ public abstract class JSONNode
         }
     }
 
-    public virtual JSONObject AsObject
+    public virtual JSONObject? AsObject
     {
         get
         {
@@ -358,11 +360,11 @@ public abstract class JSONNode
 
     #region operators
 
-    public static implicit operator JSONNode(string s)
+    public static implicit operator JSONNode(string? s)
     {
         return s == null ? JSONNull.CreateOrGet() : new JSONString(s);
     }
-    public static implicit operator string(JSONNode d)
+    public static implicit operator string?(JSONNode? d)
     {
         return d == null ? null : d.Value;
     }
@@ -371,7 +373,7 @@ public abstract class JSONNode
     {
         return new JSONNumber(n);
     }
-    public static implicit operator double(JSONNode d)
+    public static implicit operator double(JSONNode? d)
     {
         return d == null ? 0 : d.AsDouble;
     }
@@ -380,7 +382,7 @@ public abstract class JSONNode
     {
         return new JSONNumber(n);
     }
-    public static implicit operator float(JSONNode d)
+    public static implicit operator float(JSONNode? d)
     {
         return d == null ? 0 : d.AsFloat;
     }
@@ -389,7 +391,7 @@ public abstract class JSONNode
     {
         return new JSONNumber(n);
     }
-    public static implicit operator int(JSONNode d)
+    public static implicit operator int(JSONNode? d)
     {
         return d == null ? 0 : d.AsInt;
     }
@@ -400,7 +402,7 @@ public abstract class JSONNode
             return new JSONString(n.ToString(CultureInfo.InvariantCulture));
         return new JSONNumber(n);
     }
-    public static implicit operator long(JSONNode d)
+    public static implicit operator long(JSONNode? d)
     {
         return d == null ? 0L : d.AsLong;
     }
@@ -411,7 +413,7 @@ public abstract class JSONNode
             return new JSONString(n.ToString(CultureInfo.InvariantCulture));
         return new JSONNumber(n);
     }
-    public static implicit operator ulong(JSONNode d)
+    public static implicit operator ulong(JSONNode? d)
     {
         return d == null ? 0 : d.AsULong;
     }
@@ -420,7 +422,7 @@ public abstract class JSONNode
     {
         return new JSONBool(b);
     }
-    public static implicit operator bool(JSONNode d)
+    public static implicit operator bool(JSONNode? d)
     {
         return d == null ? false : d.AsBool;
     }
@@ -430,7 +432,7 @@ public abstract class JSONNode
         return aKeyValue.Value;
     }
 
-    public static bool operator ==(JSONNode a, object b)
+    public static bool operator ==(JSONNode? a, object? b)
     {
         if (ReferenceEquals(a, b))
             return true;
@@ -438,15 +440,15 @@ public abstract class JSONNode
         var bIsNull = b is JSONNull || ReferenceEquals(b, null) || b is JSONLazyCreator;
         if (aIsNull && bIsNull)
             return true;
-        return !aIsNull && a.Equals(b);
+        return !aIsNull && a!.Equals(b);
     }
 
-    public static bool operator !=(JSONNode a, object b)
+    public static bool operator !=(JSONNode? a, object? b)
     {
         return !(a == b);
     }
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         return ReferenceEquals(this, obj);
     }
@@ -459,7 +461,7 @@ public abstract class JSONNode
     #endregion operators
 
     [ThreadStatic]
-    private static StringBuilder m_EscapeBuilder;
+    private static StringBuilder? m_EscapeBuilder;
     internal static StringBuilder EscapeBuilder
     {
         get
@@ -537,7 +539,7 @@ public abstract class JSONNode
     public static JSONNode Parse(string aJSON)
     {
         var stack = new Stack<JSONNode>();
-        JSONNode ctx = null;
+        JSONNode? ctx = null;
         var i = 0;
         var Token = new StringBuilder();
         var TokenName = "";
@@ -596,7 +598,7 @@ public abstract class JSONNode
 
                     stack.Pop();
                     if (Token.Length > 0 || TokenIsQuoted)
-                        ctx.Add(TokenName, ParseElement(Token.ToString(), TokenIsQuoted));
+                        ctx!.Add(TokenName, ParseElement(Token.ToString(), TokenIsQuoted));
                     if (ctx != null)
                         ctx.Inline = !HasNewlineChar;
                     TokenIsQuoted = false;
@@ -629,7 +631,11 @@ public abstract class JSONNode
                         break;
                     }
                     if (Token.Length > 0 || TokenIsQuoted)
+                    {
+                        if (ctx == null)
+                            throw new Exception("JSON Parse: Value list outside of an array or object");
                         ctx.Add(TokenName, ParseElement(Token.ToString(), TokenIsQuoted));
+                    }
                     TokenIsQuoted = false;
                     TokenName = "";
                     Token.Length = 0;
@@ -727,6 +733,7 @@ public class JSONArray : JSONNode
     public override bool IsArray { get { return true; } }
     public override Enumerator GetEnumerator() { return new Enumerator(m_List.GetEnumerator()); }
 
+    [AllowNull]
     public override JSONNode this[int aIndex]
     {
         get
@@ -746,6 +753,7 @@ public class JSONArray : JSONNode
         }
     }
 
+    [AllowNull]
     public override JSONNode this[string aKey]
     {
         get { return new JSONLazyCreator(this); }
@@ -762,14 +770,14 @@ public class JSONArray : JSONNode
         get { return m_List.Count; }
     }
 
-    public override void Add(string aKey, JSONNode aItem)
+    public override void Add(string? aKey, JSONNode? aItem)
     {
         if (aItem == null)
             aItem = JSONNull.CreateOrGet();
         m_List.Add(aItem);
     }
 
-    public override JSONNode Remove(int aIndex)
+    public override JSONNode? Remove(int aIndex)
     {
         if (aIndex < 0 || aIndex >= m_List.Count)
             return null;
@@ -778,7 +786,7 @@ public class JSONArray : JSONNode
         return tmp;
     }
 
-    public override JSONNode Remove(JSONNode aNode)
+    public override JSONNode? Remove(JSONNode aNode)
     {
         m_List.Remove(aNode);
         return aNode;
@@ -854,6 +862,7 @@ public class JSONObject : JSONNode
     public override Enumerator GetEnumerator() { return new Enumerator(m_Dict.GetEnumerator()); }
 
 
+    [AllowNull]
     public override JSONNode this[string aKey]
     {
         get
@@ -871,7 +880,7 @@ public class JSONObject : JSONNode
         }
     }
 
-    public override JSONNode this[int aIndex]
+    public override JSONNode? this[int aIndex]
     {
         get
         {
@@ -895,7 +904,7 @@ public class JSONObject : JSONNode
         get { return m_Dict.Count; }
     }
 
-    public override void Add(string aKey, JSONNode aItem)
+    public override void Add(string? aKey, JSONNode? aItem)
     {
         if (aItem == null)
             aItem = JSONNull.CreateOrGet();
@@ -908,7 +917,7 @@ public class JSONObject : JSONNode
             m_Dict.Add(Guid.NewGuid().ToString(), aItem);
     }
 
-    public override JSONNode Remove(string aKey)
+    public override JSONNode? Remove(string aKey)
     {
         if (!m_Dict.TryGetValue(aKey, out var tmp))
             return null;
@@ -916,7 +925,7 @@ public class JSONObject : JSONNode
         return tmp;
     }
 
-    public override JSONNode Remove(int aIndex)
+    public override JSONNode? Remove(int aIndex)
     {
         if (aIndex < 0 || aIndex >= m_Dict.Count)
             return null;
@@ -925,9 +934,9 @@ public class JSONObject : JSONNode
         return item.Value;
     }
 
-    public override JSONNode Remove(JSONNode aNode)
+    public override JSONNode? Remove(JSONNode aNode)
     {
-        string keyToRemove = null;
+        string? keyToRemove = null;
         foreach (var pair in m_Dict)
         {
             if (pair.Value == aNode)
@@ -965,7 +974,7 @@ public class JSONObject : JSONNode
         return m_Dict.ContainsKey(aKey);
     }
 
-    public override JSONNode GetValueOrDefault(string aKey, JSONNode aDefault)
+    public override JSONNode? GetValueOrDefault(string aKey, JSONNode? aDefault)
     {
         if (m_Dict.TryGetValue(aKey, out var res))
             return res;
@@ -1043,7 +1052,7 @@ public class JSONString : JSONNode
     {
         aSB.Append('\"').Append(Escape(m_Data)).Append('\"');
     }
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (base.Equals(obj))
             return true;
@@ -1128,7 +1137,7 @@ public class JSONNumber : JSONNode
                             || value is short || value is ushort
                             || value is sbyte || value is byte;
     }
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (obj == null)
             return false;
@@ -1194,7 +1203,7 @@ public class JSONBool : JSONNode
     {
         aSB.Append(m_Data ? "true" : "false");
     }
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (obj == null)
             return false;
@@ -1245,7 +1254,7 @@ public class JSONNull : JSONNode
         return CreateOrGet();
     }
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (ReferenceEquals(this, obj))
             return true;
@@ -1265,8 +1274,8 @@ public class JSONNull : JSONNode
 
 internal class JSONLazyCreator : JSONNode
 {
-    private JSONNode m_Node;
-    private readonly string m_Key;
+    private JSONNode? m_Node; // null once Set has added the real node
+    private readonly string? m_Key;
     public override JSONNodeType Tag { get { return JSONNodeType.None; } }
     public override Enumerator GetEnumerator() { return new Enumerator(); }
 
@@ -1285,48 +1294,50 @@ internal class JSONLazyCreator : JSONNode
     private T Set<T>(T aVal) where T : JSONNode
     {
         if (m_Key == null)
-            m_Node.Add(aVal);
+            m_Node!.Add(aVal);
         else
-            m_Node.Add(m_Key, aVal);
+            m_Node!.Add(m_Key, aVal);
         m_Node = null; // Be GC friendly.
         return aVal;
     }
 
+    [AllowNull]
     public override JSONNode this[int aIndex]
     {
         get { return new JSONLazyCreator(this); }
         set { Set(new JSONArray()).Add(value); }
     }
 
+    [AllowNull]
     public override JSONNode this[string aKey]
     {
         get { return new JSONLazyCreator(this, aKey); }
         set { Set(new JSONObject()).Add(aKey, value); }
     }
 
-    public override void Add(JSONNode aItem)
+    public override void Add(JSONNode? aItem)
     {
         Set(new JSONArray()).Add(aItem);
     }
 
-    public override void Add(string aKey, JSONNode aItem)
+    public override void Add(string? aKey, JSONNode? aItem)
     {
         Set(new JSONObject()).Add(aKey, aItem);
     }
 
-    public static bool operator ==(JSONLazyCreator a, object b)
+    public static bool operator ==(JSONLazyCreator? a, object? b)
     {
         if (b == null)
             return true;
         return ReferenceEquals(a, b);
     }
 
-    public static bool operator !=(JSONLazyCreator a, object b)
+    public static bool operator !=(JSONLazyCreator? a, object? b)
     {
         return !(a == b);
     }
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (obj == null)
             return true;

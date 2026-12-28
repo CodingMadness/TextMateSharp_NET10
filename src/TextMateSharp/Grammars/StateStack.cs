@@ -9,12 +9,13 @@ namespace TextMateSharp.Grammars;
 public interface IStateStack
 {
     int Depth { get; }
-    RuleId? RuleId { get; }
+    RuleId RuleId { get; }
     string? EndRule { get; }
 }
 
 public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityOperators<StateStack, StateStack, bool>
 {
+    // Has no rule and no scopes: an empty scope stack stands for the latter, so that every StateStack has its scopes lists
     public static readonly StateStack NULL = new(
         null,
         RuleId.NO_RULE,
@@ -22,12 +23,12 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         0,
         false,
         null,
-        null!,
-        null!);
+        new AttributedScopeStack(null, string.Empty, 0),
+        new AttributedScopeStack(null, string.Empty, 0));
 
     public StateStack? Parent { get; private set; }
     public int Depth { get; private set; }
-    public RuleId? RuleId { get; private set; }
+    public RuleId RuleId { get; private set; }
     public string? EndRule { get; private set; }
     internal AttributedScopeStack NameScopesList { get; private set; }
     internal AttributedScopeStack ContentNameScopesList { get; private set; }
@@ -42,7 +43,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
 
     internal StateStack(
         StateStack? parent,
-        RuleId? ruleId,
+        RuleId ruleId,
         int enterPos,
         int anchorPos,
         bool beginRuleCapturedEOL,
@@ -81,9 +82,9 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
                 // End of list reached only for one
                 return false;
             }
-            // Use object.Equals for null-safe value equality on RuleId and EndRule,
+            // Use object.Equals for null-safe value equality on EndRule,
             // matching Java upstreams Objects.equals() semantics
-            if (a.Depth != b.Depth || !Equals(a.RuleId, b.RuleId) || !Equals(a.EndRule, b.EndRule))
+            if (a.Depth != b.Depth || !a.RuleId.Equals(b.RuleId) || !Equals(a.EndRule, b.EndRule))
             {
                 return false;
             }
@@ -202,18 +203,18 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     /// </summary>
     private static int ComputeHashCode(
         StateStack? parent,
-        RuleId? ruleId,
+        RuleId ruleId,
         string? endRule,
         int depth,
-        AttributedScopeStack? contentNameScopesList)
+        AttributedScopeStack contentNameScopesList)
     {
         const int primeFactor = 31; // Common prime factor for multiply-accumulate hash code
         unchecked
         {
             var hash = parent?._hashCode ?? 0;
-            hash = hash * primeFactor + (contentNameScopesList?.GetHashCode() ?? 0);
+            hash = hash * primeFactor + contentNameScopesList.GetHashCode();
             hash = hash * primeFactor + (endRule?.GetHashCode() ?? 0);
-            hash = hash * primeFactor + (ruleId?.GetHashCode() ?? 0);
+            hash = hash * primeFactor + ruleId.GetHashCode();
             return hash * primeFactor + depth;
         }
     }
@@ -246,13 +247,13 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     }
 
     internal StateStack Push(
-        RuleId? ruleId,
+        RuleId ruleId,
         int enterPos,
         int anchorPos,
         bool beginRuleCapturedEOL,
         string? endRule,
-        AttributedScopeStack? nameScopesList,
-        AttributedScopeStack? contentNameScopesList)
+        AttributedScopeStack nameScopesList,
+        AttributedScopeStack contentNameScopesList)
     {
         return new StateStack(
             this,
@@ -261,8 +262,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
             anchorPos,
             beginRuleCapturedEOL,
             endRule,
-            nameScopesList!,
-            contentNameScopesList!);
+            nameScopesList,
+            contentNameScopesList);
     }
 
     public int GetEnterPos()
@@ -280,11 +281,11 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         return grammar.GetRule(RuleId);
     }
 
-    public override string? ToString()
+    public override string ToString()
     {
         var depth = Depth;
         var ruleIds = new RuleId?[depth];
-        var current = this;
+        StateStack? current = this;
 
         for (var i = depth - 1; i >= 0; i--)
         {
@@ -312,14 +313,15 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         return builder.ToString();
     }
 
-    internal StateStack? WithContentNameScopesList(AttributedScopeStack contentNameScopesList)
+    internal StateStack WithContentNameScopesList(AttributedScopeStack contentNameScopesList)
     {
         // Null-safe comparison matching Java upstreams Objects.equals() pattern
         if (AttributedScopeStack.Equals(ContentNameScopesList, contentNameScopesList))
         {
             return this;
         }
-        return Parent?.Push(
+        return new StateStack(
+            Parent,
             RuleId,
             _enterPos,
             _anchorPos,
@@ -364,7 +366,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         // Use ReferenceEquals to bypass overloaded != operator for performance
         while (el is not null && el._enterPos == other._enterPos)
         {
-            if (el.RuleId is not null && el.RuleId.Equals(other.RuleId))
+            if (el.RuleId.Equals(other.RuleId))
             {
                 return true;
             }

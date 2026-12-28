@@ -6,7 +6,7 @@ public class ColorMap
 {
 
     private int _lastColorId;
-    private readonly Dictionary<string /* color */, int? /* ID color */ > _color2id;
+    private readonly Dictionary<string /* color */, int /* ID color */ > _color2id;
 
     public ColorMap()
     {
@@ -14,28 +14,27 @@ public class ColorMap
         _color2id = [];
     }
 
-    public int GetId(string color)
+    public int GetId(string? color)
     {
         if (color == null)
         {
             return 0;
         }
         color = color.ToUpper();
-        _color2id.TryGetValue(color, out var value);
-        if (value != null)
+        if (_color2id.TryGetValue(color, out var value))
         {
-            return value.Value;
+            return value;
         }
         value = ++_lastColorId;
         _color2id[color] = value;
-        return value.Value;
+        return value;
     }
 
-    public string GetColor(int id)
+    public string? GetColor(int id)
     {
         foreach (var color in _color2id.Keys)
         {
-            if (_color2id[color].Value == id)
+            if (_color2id[color] == id)
             {
                 return color;
             }
@@ -53,7 +52,7 @@ public class ColorMap
         return _color2id.GetHashCode() + _lastColorId.GetHashCode();
     }
 
-    public bool equals(object obj)
+    public bool equals(object? obj)
     {
         if (this == obj)
         {

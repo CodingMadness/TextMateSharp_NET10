@@ -8,5 +8,5 @@ public interface IToken
     Index End { get; }
     int Length => End.Value - Start.Value;
     bool StartAtLastChar(int collectionLen) => Start.Value == (collectionLen - 1);    
-    public string? ToString() => $"{{Start: {Start}, End: {End}}}";
+    public string ToString() => $"{{Start: {Start}, End: {End}}}";
 }

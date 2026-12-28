@@ -2,9 +2,9 @@ namespace TextMateSharp.Internal.Rules;
 
 public sealed class CaptureRule : Rule
 {
-    public RuleId RetokenizeCapturedWithRuleId { get; private set; }
+    public RuleId? RetokenizeCapturedWithRuleId { get; private set; }
 
-    internal CaptureRule(RuleId id, string name, string contentName, RuleId retokenizeCapturedWithRuleId) : base(id, name, contentName)
+    internal CaptureRule(RuleId id, string? name, string? contentName, RuleId? retokenizeCapturedWithRuleId) : base(id, name, contentName)
     {
         RetokenizeCapturedWithRuleId = retokenizeCapturedWithRuleId;
     }
@@ -14,7 +14,7 @@ public sealed class CaptureRule : Rule
 
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule? Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
     {
         return null;
     }

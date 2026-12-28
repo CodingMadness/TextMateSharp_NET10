@@ -29,7 +29,7 @@ class ModelTokensChangedEventBuilder
         }
     }
 
-    public ModelTokensChangedEvent Build()
+    public ModelTokensChangedEvent? Build()
     {
         if (_ranges.Count == 0)
         {

@@ -35,7 +35,8 @@ public interface IModelLines
     /// Gets the model line at the specified index.
     /// </summary>
     /// <param name="lineIndex">The zero-based index of the line.</param>
-    ModelLine Get(int lineIndex);
+    /// <returns>The model line, or null if the index is out of range.</returns>
+    ModelLine? Get(int lineIndex);
 
     /// <summary>
     /// Executes an action for each model line.

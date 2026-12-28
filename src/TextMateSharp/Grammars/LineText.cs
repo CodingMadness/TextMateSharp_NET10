@@ -16,7 +16,7 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
         _memory = memory;
     }
 
-    public LineText(string text)
+    public LineText(string? text)
     {
         _memory = text?.AsMemory() ?? ReadOnlyMemory<char>.Empty;
     }
@@ -27,7 +27,7 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
 
     public bool IsEmpty => _memory.IsEmpty;
 
-    public static implicit operator LineText(string text) => new(text);
+    public static implicit operator LineText(string? text) => new(text);
 
     public static implicit operator LineText(ReadOnlyMemory<char> memory) => new(memory);
 

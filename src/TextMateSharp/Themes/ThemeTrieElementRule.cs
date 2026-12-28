@@ -7,13 +7,13 @@ public class ThemeTrieElementRule
     // _themeTrieElementRuleBrand: void;
 
     public int scopeDepth;
-    public List<string> parentScopes;
+    public List<string>? parentScopes;
     public FontStyle fontStyle;
     public int foreground;
     public int background;
-    public string name;
+    public string? name;
 
-    public ThemeTrieElementRule(string name, int scopeDepth, List<string> parentScopes, FontStyle fontStyle, int foreground,
+    public ThemeTrieElementRule(string? name, int scopeDepth, List<string>? parentScopes, FontStyle fontStyle, int foreground,
         int background)
     {
         this.name = name;
@@ -40,7 +40,7 @@ public class ThemeTrieElementRule
         return r;
     }
 
-    public void AcceptOverwrite(string name, int scopeDepth, FontStyle fontStyle, int foreground, int background)
+    public void AcceptOverwrite(string? name, int scopeDepth, FontStyle fontStyle, int foreground, int background)
     {
         if (this.scopeDepth > scopeDepth)
         {
@@ -74,11 +74,11 @@ public class ThemeTrieElementRule
         return background.GetHashCode() +
                fontStyle.GetHashCode() +
                foreground.GetHashCode() +
-               parentScopes.GetHashCode() +
+               (parentScopes?.GetHashCode() ?? 0) +
                scopeDepth.GetHashCode();
     }
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (this == obj)
         {

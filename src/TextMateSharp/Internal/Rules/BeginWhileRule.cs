@@ -6,8 +6,8 @@ namespace TextMateSharp.Internal.Rules;
 
 public sealed class BeginWhileRule : Rule
 {
-    public List<CaptureRule> BeginCaptures { get; private set; }
-    public List<CaptureRule> WhileCaptures { get; private set; }
+    public List<CaptureRule?> BeginCaptures { get; private set; }
+    public List<CaptureRule?> WhileCaptures { get; private set; }
     public bool WhileHasBackReferences { get; private set; }
     internal bool HasMissingPatterns { get; private set; }
     internal IList<RuleId> Patterns { get; private set; }
@@ -17,8 +17,8 @@ public sealed class BeginWhileRule : Rule
     private RegExpSourceList? _cachedCompiledPatterns;
     private RegExpSourceList? _cachedCompiledWhilePatterns;
 
-    internal BeginWhileRule(RuleId id, string name, string contentName, string begin,
-        List<CaptureRule> beginCaptures, string whileStr, List<CaptureRule> whileCaptures,
+    internal BeginWhileRule(RuleId id, string? name, string? contentName, string begin,
+        List<CaptureRule?> beginCaptures, string whileStr, List<CaptureRule?> whileCaptures,
         CompilePatternsResult patterns) : base(id, name, contentName)
     {
         _begin = new RegExpSource(begin, Id);
@@ -56,38 +56,42 @@ public sealed class BeginWhileRule : Rule
         }
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
     {
-        Precompile(grammar);
-        return _cachedCompiledPatterns.Compile(allowA, allowG);
+        return Precompile(grammar).Compile(allowA, allowG);
     }
 
-    private void Precompile(IRuleRegistry grammar)
+    private RegExpSourceList Precompile(IRuleRegistry grammar)
     {
         if (_cachedCompiledPatterns == null)
         {
             _cachedCompiledPatterns = new RegExpSourceList(grammar);
             CollectPatternsRecursive(grammar, _cachedCompiledPatterns, true);
         }
+        return _cachedCompiledPatterns;
     }
 
-    public CompiledRule CompileWhile(string endRegexSource, bool allowA, bool allowG)
+    public CompiledRule CompileWhile(string? endRegexSource, bool allowA, bool allowG)
     {
-        PrecompileWhile();
+        var precompiled = PrecompileWhile();
         if (_while.HasBackReferences())
         {
-            _cachedCompiledWhilePatterns.SetSource(0, endRegexSource);
+            // The while source is only known once a begin match has resolved the back references
+            ArgumentNullException.ThrowIfNull(endRegexSource);
+
+            precompiled.SetSource(0, endRegexSource);
         }
-        return _cachedCompiledWhilePatterns.Compile(allowA, allowG);
+        return precompiled.Compile(allowA, allowG);
     }
 
-    private void PrecompileWhile()
+    private RegExpSourceList PrecompileWhile()
     {
         if (_cachedCompiledWhilePatterns == null)
         {
             _cachedCompiledWhilePatterns = new RegExpSourceList();
             _cachedCompiledWhilePatterns.Push(_while.HasBackReferences() ? _while.Clone() : _while);
         }
+        return _cachedCompiledWhilePatterns;
     }
 
 }

@@ -16,14 +16,14 @@ public interface ITMModel : IDisposable
     /// Gets the grammar currently used for tokenization.
     /// </summary>
     /// <returns>The current grammar, or null if no grammar is set.</returns>
-    IGrammar GetGrammar();
+    IGrammar? GetGrammar();
 
     /// <summary>
     /// Sets the grammar to use for tokenization.
     /// Changing the grammar will invalidate existing tokens and trigger re-tokenization.
     /// </summary>
     /// <param name="grammar">The grammar to use for tokenization.</param>
-    void SetGrammar(IGrammar grammar);
+    void SetGrammar(IGrammar? grammar);
 
     /// <summary>
     /// Registers a listener to be notified when tokens change in the model.
@@ -42,7 +42,7 @@ public interface ITMModel : IDisposable
     /// </summary>
     /// <param name="line">The zero-based line index.</param>
     /// <returns>A list of tokens for the specified line, or null if the line has not been tokenized yet.</returns>
-    List<TMToken> GetLineTokens(int line);
+    List<TMToken>? GetLineTokens(int line);
 
     /// <summary>
     /// Forces immediate tokenization of a specific line, bypassing the background tokenization queue.

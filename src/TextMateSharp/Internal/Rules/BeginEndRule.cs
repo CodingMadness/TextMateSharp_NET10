@@ -6,19 +6,19 @@ namespace TextMateSharp.Internal.Rules;
 
 public sealed class BeginEndRule : Rule
 {
-    public List<CaptureRule> BeginCaptures { get; private set; }
+    public List<CaptureRule?> BeginCaptures { get; private set; }
     public bool EndHasBackReferences { get; private set; }
-    public List<CaptureRule> EndCaptures { get; private set; }
+    public List<CaptureRule?> EndCaptures { get; private set; }
     private bool ApplyEndPatternLast { get; }
     internal bool HasMissingPatterns { get; private set; }
     internal IList<RuleId> Patterns { get; private set; }
 
     private readonly RegExpSource _begin;
     private readonly RegExpSource _end;
-    private RegExpSourceList _cachedCompiledPatterns;
+    private RegExpSourceList? _cachedCompiledPatterns;
 
-    internal BeginEndRule(RuleId id, string name, string contentName, string begin, List<CaptureRule> beginCaptures,
-        string end, List<CaptureRule> endCaptures, bool applyEndPatternLast, CompilePatternsResult patterns)
+    internal BeginEndRule(RuleId id, string? name, string? contentName, string begin, List<CaptureRule?> beginCaptures,
+        string end, List<CaptureRule?> endCaptures, bool applyEndPatternLast, CompilePatternsResult patterns)
         : base(id, name, contentName)
     {
         _begin = new RegExpSource(begin, Id);
@@ -45,7 +45,7 @@ public sealed class BeginEndRule : Rule
         {
             foreach (var pattern in Patterns)
             {
-                var rule = grammar.GetRule(pattern);
+                var rule = grammar.GetRule(pattern)!;
                 rule.CollectPatternsRecursive(grammar, sourceList, false);
             }
         }
@@ -55,11 +55,14 @@ public sealed class BeginEndRule : Rule
         }
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
     {
         var precompiled = Precompile(grammar);
         if (_end.HasBackReferences())
         {
+            // The end source is only known once a begin match has resolved the back references
+            ArgumentNullException.ThrowIfNull(endRegexSource);
+
             if (ApplyEndPatternLast)
             {
                 precompiled.SetSource(precompiled.Length() - 1, endRegexSource);
@@ -69,7 +72,7 @@ public sealed class BeginEndRule : Rule
                 precompiled.SetSource(0, endRegexSource);
             }
         }
-        return _cachedCompiledPatterns.Compile(allowA, allowG);
+        return precompiled.Compile(allowA, allowG);
     }
 
     private RegExpSourceList Precompile(IRuleRegistry grammar)

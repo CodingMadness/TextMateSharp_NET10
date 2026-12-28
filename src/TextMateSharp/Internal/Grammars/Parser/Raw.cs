@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
 using TextMateSharp.Internal.Rules;
@@ -8,7 +9,7 @@ using TextMateSharp.Internal.Types;
 
 namespace TextMateSharp.Internal.Grammars.Parser;
 
-public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGrammar, IRawCaptures
+public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGrammar, IRawCaptures
 {
     private const string FIRST_LINE_MATCH = "firstLineMatch";
     private const string FILE_TYPES = "fileTypes";
@@ -116,7 +117,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         {
             Raw rawCaptures = [];
             int i = 0;
-            foreach (object capture in capturesList)
+            foreach (object? capture in capturesList)
             {
                 i++;
                 rawCaptures[i.ToString()] = capture;
@@ -198,9 +199,9 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return ConvertToDictionary<IRawRule>(result);
     }
 
-    public string GetInjectionSelector()
+    public string? GetInjectionSelector()
     {
-        return (string)this[INJECTION_SELECTOR];
+        return TryGetObject<string>(INJECTION_SELECTOR);
     }
 
     public IRawRepository? GetRepository()
@@ -241,7 +242,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return TryGetObject<string>(SCOPE_NAME);
     }
 
-    public StringBuilder GetFileTypes()
+    public StringBuilder? GetFileTypes()
     {
         if (fileTypes is null)
         {
@@ -268,7 +269,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
                 }
             }
         }
-        return fileTypes!;
+        return fileTypes;
     }
     
     public string? GetFirstLineMatch()
@@ -286,7 +287,8 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return (IRawGrammar)Clone(this);
     }
 
-    public static object Clone(object value)
+    [return: NotNullIfNotNull(nameof(value))]
+    public static object? Clone(object? value)
     {
         switch (value)
         {
@@ -302,9 +304,9 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
             }
             case IList list:
             {
-                List<object> result =
+                List<object?> result =
                 [
-                    with(list.Count), ..from object t in list select Clone(t)
+                    with(list.Count), ..from object? t in list select Clone(t)
                 ];
                 return result;
             }
@@ -323,7 +325,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         Dictionary<string, T> result = new Dictionary<string, T>(raw.Keys.Count);
 
         foreach (string key in raw.Keys)
-            result.Add(key, (T)raw[key]);
+            result.Add(key, (T)raw[key]!);
 
         return result;
     }
@@ -335,6 +337,6 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
             return default;
         }
 
-        return (T)result;
+        return (T?)result;
     }
 }

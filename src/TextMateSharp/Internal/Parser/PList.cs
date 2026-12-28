@@ -11,10 +11,10 @@ public class PList<T>
 {
     private readonly bool theme;
     private readonly List<string> errors;
-    private PListObject currObject;
-    private T result;
+    private PListObject? currObject;
+    private T? result;
     private bool hasResult;
-    private StringBuilder text;
+    private readonly StringBuilder text = new();
 
     public PList(bool theme)
     {
@@ -40,11 +40,10 @@ public class PList<T>
                 currObject.SetLastKey(null);
             }
         }
-        text ??= new StringBuilder("");
         text.Clear();
     }
 
-    private PListObject Create(PListObject parent, bool valueAsArray)
+    private PListObject Create(PListObject? parent, bool valueAsArray)
     {
         if (theme)
         {
@@ -55,7 +54,7 @@ public class PList<T>
 
     public void EndElement(string tagName)
     {
-        object value = null;
+        object? value = null;
         var t = text.ToString();
         if ("key".Equals(tagName))
         {
@@ -157,7 +156,7 @@ public class PList<T>
         text.Append(str);
     }
 
-    public T GetResult()
+    public T? GetResult()
     {
         return result;
     }

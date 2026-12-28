@@ -13,12 +13,12 @@ public class JSONPListParser<T>
         this.theme = theme;
     }
 
-    public T Parse(StreamReader contents)
+    public T? Parse(StreamReader contents)
     {
         return Parse(contents.ReadToEnd());
     }
 
-    internal T Parse(string jsonContent)
+    internal T? Parse(string jsonContent)
     {
         var pList = new PList<T>(theme);
 

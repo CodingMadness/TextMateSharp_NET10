@@ -4,21 +4,21 @@ namespace TextMateSharp.Model;
 
 public class TMState
 {
-    private readonly TMState _parentEmbedderState;
-    private IStateStack _ruleStack;
+    private readonly TMState? _parentEmbedderState;
+    private IStateStack? _ruleStack;
 
-    public TMState(TMState parentEmbedderState, IStateStack ruleStatck)
+    public TMState(TMState? parentEmbedderState, IStateStack? ruleStatck)
     {
         _parentEmbedderState = parentEmbedderState;
         _ruleStack = ruleStatck;
     }
 
-    public void SetRuleStack(IStateStack ruleStack)
+    public void SetRuleStack(IStateStack? ruleStack)
     {
         _ruleStack = ruleStack;
     }
 
-    public IStateStack GetRuleStack()
+    public IStateStack? GetRuleStack()
     {
         return _ruleStack;
     }
@@ -31,7 +31,7 @@ public class TMState
         return new TMState(parentEmbedderStateClone, _ruleStack);
     }
 
-    public override bool Equals(object other)
+    public override bool Equals(object? other)
     {
         if (!(other is TMState))
         {
@@ -46,7 +46,7 @@ public class TMState
 
     public override int GetHashCode()
     {
-        return _parentEmbedderState.GetHashCode() + _ruleStack.GetHashCode();
+        return (_parentEmbedderState?.GetHashCode() ?? 0) + (_ruleStack?.GetHashCode() ?? 0);
     }
 
 }

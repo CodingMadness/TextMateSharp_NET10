@@ -72,7 +72,7 @@ public static class GrammarReader
         }
     }
 
-    private static IRawGrammar EnsureGrammar(IRawGrammar grammar)
+    private static IRawGrammar EnsureGrammar(IRawGrammar? grammar)
     {
         if (grammar == null)
             throw new InvalidDataException("The grammar is empty: it holds no dictionary.");

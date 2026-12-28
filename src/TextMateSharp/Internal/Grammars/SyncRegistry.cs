@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Types;
@@ -40,15 +41,18 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         return _theme.GetColorMap();
     }
 
-    public ICollection<string> AddGrammar(IRawGrammar grammar, ICollection<string> injectionScopeNames)
+    public ICollection<string> AddGrammar(IRawGrammar grammar, ICollection<string>? injectionScopeNames)
     {
-        _rawGrammars.Add(grammar.GetScopeName(), grammar);
+        var grammarScopeName = grammar.GetScopeName()
+            ?? throw new ArgumentException("The grammar has no scopeName.", nameof(grammar));
+
+        _rawGrammars.Add(grammarScopeName, grammar);
         ICollection<string> includedScopes = [];
-        CollectIncludedScopes(includedScopes, grammar);
+        CollectIncludedScopes(includedScopes, grammarScopeName, grammar);
 
         if (injectionScopeNames != null)
         {
-            _injectionGrammars.Add(grammar.GetScopeName(), injectionScopeNames);
+            _injectionGrammars.Add(grammarScopeName, injectionScopeNames);
             foreach (var scopeName in injectionScopeNames)
             {
                 AddIncludedScope(scopeName, includedScopes);
@@ -57,7 +61,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         return includedScopes;
     }
 
-    public IRawGrammar Lookup(string scopeName)
+    public IRawGrammar? Lookup(string scopeName)
     {
         _rawGrammars.TryGetValue(scopeName, out var result);
         return result;
@@ -80,13 +84,13 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
     }
 
     public IGrammar? GrammarForScopeName(
-        string? scopeName,
+        string scopeName,
         int initialLanguage,
         Dictionary<string, int>? embeddedLanguages,
         Dictionary<string, int>? tokenTypes,
         BalancedBracketSelectors? balancedBracketSelectors)
     {
-        if (scopeName is not null && !_grammars.TryGetValue(scopeName, out var value))
+        if (!_grammars.TryGetValue(scopeName, out var value))
         {
             var rawGrammar = Lookup(scopeName);
 
@@ -110,7 +114,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         return null;
     }
 
-    private static void CollectIncludedScopes(ICollection<string> result, IRawGrammar grammar)
+    private static void CollectIncludedScopes(ICollection<string> result, string ownScopeName, IRawGrammar grammar)
     {
         var patterns = grammar.GetPatterns();
         if (patterns != null /* && Array.isArray(grammar.patterns) */)
@@ -125,7 +129,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         }
 
         // remove references to own scope (avoid recursion)
-        result.Remove(grammar.GetScopeName());
+        result.Remove(ownScopeName);
     }
 
     private static void ExtractIncludedScopesInPatterns(ICollection<string> result, ICollection<IRawRule> patterns)
@@ -188,7 +192,7 @@ public class SyncRegistry : IGrammarRepository, IThemeProvider
         Raw rawRepository = (Raw)repository;
         foreach (string key in rawRepository.Keys)
         {
-            var rule = (IRawRule)rawRepository[key];
+            var rule = (IRawRule)rawRepository[key]!;
 
             var patterns = rule.GetPatterns();
             var repositoryRule = rule.GetRepository();

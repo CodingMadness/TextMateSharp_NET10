@@ -49,7 +49,7 @@ public class ThemeTrieElement
             var bParentScopes = b.parentScopes;
             var aParentScopesLen = aParentScopes == null ? 0 : aParentScopes.Count;
             var bParentScopesLen = bParentScopes == null ? 0 : bParentScopes.Count;
-            if (aParentScopesLen == bParentScopesLen)
+            if (aParentScopes != null && bParentScopes != null && aParentScopesLen == bParentScopesLen)
             {
                 for (var i = 0; i < aParentScopesLen; i++)
                 {
@@ -112,7 +112,7 @@ public class ThemeTrieElement
         return rule.foreground == 0 && rule.background == 0 && rule.fontStyle == FontStyle.NotSet;
     }
 
-    public void Insert(string name, int scopeDepth, string scope, List<string> parentScopes, FontStyle fontStyle, int foreground,
+    public void Insert(string? name, int scopeDepth, string scope, List<string>? parentScopes, FontStyle fontStyle, int foreground,
         int background)
     {
         if ("".Equals(scope))
@@ -150,7 +150,7 @@ public class ThemeTrieElement
         child.Insert(name, scopeDepth + 1, tail, parentScopes, fontStyle, foreground, background);
     }
 
-    private void DoInsertHere(string name, int scopeDepth, List<string> parentScopes, FontStyle fontStyle, int foreground,
+    private void DoInsertHere(string? name, int scopeDepth, List<string>? parentScopes, FontStyle fontStyle, int foreground,
         int background)
     {
 
@@ -203,7 +203,7 @@ public class ThemeTrieElement
                rulesWithParentScopes.GetHashCode();
     }
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (this == obj)
         {

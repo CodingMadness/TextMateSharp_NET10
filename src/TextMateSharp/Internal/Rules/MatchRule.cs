@@ -4,12 +4,12 @@ namespace TextMateSharp.Internal.Rules;
 
 public sealed class MatchRule : Rule
 {
-    public List<CaptureRule> Captures { get; private set; }
+    public List<CaptureRule?> Captures { get; private set; }
 
     private readonly RegExpSource _match;
-    private RegExpSourceList _cachedCompiledPatterns;
+    private RegExpSourceList? _cachedCompiledPatterns;
 
-    internal MatchRule(RuleId? id, string? name, string? match, List<CaptureRule>? captures) : base(id, name, null)
+    internal MatchRule(RuleId id, string? name, string match, List<CaptureRule?> captures) : base(id, name, null)
     {
         _match = new RegExpSource(match, Id);
         Captures = captures;
@@ -21,7 +21,7 @@ public sealed class MatchRule : Rule
         sourceList.Push(_match);
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
     {
         if (_cachedCompiledPatterns == null)
         {

@@ -9,7 +9,7 @@ namespace TextMateSharp.Internal.Oniguruma;
 // kept: they change with the text.
 internal sealed class OnigPatternCache
 {
-    private readonly Dictionary<string, OnigurumaPattern> _patterns = [];
+    private readonly Dictionary<string, OnigurumaPattern?> _patterns = [];
     private readonly object _lock = new();
 
     internal int Count
@@ -24,7 +24,7 @@ internal sealed class OnigPatternCache
     }
 
     // The pattern parsed from source, or null if it is not cached yet or is invalid; isCached tells them apart.
-    internal OnigurumaPattern Get(string source, out bool isCached)
+    internal OnigurumaPattern? Get(string source, out bool isCached)
     {
         lock (_lock)
         {
@@ -34,7 +34,7 @@ internal sealed class OnigPatternCache
     }
 
     // Keeps the pattern parsed from source, or null for an invalid one.
-    internal void Add(string source, OnigurumaPattern pattern)
+    internal void Add(string source, OnigurumaPattern? pattern)
     {
         lock (_lock)
         {

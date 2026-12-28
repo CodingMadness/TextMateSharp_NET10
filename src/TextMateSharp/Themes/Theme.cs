@@ -14,7 +14,7 @@ public class Theme
     private readonly List<ParsedTheme> _includes;
     private readonly ColorMap _colorMap;
     private readonly Dictionary<string, string> _guiColorDictionary;
-    private ReadOnlyDictionary<string, string> _cachedGuiColorDictionary;
+    private ReadOnlyDictionary<string, string>? _cachedGuiColorDictionary;
 
     public static Theme CreateFromRawTheme(
         IRawTheme source,
@@ -113,12 +113,12 @@ public class Theme
         return _colorMap.GetColorMap();
     }
 
-    public int GetColorId(string color)
+    public int GetColorId(string? color)
     {
         return _colorMap.GetId(color);
     }
 
-    public string GetColor(int id)
+    public string? GetColor(int id)
     {
         return _colorMap.GetColor(id);
     }
@@ -187,7 +187,7 @@ class ParsedTheme
     internal static List<ParsedThemeRule> ParseInclude(
         IRawTheme source,
         IRegistryOptions registryOptions,
-        out IRawTheme themeInclude)
+        out IRawTheme? themeInclude)
     {
         var include = source.GetInclude();
 
@@ -206,7 +206,7 @@ class ParsedTheme
     }
 
     private static void LookupThemeRules(
-        ICollection<IRawThemeSetting> settings,
+        ICollection<IRawThemeSetting>? settings,
         List<ParsedThemeRule> parsedThemeRules)
     {
         if (settings == null)
@@ -215,7 +215,8 @@ class ParsedTheme
         var i = 0;
         foreach (var entry in settings)
         {
-            if (entry.GetSetting() == null)
+            var setting = entry.GetSetting();
+            if (setting == null)
             {
                 continue;
             }
@@ -288,7 +289,7 @@ class ParsedTheme
             }
 
             var fontStyle = FontStyle.NotSet;
-            var settingsFontStyle = entry.GetSetting().GetFontStyle();
+            var settingsFontStyle = setting.GetFontStyle();
             if (settingsFontStyle is string fontStyleStr)
             {
                 // Span-based parsing avoids string[] allocation from String.Split.
@@ -296,15 +297,15 @@ class ParsedTheme
                 fontStyle = ParseFontStyle(fontStyleStr.AsSpan());
             }
 
-            string foreground = null;
-            object settingsForeground = entry.GetSetting().GetForeground();
+            string? foreground = null;
+            object? settingsForeground = setting.GetForeground();
             if (settingsForeground is string fgStr && StringUtils.IsValidHexColor(fgStr))
             {
                 foreground = fgStr;
             }
 
-            string background = null;
-            object settingsBackground = entry.GetSetting().GetBackground();
+            string? background = null;
+            object? settingsBackground = setting.GetBackground();
             if (settingsBackground is string bgStr && StringUtils.IsValidHexColor(bgStr))
             {
                 background = bgStr;
@@ -382,7 +383,7 @@ class ParsedTheme
     /// <param name="value">The space-delimited scope string (e.g. "text.html.basic source.js").</param>
     /// <param name="scope">The last segment (e.g. "source.js").</param>
     /// <param name="parentScopes">All segments in reverse order, or null if single-segment.</param>
-    private static void ExtractScopeAndParents(string value, out string scope, out List<string> parentScopes)
+    private static void ExtractScopeAndParents(string value, out string scope, out List<string>? parentScopes)
     {
         var span = value.AsSpan();
 
@@ -407,7 +408,7 @@ class ParsedTheme
         // Walk backwards through the span to build the reversed segment list.
         // The first segment encountered (rightmost in original string) is the scope.
         var end = span.Length;
-        scope = null;
+        string? lastSegment = null;
 
         for (var i = span.Length - 1; i >= 0; i--)
         {
@@ -416,7 +417,7 @@ class ParsedTheme
                 // Substring allocates a new string. This is necessary because downstream
                 // consumers (ParsedThemeRule, ThemeTrieElement) store and operate on strings
                 var segment = value.Substring(i + 1, end - i - 1);
-                scope ??= segment;
+                lastSegment ??= segment;
                 parentScopes.Add(segment);
                 end = i;
             }
@@ -425,6 +426,7 @@ class ParsedTheme
         // Add first (leftmost) segment. Substring allocation is necessary for storage
         var firstSegment = value.Substring(0, end);
         parentScopes.Add(firstSegment);
+        scope = lastSegment ?? firstSegment;
     }
 
     public static ParsedTheme CreateFromParsedTheme(
@@ -499,7 +501,7 @@ class ParsedTheme
         // TryGetValue + TryAdd pattern avoids the Func<> delegate allocation that
         // ConcurrentDictionary.GetOrAdd(key, factory) would incur on every call
         // (even on cache hits) due to the lambda capturing 'this'.
-        if (!_cachedMatchRoot.TryGetValue(scopeName, out List<ThemeTrieElementRule> value))
+        if (!_cachedMatchRoot.TryGetValue(scopeName, out var value))
         {
             // Compute the value locally, then attempt to cache it. If another thread
             // wins the race to add the value for this scopeName, read back the value

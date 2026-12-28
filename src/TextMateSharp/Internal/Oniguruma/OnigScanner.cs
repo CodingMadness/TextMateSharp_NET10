@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using GregsEx;
 
@@ -33,7 +34,7 @@ public readonly struct OnigCaptureIndex
 // all available again. Not thread-safe.
 public sealed class OnigCapturePool
 {
-    private List<OnigCaptureIndex[]>[] _byLength = new List<OnigCaptureIndex[]>[16];
+    private List<OnigCaptureIndex[]>?[] _byLength = new List<OnigCaptureIndex[]>?[16];
     private int[] _used = new int[16];
     private readonly List<int> _touched = [];
 
@@ -97,7 +98,7 @@ public class OnigScanner
     private readonly OnigurumaScanner _scanner;
     // The first invalid regex and its source, or -1.
     private readonly int _invalidIndex = -1;
-    private readonly string _invalidSource;
+    private readonly string? _invalidSource;
 
 
     public OnigScanner(string[] regexps) : this(regexps, null, null)
@@ -106,17 +107,17 @@ public class OnigScanner
 
     // A scanner whose patterns come from cache, and go into it once parsed, where cacheable says so (all of them
     // when cacheable is null). No cache parses every pattern.
-    internal OnigScanner(string[] regexps, bool[] cacheable, OnigPatternCache cache)
+    internal OnigScanner(string[] regexps, bool[]? cacheable, OnigPatternCache? cache)
     {
         var patterns = new OnigurumaPattern[regexps.Length];
         for (var i = 0; i < regexps.Length; i++)
         {
-            var useCache = cache != null && (cacheable == null || cacheable[i]);
-            OnigurumaPattern pattern = null;
+            var patternCache = cacheable == null || cacheable[i] ? cache : null;
+            OnigurumaPattern? pattern = null;
             var isCached = false;
-            if (useCache)
+            if (patternCache != null)
             {
-                pattern = cache.Get(regexps[i], out isCached);
+                pattern = patternCache.Get(regexps[i], out isCached);
             }
 
             if (!isCached)
@@ -126,9 +127,9 @@ public class OnigScanner
                     pattern = null;
                 }
 
-                if (useCache)
+                if (patternCache != null)
                 {
-                    cache.Add(regexps[i], pattern);
+                    patternCache.Add(regexps[i], pattern);
                 }
             }
 
@@ -149,12 +150,12 @@ public class OnigScanner
         _scanner = new OnigurumaScanner(patterns);
     }
 
-    public IOnigNextMatchResult FindNextMatchSync(string source, in int charOffset)
+    public IOnigNextMatchResult? FindNextMatchSync(string source, in int charOffset)
     {
         return FindNextMatchSync(source.AsMemory(), charOffset);
     }
 
-    public IOnigNextMatchResult FindNextMatchSync(ReadOnlyMemory<char> source, in int charOffset)
+    public IOnigNextMatchResult? FindNextMatchSync(ReadOnlyMemory<char> source, in int charOffset)
     {
         var found = _scanner.FindNextMatch(source, charOffset, out var index);
         if (_invalidIndex >= 0 && (!found || index > _invalidIndex || _scanner.Captures[0].Index > charOffset))
@@ -180,7 +181,7 @@ public class OnigScanner
     }
 
     // Finds the next match into an array rented from pool: valid until pool.Reset().
-    public bool FindNextMatch(ReadOnlyMemory<char> source, int charOffset, OnigCapturePool pool, out int index, out OnigCaptureIndex[] captureIndices)
+    public bool FindNextMatch(ReadOnlyMemory<char> source, int charOffset, OnigCapturePool pool, out int index, [NotNullWhen(true)] out OnigCaptureIndex[]? captureIndices)
     {
         var found = _scanner.FindNextMatch(source, charOffset, out index);
         if (_invalidIndex >= 0 && (!found || index > _invalidIndex || _scanner.Captures[0].Index > charOffset))

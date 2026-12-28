@@ -28,12 +28,12 @@ internal sealed class LineTokens
     private int _lastTokenEndIndex;
     private readonly bool _emitBinaryTokens;
     private readonly List<TokenTypeMatcher> _tokenTypeOverrides;
-    private readonly BalancedBracketSelectors _balancedBracketSelectors;
+    private readonly BalancedBracketSelectors? _balancedBracketSelectors;
 
     internal LineTokens(
         bool emitBinaryTokens,
         List<TokenTypeMatcher> tokenTypeOverrides,
-        BalancedBracketSelectors balancedBracketSelectors)
+        BalancedBracketSelectors? balancedBracketSelectors)
     {
         _emitBinaryTokens = emitBinaryTokens;
         // if (_emitBinaryTokens)
@@ -53,7 +53,7 @@ internal sealed class LineTokens
 
     internal void ProduceFromScopes(AttributedScopeStack scopesList, int endIndex)
     {
-        if (scopesList is null || _lastTokenEndIndex >= endIndex)
+        if (_lastTokenEndIndex >= endIndex)
             return;
 
         if (_emitBinaryTokens)
@@ -101,7 +101,7 @@ internal sealed class LineTokens
         else
         {
             var scopes = scopesList.GetScopeNames();
-            _tokens!.Add(new Token(_lastTokenEndIndex < 0 ? 0 : _lastTokenEndIndex, endIndex, scopes));
+            _tokens.Add(new Token(_lastTokenEndIndex < 0 ? 0 : _lastTokenEndIndex, endIndex, scopes));
             _lastTokenEndIndex = endIndex;
         }
     }

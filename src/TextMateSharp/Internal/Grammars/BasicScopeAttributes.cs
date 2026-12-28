@@ -7,7 +7,7 @@ internal sealed class BasicScopeAttributes
 {
     internal int LanguageId { get; private set; }
     internal int TokenType { get; private set; } /* OptionalStandardTokenType */
-    internal List<ThemeTrieElementRule>? ThemeData { get; private set; }
+    internal List<ThemeTrieElementRule> ThemeData { get; private set; }
 
     internal BasicScopeAttributes(
         int languageId,

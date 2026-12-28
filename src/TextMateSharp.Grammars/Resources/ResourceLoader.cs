@@ -22,7 +22,7 @@ internal class ResourceLoader
         return result;
     }
 
-    internal static Stream TryOpenLanguageConfiguration(string grammarName, string configurationFileName)
+    internal static Stream? TryOpenLanguageConfiguration(string grammarName, string configurationFileName)
     {
         configurationFileName = configurationFileName.Replace('/', '.').TrimStart('.');
         var grammarPackage = GrammarPrefix + grammarName.ToLowerInvariant() + "." + configurationFileName;
@@ -33,7 +33,7 @@ internal class ResourceLoader
         return result;
     }
 
-    internal static Stream TryOpenLanguageSnippet(string grammarName, string snippetFileName)
+    internal static Stream? TryOpenLanguageSnippet(string grammarName, string snippetFileName)
     {
         snippetFileName = snippetFileName.Replace('/', '.').TrimStart('.');
         var snippetPackage = SnippetPrefix + grammarName.ToLowerInvariant() + "." + snippetFileName;
@@ -44,13 +44,13 @@ internal class ResourceLoader
         return result;
     }
 
-    internal static Stream TryOpenGrammarStream(string path)
+    internal static Stream? TryOpenGrammarStream(string path)
     {
         return typeof(ResourceLoader).GetTypeInfo().Assembly.GetManifestResourceStream(
             GrammarPrefix + path);
     }
 
-    internal static Stream TryOpenThemeStream(string path)
+    internal static Stream? TryOpenThemeStream(string path)
     {
         return typeof(ResourceLoader).GetTypeInfo().Assembly.GetManifestResourceStream(
             ThemesPrefix + path);

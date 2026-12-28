@@ -39,7 +39,7 @@ public class Registry
         return syncRegistry.GetColorMap();
     }
 
-    public IGrammar LoadGrammar(string initialScopeName)
+    public IGrammar? LoadGrammar(string initialScopeName)
     {
         if (string.IsNullOrEmpty(initialScopeName))
             return null;
@@ -94,27 +94,29 @@ public class Registry
         return GrammarForScopeName(initialScopeName);
     }
 
-    public IGrammar LoadGrammarFromPathSync(
+    public IGrammar? LoadGrammarFromPathSync(
         string path,
         int initialLanguage,
-        Dictionary<string, int> embeddedLanguages)
+        Dictionary<string, int>? embeddedLanguages)
     {
-        IRawGrammar rawGrammar = null;
+        IRawGrammar rawGrammar;
         using (var stream = File.OpenRead(path))
         {
             rawGrammar = GrammarReader.ReadGrammarSync(stream);
         }
-        var injections = locator.GetInjections(rawGrammar.GetScopeName());
+        var scopeName = rawGrammar.GetScopeName()
+            ?? throw new InvalidDataException("The grammar has no scopeName.");
+        var injections = locator.GetInjections(scopeName);
         syncRegistry.AddGrammar(rawGrammar, injections);
-        return GrammarForScopeName(rawGrammar.GetScopeName(), initialLanguage, embeddedLanguages);
+        return GrammarForScopeName(scopeName, initialLanguage, embeddedLanguages);
     }
 
-    public IGrammar GrammarForScopeName(string scopeName)
+    public IGrammar? GrammarForScopeName(string scopeName)
     {
         return GrammarForScopeName(scopeName, 0, null);
     }
 
-    public IGrammar GrammarForScopeName(string scopeName, int initialLanguage, Dictionary<string, int> embeddedLanguages)
+    public IGrammar? GrammarForScopeName(string scopeName, int initialLanguage, Dictionary<string, int>? embeddedLanguages)
     {
         return syncRegistry.GrammarForScopeName(
             scopeName,

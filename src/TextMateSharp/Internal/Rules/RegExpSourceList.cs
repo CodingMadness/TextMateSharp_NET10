@@ -7,17 +7,17 @@ public sealed class RegExpSourceList
 {
     private sealed class RegExpSourceListAnchorCache
     {
-        internal CompiledRule A0_G0;
-        internal CompiledRule A0_G1;
-        internal CompiledRule A1_G0;
-        internal CompiledRule A1_G1;
+        internal CompiledRule? A0_G0;
+        internal CompiledRule? A0_G1;
+        internal CompiledRule? A1_G0;
+        internal CompiledRule? A1_G1;
     }
 
     private readonly List<RegExpSource> _items = [];
     private bool _hasAnchors;
-    private CompiledRule _cached;
+    private CompiledRule? _cached;
     private readonly RegExpSourceListAnchorCache _anchorCache = new();
-    private readonly OnigPatternCache _patternCache;
+    private readonly OnigPatternCache? _patternCache;
 
     public RegExpSourceList()
     {
@@ -80,46 +80,18 @@ public sealed class RegExpSourceList
             return _cached;
         }
 
-        if (_anchorCache.A0_G0 == null)
-        {
-            _anchorCache.A0_G0 = !allowA && !allowG
-                ? ResolveAnchors(allowA, allowG)
-                : null;
-        }
-
-        if (_anchorCache.A0_G1 == null)
-        {
-            _anchorCache.A0_G1 = !allowA && allowG
-                ? ResolveAnchors(allowA, allowG)
-                : null;
-        }
-
-        if (_anchorCache.A1_G0 == null)
-        {
-            _anchorCache.A1_G0 = allowA && !allowG
-                ? ResolveAnchors(allowA, allowG)
-                : null;
-        }
-
-        if (_anchorCache.A1_G1 == null)
-        {
-            _anchorCache.A1_G1 = allowA && allowG
-                ? ResolveAnchors(allowA, allowG)
-                : null;
-        }
-
         if (allowA)
         {
             if (allowG)
-                return _anchorCache.A1_G1;
+                return _anchorCache.A1_G1 ??= ResolveAnchors(allowA, allowG);
 
-            return _anchorCache.A1_G0;
+            return _anchorCache.A1_G0 ??= ResolveAnchors(allowA, allowG);
         }
 
         if (allowG)
-            return _anchorCache.A0_G1;
+            return _anchorCache.A0_G1 ??= ResolveAnchors(allowA, allowG);
 
-        return _anchorCache.A0_G0;
+        return _anchorCache.A0_G0 ??= ResolveAnchors(allowA, allowG);
     }
 
     private CompiledRule ResolveAnchors(bool allowA, bool allowG)

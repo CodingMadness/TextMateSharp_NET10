@@ -7,9 +7,9 @@ internal sealed class IncludeOnlyRule : Rule
     internal bool HasMissingPatterns { get; private set; }
     internal IList<RuleId> Patterns { get; private set; }
 
-    private RegExpSourceList _cachedCompiledPatterns;
+    private RegExpSourceList? _cachedCompiledPatterns;
 
-    internal IncludeOnlyRule(RuleId? id, string? name, string? contentName, CompilePatternsResult? patterns) : base(id, name, contentName)
+    internal IncludeOnlyRule(RuleId id, string? name, string? contentName, CompilePatternsResult patterns) : base(id, name, contentName)
     {
         Patterns = patterns.Patterns;
         HasMissingPatterns = patterns.HasMissingPatterns;
@@ -21,12 +21,12 @@ internal sealed class IncludeOnlyRule : Rule
     {
         foreach (var pattern in Patterns)
         {
-            var rule = grammar.GetRule(pattern);
+            var rule = grammar.GetRule(pattern)!;
             rule.CollectPatternsRecursive(grammar, sourceList, false);
         }
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
     {
         if (_cachedCompiledPatterns == null)
         {

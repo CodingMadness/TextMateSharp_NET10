@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TextMateSharp.Internal.Utils;
 
@@ -50,7 +51,7 @@ internal static class StringUtils
     /// <param name="hex">The hexadecimal color string to validate. The string must begin with a '#' character and may be in the
     /// formats #rgb, #rgba, #rrggbb, or #rrggbbaa.</param>
     /// <returns>true if the specified string is a valid hexadecimal color; otherwise, false.</returns>
-    internal static bool IsValidHexColor(string hex)
+    internal static bool IsValidHexColor([NotNullWhen(true)] string? hex)
     {
         if (string.IsNullOrEmpty(hex) || hex[0] != '#')
         {
@@ -129,7 +130,7 @@ internal static class StringUtils
         return (uint)(c - '0') <= 9 || (uint)((c | 0x20) - 'a') <= 5;
     }
 
-    public static int StrCmp(string a, string b)
+    public static int StrCmp(string? a, string? b)
     {
         if (a == b)
         {
@@ -156,7 +157,7 @@ internal static class StringUtils
         return 0;
     }
 
-    public static int StrArrCmp(List<string> a, List<string> b)
+    public static int StrArrCmp(List<string>? a, List<string>? b)
     {
         if (a == b)
         {

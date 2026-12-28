@@ -11,7 +11,7 @@ public sealed class BalancedBracketSelectors(List<string> balancedBracketScopes,
 
     private static PooledDelegates CreateBalancedBracketScopes(List<string> balancedBracketScopes)
     {
-        PooledDelegates result = null!;
+        PooledDelegates result = new();
 
         foreach (var selector in balancedBracketScopes)
         {
@@ -34,7 +34,7 @@ public sealed class BalancedBracketSelectors(List<string> balancedBracketScopes,
 
     private static PooledDelegates CreateUnbalancedBracketScopes(List<string> unbalancedBracketScopes)
     {
-        PooledDelegates result = null!;
+        PooledDelegates result = new();
 
         foreach (var selector in unbalancedBracketScopes)
         {

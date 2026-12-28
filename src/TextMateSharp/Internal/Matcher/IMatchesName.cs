@@ -51,10 +51,6 @@ public sealed class NameMatcher : IMatchesName<IList<string>>
 
     private static bool ScopesAreMatching(string thisScopeName, string scopeName)
     {
-        if (thisScopeName == null)
-        {
-            return false;
-        }
         if (thisScopeName.Equals(scopeName))
         {
             return true;

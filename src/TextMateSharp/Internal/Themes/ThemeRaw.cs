@@ -5,7 +5,7 @@ using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Themes;
 
-public class ThemeRaw : Dictionary<string, object>, IRawTheme, IRawThemeSetting, IThemeSetting
+public class ThemeRaw : Dictionary<string, object?>, IRawTheme, IRawThemeSetting, IThemeSetting
 {
     private static readonly string NAME = "name";
     private static readonly string INCLUDE = "include";
@@ -17,17 +17,17 @@ public class ThemeRaw : Dictionary<string, object>, IRawTheme, IRawThemeSetting,
     private static readonly string BACKGROUND = "background";
     private static readonly string FOREGROUND = "foreground";
 
-    public string GetName()
+    public string? GetName()
     {
         return TryGetObject<string>(NAME);
     }
 
-    public string GetInclude()
+    public string? GetInclude()
     {
         return TryGetObject<string>(INCLUDE);
     }
 
-    public ICollection<IRawThemeSetting> GetSettings()
+    public ICollection<IRawThemeSetting>? GetSettings()
     {
         var result = TryGetObject<ICollection>(SETTINGS);
 
@@ -37,7 +37,7 @@ public class ThemeRaw : Dictionary<string, object>, IRawTheme, IRawThemeSetting,
         return result.OfType<IRawThemeSetting>().ToList();
     }
 
-    public ICollection<IRawThemeSetting> GetTokenColors()
+    public ICollection<IRawThemeSetting>? GetTokenColors()
     {
         var result = TryGetObject<ICollection>(TOKEN_COLORS);
 
@@ -47,48 +47,48 @@ public class ThemeRaw : Dictionary<string, object>, IRawTheme, IRawThemeSetting,
         return result.OfType<IRawThemeSetting>().ToList();
     }
 
-    public ICollection<KeyValuePair<string,object>> GetGuiColors()
+    public ICollection<KeyValuePair<string,object?>>? GetGuiColors()
     {
         var result = TryGetObject<ICollection>(COLORS);
 
         if (result == null)
             return null;
 
-        return result.OfType<KeyValuePair<string,object>>().ToList();
+        return result.OfType<KeyValuePair<string,object?>>().ToList();
     }
 
-    public object GetScope()
+    public object? GetScope()
     {
         return TryGetObject<object>(SCOPE);
     }
 
-    public IThemeSetting GetSetting()
+    public IThemeSetting? GetSetting()
     {
         return TryGetObject<IThemeSetting>(SETTINGS);
     }
 
-    public object GetFontStyle()
+    public object? GetFontStyle()
     {
         return TryGetObject<object>(FONT_STYLE);
     }
 
-    public string GetBackground()
+    public string? GetBackground()
     {
         return TryGetObject<string>(BACKGROUND);
     }
 
-    public string GetForeground()
+    public string? GetForeground()
     {
         return TryGetObject<string>(FOREGROUND);
     }
 
-    private T TryGetObject<T>(string key)
+    private T? TryGetObject<T>(string key)
     {
         if (!TryGetValue(key, out var result))
-            return default(T);
+            return default;
 
         // A value of another type, such as a number where a theme should have a string,
         // is left out as if the key weren't there
-        return result is T value ? value : default(T);
+        return result is T value ? value : default;
     }
 }

@@ -4,7 +4,8 @@ namespace TextMateSharp.Internal.Rules;
 
 public interface IRuleRegistry
 {
-    Rule? GetRule(RuleId? patternId);
+    // Null while the rule is still being compiled: a rule can include itself
+    Rule? GetRule(RuleId patternId);
 
-    Rule? RegisterRule(Func<RuleId, Rule> factory);
+    Rule RegisterRule(Func<RuleId, Rule> factory);
 }

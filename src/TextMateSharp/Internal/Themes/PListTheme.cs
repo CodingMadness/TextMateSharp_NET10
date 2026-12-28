@@ -5,11 +5,11 @@ namespace TextMateSharp.Internal.Themes;
 
 public class PListTheme : PListObject
 {
-    public PListTheme(PListObject parent, bool valueAsArray) : base(parent, valueAsArray)
+    public PListTheme(PListObject? parent, bool valueAsArray) : base(parent, valueAsArray)
     {
     }
 
-    protected override Dictionary<string, object> CreateRaw()
+    protected override Dictionary<string, object?> CreateRaw()
     {
         return new ThemeRaw();
     }

@@ -19,7 +19,7 @@ public class XMLPListParser<T>
     /// <summary>
     /// Reads already decoded text: the XML declaration's encoding has no effect.
     /// </summary>
-    public T Parse(TextReader contents)
+    public T? Parse(TextReader contents)
     {
         using (var reader = XmlReader.Create(contents, CreateSettings()))
         {
@@ -31,7 +31,7 @@ public class XMLPListParser<T>
     /// Reads bytes, decoded as the byte order mark or the XML declaration says,
     /// and as UTF-8 if neither does.
     /// </summary>
-    public T Parse(Stream contents)
+    public T? Parse(Stream contents)
     {
         using (var reader = XmlReader.Create(contents, CreateSettings()))
         {
@@ -53,7 +53,7 @@ public class XMLPListParser<T>
         };
     }
 
-    private T Parse(XmlReader reader)
+    private T? Parse(XmlReader reader)
     {
         var pList = new PList<T>(theme);
         var inElement = false;

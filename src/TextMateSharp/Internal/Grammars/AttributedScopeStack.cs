@@ -8,10 +8,10 @@ namespace TextMateSharp.Internal.Grammars;
 internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEqualityOperators<AttributedScopeStack, AttributedScopeStack, bool>
 {
     internal AttributedScopeStack? Parent { get; private set; }
-    internal string? ScopePath { get; private set; }
+    internal string ScopePath { get; private set; }
     internal int TokenAttributes { get; private set; }
     private List<string>? _cachedScopeNames;
-    private Dictionary<string, (BasicScopeAttributes? Raw, AttributedScopeStack? Child)>? _children;
+    private Dictionary<string, (BasicScopeAttributes Raw, AttributedScopeStack Child)>? _children;
 
     // Precomputed, per-node hash code (persistent structure => safe as long as instances are immutable)
     private readonly int _hashCode;
@@ -142,7 +142,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         return !Equals(left, right);
     }
 
-    private static int ComputeHashCode(AttributedScopeStack? parent, string? scopePath, int tokenAttributes)
+    private static int ComputeHashCode(AttributedScopeStack? parent, string scopePath, int tokenAttributes)
     {
         const int primeFactor = 31; // Common prime factor for multiply-accumulate hash code
         const int seed = 17; // Common seed for hash code computation (different from primeFactor to reduce collisions)
@@ -151,18 +151,13 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
             var hash = parent?._hashCode ?? seed;
             hash = hash * primeFactor + tokenAttributes;
 
-            var scopeHashCode = scopePath == null ? 0 : StringComparer.Ordinal.GetHashCode(scopePath);
+            var scopeHashCode = StringComparer.Ordinal.GetHashCode(scopePath);
             return hash * primeFactor + scopeHashCode;
         }
     }
 
-    private static bool MatchesScope(string? scope, string? selector)
+    private static bool MatchesScope(string scope, string selector)
     {
-        if (scope is null || selector is null)
-        {
-            return false;
-        }
-
         var selectorLen = selector.Length;
         var scopeLen = scope.Length;
 
@@ -205,31 +200,23 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         return false;
     }
 
-    public static int MergeAttributes(int existingTokenAttributes, AttributedScopeStack? scopesList, BasicScopeAttributes? basicScopeAttributes)
+    public static int MergeAttributes(int existingTokenAttributes, AttributedScopeStack? scopesList, BasicScopeAttributes basicScopeAttributes)
     {
-        if (basicScopeAttributes is null)
-        {
-            return existingTokenAttributes;
-        }
-
         var fontStyle = FontStyle.NotSet;
         var foreground = 0;
         var background = 0;
 
-        if (basicScopeAttributes.ThemeData is not null)
+        // Find the first themeData that matches
+        var themeDataList = basicScopeAttributes.ThemeData;
+        for (var i = 0; i < themeDataList.Count; i++)
         {
-            // Find the first themeData that matches
-            var themeDataList = basicScopeAttributes.ThemeData;
-            for (var i = 0; i < themeDataList.Count; i++)
+            var themeData = themeDataList[i];
+            if (Matches(scopesList, themeData.parentScopes))
             {
-                var themeData = themeDataList[i];
-                if (Matches(scopesList, themeData.parentScopes))
-                {
-                    fontStyle = themeData.fontStyle;
-                    foreground = themeData.foreground;
-                    background = themeData.background;
-                    break;
-                }
+                fontStyle = themeData.fontStyle;
+                foreground = themeData.foreground;
+                background = themeData.background;
+                break;
             }
         }
 
@@ -243,7 +230,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
             background);
     }
 
-    private static AttributedScopeStack? Push(AttributedScopeStack? target, Grammar grammar, string scopePath)
+    private static AttributedScopeStack Push(AttributedScopeStack target, Grammar grammar, string scopePath)
     {
         var remaining = scopePath.AsSpan();
 
@@ -281,11 +268,8 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         return slice.ToString();
     }
 
-    private static AttributedScopeStack? PushSingleScope(AttributedScopeStack? target, Grammar grammar, string scope)
+    private static AttributedScopeStack PushSingleScope(AttributedScopeStack target, Grammar grammar, string scope)
     {
-        if (target is null)
-            return null;
-        
         var rawMetadata = grammar.GetMetadataForScope(scope);
         
         // The child for a scope depends only on this node and the scope's attributes, which the grammar caches
@@ -303,7 +287,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         return child;
     }
 
-    public AttributedScopeStack? PushAttributed(string? scopePath, Grammar grammar)
+    public AttributedScopeStack PushAttributed(string? scopePath, Grammar grammar)
     {
         if (scopePath == null)
         {
@@ -336,11 +320,11 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         return string.Join(" ", GetScopeNames());
     }
 
-    private static List<string> GenerateScopes(AttributedScopeStack? scopesList)
+    private static List<string> GenerateScopes(AttributedScopeStack scopesList)
     {
         // First pass: count depth to pre-size the list
         var depth = 0;
-        var current = scopesList;
+        AttributedScopeStack? current = scopesList;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
         while (current is not null)
@@ -350,7 +334,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         }
 
         // initialize exact capacity to avoid resizing
-        var result = new List<string?>(depth);
+        var result = new List<string>(depth);
         current = scopesList;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
@@ -361,6 +345,6 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         }
 
         result.Reverse();
-        return result!;
+        return result;
     }
 }

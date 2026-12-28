@@ -30,7 +30,7 @@ public abstract class AbstractLineList : IModelLines
     // Lock ordering: TMModel has its own lock, and AbstractLineList uses mLock for its internal list.
     // The correct lock acquisition order is: TMModel lock (if any) -> mLock.
     // Never acquire TMModel's lock while holding mLock to avoid deadlocks.
-    private TMModel _model;
+    private TMModel? _model;
 
     // Guard to ensure SetModel is only called once per instance. We use Interlocked.CompareExchange for atomicity and fail-fast behavior
     private int _setModelCalledFlag; // 0 = not called, 1 = called
@@ -91,7 +91,7 @@ public abstract class AbstractLineList : IModelLines
         }
     }
 
-    public ModelLine Get(int index)
+    public ModelLine? Get(int index)
     {
         lock (mLock)
         {
@@ -248,7 +248,7 @@ public abstract class AbstractLineList : IModelLines
     /// <exception cref="InvalidOperationException">
     /// Thrown if <see cref="SetModel(TMModel)"/> has started but has not yet completed publishing the model.
     /// </exception>
-    private TMModel GetModelIfAvailable()
+    private TMModel? GetModelIfAvailable()
     {
         var model = Volatile.Read(ref _model);
         if (model != null)
