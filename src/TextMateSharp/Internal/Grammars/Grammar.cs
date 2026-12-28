@@ -48,7 +48,6 @@ public sealed class Grammar(
     private readonly string _rootScopeName = scopeName;
     private RuleId? _rootId;
     private int _lastRuleId;
-    private bool _isCompiling;
     private readonly Lock _tokenizeLock = new();
     private readonly Dictionary<RuleId, Rule> _ruleId2desc = [];
     private readonly Dictionary<string, IRawGrammar> _includedGrammars = [];
@@ -188,7 +187,7 @@ public sealed class Grammar(
 
     private RuleId CompileRootRule()
     {
-        _isCompiling = true;
+        IsCompiling = true;
         try
         {
             // InitGrammar gave the grammar its repository and self rule
@@ -197,7 +196,7 @@ public sealed class Grammar(
         }
         finally
         {
-            _isCompiling = false;
+            IsCompiling = false;
         }
     }
 
@@ -270,7 +269,7 @@ public sealed class Grammar(
 
     internal void ExitTokenizer() => _tokenizerDepth--;
 
-    public bool IsCompiling => _isCompiling;
+    public bool IsCompiling { get; private set; }
 
     public Rule RegisterRule(Func<RuleId, Rule> factory)
     {
