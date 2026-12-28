@@ -17,7 +17,7 @@ public interface IRawGrammar
 
     string? GetInjectionSelector();
 
-    StringBuilder GetFileTypes();
+    StringBuilder? GetFileTypes();
 
     string? GetName();
 
