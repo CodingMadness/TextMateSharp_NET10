@@ -31,30 +31,21 @@ public class ThemeRaw : Dictionary<string, object?>, IRawTheme, IRawThemeSetting
     {
         var result = TryGetObject<ICollection>(SETTINGS);
 
-        if (result == null)
-            return null;
-
-        return result.OfType<IRawThemeSetting>().ToList();
+        return result?.OfType<IRawThemeSetting>().ToList();
     }
 
     public ICollection<IRawThemeSetting>? GetTokenColors()
     {
         var result = TryGetObject<ICollection>(TOKEN_COLORS);
 
-        if (result == null)
-            return null;
-
-        return result.OfType<IRawThemeSetting>().ToList();
+        return result?.OfType<IRawThemeSetting>().ToList();
     }
 
     public ICollection<KeyValuePair<string,object?>>? GetGuiColors()
     {
         var result = TryGetObject<ICollection>(COLORS);
 
-        if (result == null)
-            return null;
-
-        return result.OfType<KeyValuePair<string,object?>>().ToList();
+        return result?.OfType<KeyValuePair<string,object?>>().ToList();
     }
 
     public object? GetScope()

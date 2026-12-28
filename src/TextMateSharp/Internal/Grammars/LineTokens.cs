@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
 
-internal sealed record BinaryToken(int Start, int End, int MetaDataAsPackedBits) : IToken
+internal sealed record BinaryToken(Index Start, Index End, int MetaDataAsPackedBits) : IToken
 {
     Index IToken.Start { get; set; } = Start;
 
@@ -16,7 +17,7 @@ internal sealed record BinaryToken(int Start, int End, int MetaDataAsPackedBits)
     List<string> IToken.Scopes => [];
 }
 
-internal sealed record ScopeToken(int Start, int End, IEnumerable<string> Scopes) : IToken
+internal sealed record ScopeToken(Index Start, Index End, IEnumerable<string> Scopes) : IToken
 {
     Index IToken.Start { get; set; } = Start;
 
@@ -41,16 +42,6 @@ internal sealed class LineTokens
         BalancedBracketSelectors? balancedBracketSelectors)
     {
         _emitBinaryTokens = emitBinaryTokens;
-        // if (_emitBinaryTokens)
-        // {
-        //     _tokens = null;
-        //     binaryTokens = [];
-        // }
-        // else
-        // {
-        //     _tokens = [];
-        //     binaryTokens = null;
-        // }
         _tokens = [];
         _tokenTypeOverrides = tokenTypeOverrides;
         _balancedBracketSelectors = balancedBracketSelectors;

@@ -769,10 +769,7 @@ public class TMModel : ITMModel
             {
                 _tokenizer = new Tokenizer(grammar);
                 var firstLine = _lines.Get(0);
-                if (firstLine != null)
-                {
-                    firstLine.State = _tokenizer.GetInitialState();
-                }
+                firstLine?.State = _tokenizer.GetInitialState();
 
                 _thread = new TokenizerThread("TMModelThread", this);
                 newThreadToRun = _thread;
@@ -1186,10 +1183,8 @@ public class TMModel : ITMModel
                 return null;
 
             var line = _lines.Get(lineIndex);
-            if (line == null)
-                return null;
 
-            return line.Tokens;
+            return line?.Tokens;
         }
     }
 

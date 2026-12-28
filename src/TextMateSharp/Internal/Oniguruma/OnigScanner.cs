@@ -127,10 +127,7 @@ public class OnigScanner
                     pattern = null;
                 }
 
-                if (patternCache != null)
-                {
-                    patternCache.Add(regexps[i], pattern);
-                }
+                patternCache?.Add(regexps[i], pattern);
             }
 
             if (pattern == null)

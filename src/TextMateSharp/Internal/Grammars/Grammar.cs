@@ -177,7 +177,7 @@ public sealed class Grammar(
             int lineLength = effectiveLineText.Length;
             LineTokens lineTokens = new(emitBinaryTokens, _tokenTypeMatchers, balancedBracketSelectors);
 
-            TokenizeStringResult tokenizeResult = LineTokenizer.TokenizeString(this, effectiveLineText, isFirstLine,
+            var tokenizeResult = LineTokenizer.TokenizeString(this, effectiveLineText, isFirstLine,
                                                                                0, prevState, lineTokens,
                                                                                true, timeLimit);
 
@@ -215,25 +215,23 @@ public sealed class Grammar(
             _injections = [];
 
             var grammarRepository = new GrammarRepository(this);
-            var scopeName = _rootScopeName;
-            var grammar = grammarRepository.Lookup(scopeName);
-
-            if (grammar != null)
+            var grammar = grammarRepository.Lookup(_rootScopeName);
+            ArgumentException.ThrowIfNullOrEmpty(nameof(grammar));
+            
+            // add injections from the current grammar
+            var rawInjections = grammar?.GetInjections();
+            
+            if (rawInjections != null)
             {
-                // add injections from the current grammar
-                var rawInjections = grammar.GetInjections();
-                if (rawInjections != null)
+                foreach (var expression in rawInjections.Keys)
                 {
-                    foreach (var expression in rawInjections.Keys)
-                    {
-                        var rule = rawInjections[expression];
-                        CollectInjections(_injections, expression, rule, this, grammar);
-                    }
+                    var rule = rawInjections[expression];
+                    CollectInjections(_injections, expression, rule, this, grammar!);
                 }
             }
 
             // add injection grammars contributed for the current scope
-            var injectionScopeNames = _grammarRepository.Injections(scopeName);
+            var injectionScopeNames = _grammarRepository.Injections(_rootScopeName);
 
             if (injectionScopeNames != null)
             {
@@ -254,10 +252,7 @@ public sealed class Grammar(
             }
 
             // sort by priority
-            _injections.Sort((i1, i2) =>
-            {
-                return i1.Priority - i2.Priority;
-            });
+            _injections.Sort((i1, i2) => i1.Priority - i2.Priority);
         }
 
         return _injections;

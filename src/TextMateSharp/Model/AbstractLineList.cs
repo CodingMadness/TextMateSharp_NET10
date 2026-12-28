@@ -144,10 +144,7 @@ public abstract class AbstractLineList : IModelLines
     protected void InvalidateLine(int lineIndex)
     {
         var model = GetModelIfAvailable();
-        if (model != null)
-        {
-            model.InvalidateLine(lineIndex);
-        }
+        model?.InvalidateLine(lineIndex);
     }
 
     /// <summary>
@@ -164,10 +161,7 @@ public abstract class AbstractLineList : IModelLines
     protected void InvalidateLineRange(int iniLineIndex, int endLineIndex)
     {
         var model = GetModelIfAvailable();
-        if (model != null)
-        {
-            model.InvalidateLineRange(iniLineIndex, endLineIndex);
-        }
+        model?.InvalidateLineRange(iniLineIndex, endLineIndex);
     }
 
     /// <summary>
@@ -184,10 +178,7 @@ public abstract class AbstractLineList : IModelLines
     protected void ForceTokenization(int startLineIndex, int endLineIndex)
     {
         var model = GetModelIfAvailable();
-        if (model != null)
-        {
-            model.ForceTokenization(startLineIndex, endLineIndex);
-        }
+        model?.ForceTokenization(startLineIndex, endLineIndex);
     }
 
     public int GetSize()

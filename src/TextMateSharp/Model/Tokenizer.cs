@@ -41,7 +41,7 @@ public class Tokenizer : ITokenizationSupport
         string? lastTokenType = null;
         var tmResultTokens = textMateResult.Tokens;
 
-        for (int tokenIndex = 0, len = tmResultTokens.Length; tokenIndex < len; tokenIndex++)
+        for (int tokenIndex = 0, len = tmResultTokens.WrittenCount; tokenIndex < len; tokenIndex++)
         {
             var token = tmResultTokens[tokenIndex];
             var tokenStartIndex = token.Start.Value;

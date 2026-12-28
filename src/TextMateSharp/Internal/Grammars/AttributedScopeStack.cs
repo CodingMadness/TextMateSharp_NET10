@@ -7,9 +7,9 @@ namespace TextMateSharp.Internal.Grammars;
 
 internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEqualityOperators<AttributedScopeStack, AttributedScopeStack, bool>
 {
-    internal AttributedScopeStack? Parent { get; private set; }
-    internal string ScopePath { get; private set; }
-    internal int TokenAttributes { get; private set; }
+    internal AttributedScopeStack? Parent { get; }
+    internal string ScopePath { get; }
+    internal int TokenAttributes { get; }
     private List<string>? _cachedScopeNames;
     private Dictionary<string, (BasicScopeAttributes Raw, AttributedScopeStack Child)>? _children;
 

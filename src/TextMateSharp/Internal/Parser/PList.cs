@@ -35,10 +35,7 @@ public class PList<T>
         }
         else if ("key".Equals(tagName))
         {
-            if (currObject != null)
-            {
-                currObject.SetLastKey(null);
-            }
+            currObject?.SetLastKey(null);
         }
         text.Clear();
     }

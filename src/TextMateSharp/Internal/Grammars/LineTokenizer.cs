@@ -271,10 +271,7 @@ internal sealed class LineTokenizer
     {
         var rule = stack.GetRule(grammar);
 
-        if (rule == null)
-            return null;
-
-        var ruleScanner = rule.Compile(grammar, stack.EndRule, isFirstLine, linePos == anchorPosition);
+        var ruleScanner = rule?.Compile(grammar, stack.EndRule, isFirstLine, linePos == anchorPosition);
 
         if (ruleScanner == null)
             return null;
@@ -377,13 +374,11 @@ internal sealed class LineTokenizer
 
         if (bestMatchCaptureIndices != null && bestMatchRuleId != null)
         {
-            var matchedRuleId = bestMatchRuleId;
-            var matchCaptureIndices = bestMatchCaptureIndices;
             var isPriorityMatch = bestMatchResultPriority == -1;
 
             return new MatchInjectionsResult(
-                matchCaptureIndices,
-                matchedRuleId,
+                bestMatchCaptureIndices,
+                bestMatchRuleId,
                 isPriorityMatch);
         }
 
@@ -400,7 +395,6 @@ internal sealed class LineTokenizer
 
         var len = Math.Min(captures.Count, captureIndices.Length);
         _localStackBuffer.Clear();
-        var localStack = _localStackBuffer;
         var maxEnd = captureIndices[0].End;
         OnigCaptureIndex captureIndex;
 
@@ -428,17 +422,17 @@ internal sealed class LineTokenizer
             }
 
             // pop captures while needed
-            while (localStack.Count > 0 && localStack[localStack.Count - 1].EndPos <= captureIndex.Start)
+            while (_localStackBuffer.Count > 0 && _localStackBuffer[_localStackBuffer.Count - 1].EndPos <= captureIndex.Start)
             {
                 // pop!
-                lineTokens.ProduceFromScopes(localStack[localStack.Count - 1].Scopes,
-                    localStack[localStack.Count - 1].EndPos);
-                localStack.RemoveAt(localStack.Count - 1);
+                lineTokens.ProduceFromScopes(_localStackBuffer[_localStackBuffer.Count - 1].Scopes,
+                    _localStackBuffer[_localStackBuffer.Count - 1].EndPos);
+                _localStackBuffer.RemoveAt(_localStackBuffer.Count - 1);
             }
 
-            if (localStack.Count > 0)
+            if (_localStackBuffer.Count > 0)
             {
-                lineTokens.ProduceFromScopes(localStack[localStack.Count - 1].Scopes,
+                lineTokens.ProduceFromScopes(_localStackBuffer[_localStackBuffer.Count - 1].Scopes,
                     captureIndex.Start);
             }
             else
@@ -475,21 +469,21 @@ internal sealed class LineTokenizer
             if (captureRuleScopeName != null)
             {
                 // push
-                var baseElement = localStack.Count == 0
+                var baseElement = _localStackBuffer.Count == 0
                     ? stack.ContentNameScopesList
-                    : localStack[^1].Scopes;
+                    : _localStackBuffer[^1].Scopes;
 
                 var captureRuleScopesList = baseElement.PushAttributed(captureRuleScopeName, grammar);
-                localStack.Add(new LocalStackElement(captureRuleScopesList, captureIndex.End));
+                _localStackBuffer.Add(new LocalStackElement(captureRuleScopesList, captureIndex.End));
             }
         }
 
-        while (localStack.Count > 0)
+        while (_localStackBuffer.Count > 0)
         {
             // pop!
-            lineTokens.ProduceFromScopes(localStack[localStack.Count - 1].Scopes,
-                localStack[localStack.Count - 1].EndPos);
-            localStack.RemoveAt(localStack.Count - 1);
+            lineTokens.ProduceFromScopes(_localStackBuffer[_localStackBuffer.Count - 1].Scopes,
+                _localStackBuffer[_localStackBuffer.Count - 1].EndPos);
+            _localStackBuffer.RemoveAt(_localStackBuffer.Count - 1);
         }
     }
 
@@ -504,7 +498,6 @@ internal sealed class LineTokenizer
     {
         var anchorPosition = stack.BeginRuleCapturedEOL ? 0 : -1;
         _whileRulesBuffer.Clear();
-        var whileRules = _whileRulesBuffer;
 
         for (StateStack? node = stack; node != null; node = node.Pop())
         {
@@ -512,12 +505,12 @@ internal sealed class LineTokenizer
 
             if (nodeRule is BeginWhileRule beginWhileRule)
             {
-                whileRules.Add(new WhileStack(node, beginWhileRule));
+                _whileRulesBuffer.Add(new WhileStack(node, beginWhileRule));
             }
         }
-        for (var i = whileRules.Count - 1; i >= 0; i--)
+        for (var i = _whileRulesBuffer.Count - 1; i >= 0; i--)
         {
-            var whileRule = whileRules[i];
+            var whileRule = _whileRulesBuffer[i];
             var ruleScanner = whileRule.Rule.CompileWhile(whileRule.Stack.EndRule, isFirstLine, anchorPosition == linePos);
 
             if (ruleScanner.Scanner.FindNextMatch(lineText, linePos, _capturePool, out var whileIndex, out var whileCaptures))

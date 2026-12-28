@@ -26,13 +26,13 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         new AttributedScopeStack(null, string.Empty, 0),
         new AttributedScopeStack(null, string.Empty, 0));
 
-    public StateStack? Parent { get; private set; }
-    public int Depth { get; private set; }
-    public RuleId RuleId { get; private set; }
-    public string? EndRule { get; private set; }
-    internal AttributedScopeStack NameScopesList { get; private set; }
-    internal AttributedScopeStack ContentNameScopesList { get; private set; }
-    internal bool BeginRuleCapturedEOL { get; private set; }
+    public StateStack? Parent { get; }
+    public int Depth { get; }
+    public RuleId RuleId { get; }
+    public string? EndRule { get; }
+    internal AttributedScopeStack NameScopesList { get; }
+    internal AttributedScopeStack ContentNameScopesList { get; }
+    internal bool BeginRuleCapturedEOL { get; }
     private int _enterPos;
     private int _anchorPos;
 
@@ -283,21 +283,20 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
 
     public override string ToString()
     {
-        var depth = Depth;
-        var ruleIds = new RuleId?[depth];
+        var ruleIds = new RuleId?[Depth];
         StateStack? current = this;
 
-        for (var i = depth - 1; i >= 0; i--)
+        for (var i = Depth - 1; i >= 0; i--)
         {
             ruleIds[i] = current?.RuleId;
             current = current?.Parent;
         }
 
         const int estimatedCharsPerRuleId = 8;
-        var builder = new StringBuilder(16 + depth * estimatedCharsPerRuleId);
+        var builder = new StringBuilder(16 + Depth * estimatedCharsPerRuleId);
         builder.Append('[');
 
-        for (var i = 0; i < depth; i++)
+        for (var i = 0; i < Depth; i++)
         {
             if (i > 0)
             {

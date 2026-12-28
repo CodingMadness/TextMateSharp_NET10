@@ -1205,8 +1205,6 @@ public class JSONBool : JSONNode
     }
     public override bool Equals(object? obj)
     {
-        if (obj == null)
-            return false;
         if (obj is bool)
             return m_Data == (bool)obj;
         return false;
