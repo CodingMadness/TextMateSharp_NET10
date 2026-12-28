@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -5,42 +6,41 @@ using System.Text;
 using TextMateSharp.Internal.Rules;
 using TextMateSharp.Internal.Types;
 
-namespace TextMateSharp.Internal.Grammars.parser;
+namespace TextMateSharp.Internal.Grammars.Parser;
 
 public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGrammar, IRawCaptures
 {
-    private const string V = "include";
-    private static readonly string FIRST_LINE_MATCH = "firstLineMatch";
-    private static readonly string FILE_TYPES = "fileTypes";
-    private static readonly string SCOPE_NAME = "scopeName";
-    private static readonly string APPLY_END_PATTERN_LAST = "applyEndPatternLast";
-    private static readonly string REPOSITORY = "repository";
-    private static readonly string INJECTION_SELECTOR = "injectionSelector";
-    private static readonly string INJECTIONS = "injections";
-    private static readonly string PATTERNS = "patterns";
-    private static readonly string WHILE_CAPTURES = "whileCaptures";
-    private static readonly string END_CAPTURES = "endCaptures";
-    private static readonly string INCLUDE = V;
-    private static readonly string WHILE = "while";
-    private static readonly string END = "end";
-    private static readonly string BEGIN = "begin";
-    private static readonly string CAPTURES = "captures";
-    private static readonly string MATCH = "match";
-    private static readonly string BEGIN_CAPTURES = "beginCaptures";
-    private static readonly string CONTENT_NAME = "contentName";
-    private static readonly string NAME = "name";
-    private static readonly string ID = "id";
-    private static readonly string DOLLAR_SELF = "$self";
-    private static readonly string DOLLAR_BASE = "$base";
+    private const string FIRST_LINE_MATCH = "firstLineMatch";
+    private const string FILE_TYPES = "fileTypes";
+    private const string SCOPE_NAME = "scopeName";
+    private const string APPLY_END_PATTERN_LAST = "applyEndPatternLast";
+    private const string REPOSITORY = "repository";
+    private const string INJECTION_SELECTOR = "injectionSelector";
+    private const string INJECTIONS = "injections";
+    private const string PATTERNS = "patterns";
+    private const string WHILE_CAPTURES = "whileCaptures";
+    private const string END_CAPTURES = "endCaptures";
+    private const string INCLUDE = "include";
+    private const string WHILE = "while";
+    private const string END = "end";
+    private const string BEGIN = "begin";
+    private const string CAPTURES = "captures";
+    private const string MATCH = "match";
+    private const string BEGIN_CAPTURES = "beginCaptures";
+    private const string CONTENT_NAME = "contentName";
+    private const string NAME = "name";
+    private const string ID = "id";
+    private const string DOLLAR_SELF = "$self";
+    private const string DOLLAR_BASE = "$base";
     private StringBuilder? fileTypes;
 
     public IRawRepository Merge(params IRawRepository[] sources)
     {
-        var target = new Raw();
-        foreach (var source in sources)
+        Raw target = new Raw();
+        foreach (IRawRepository source in sources)
         {
-            var sourceRaw = (Raw)source;
-            foreach (var key in sourceRaw.Keys)
+            Raw sourceRaw = (Raw)source;
+            foreach (string key in sourceRaw.Keys)
             {
                 target[key] = sourceRaw[key];
             }
@@ -48,12 +48,12 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return target;
     }
 
-    public IRawRule GetProp(string name)
+    public IRawRule? GetProp(string name)
     {
         return TryGetObject<IRawRule>(name);
     }
 
-    public IRawRule GetBase()
+    public IRawRule? GetBase()
     {
         return TryGetObject<IRawRule>(DOLLAR_BASE);
     }
@@ -63,7 +63,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         this[DOLLAR_BASE] = ruleBase;
     }
 
-    public IRawRule GetSelf()
+    public IRawRule? GetSelf()
     {
         return TryGetObject<IRawRule>(DOLLAR_SELF);
     }
@@ -73,7 +73,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         this[DOLLAR_SELF] = self;
     }
 
-    public RuleId GetId()
+    public RuleId? GetId()
     {
         return TryGetObject<RuleId>(ID);
     }
@@ -83,27 +83,27 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         this[ID] = id;
     }
 
-    public string GetName()
+    public string? GetName()
     {
         return TryGetObject<string>(NAME);
     }
 
-    public void SetName(string? name)
+    public void SetName(string name)
     {
         this[NAME] = name;
     }
 
-    public string GetContentName()
+    public string? GetContentName()
     {
         return TryGetObject<string>(CONTENT_NAME);
     }
 
-    public string GetMatch()
+    public string? GetMatch()
     {
         return TryGetObject<string>(MATCH);
     }
 
-    public IRawCaptures GetCaptures()
+    public IRawCaptures? GetCaptures()
     {
         UpdateCaptures(CAPTURES);
         return TryGetObject<IRawCaptures>(CAPTURES);
@@ -111,12 +111,12 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
     private void UpdateCaptures(string name)
     {
-        var captures = TryGetObject<object>(name);
+        object? captures = TryGetObject<object>(name);
         if (captures is IList capturesList)
         {
-            var rawCaptures = new Raw();
-            var i = 0;
-            foreach (var capture in capturesList)
+            Raw rawCaptures = [];
+            int i = 0;
+            foreach (object capture in capturesList)
             {
                 i++;
                 rawCaptures[i.ToString()] = capture;
@@ -125,17 +125,17 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         }
     }
 
-    public string GetBegin()
+    public string? GetBegin()
     {
         return TryGetObject<string>(BEGIN);
     }
 
-    public string GetWhile()
+    public string? GetWhile()
     {
         return TryGetObject<string>(WHILE);
     }
 
-    public string GetInclude()
+    public string? GetInclude()
     {
         return TryGetObject<string>(INCLUDE);
     }
@@ -145,7 +145,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         this[INCLUDE] = include;
     }
 
-    public IRawCaptures GetBeginCaptures()
+    public IRawCaptures? GetBeginCaptures()
     {
         UpdateCaptures(BEGIN_CAPTURES);
         return TryGetObject<IRawCaptures>(BEGIN_CAPTURES);
@@ -156,42 +156,39 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         this[BEGIN_CAPTURES] = beginCaptures;
     }
 
-    public string GetEnd()
+    public string? GetEnd()
     {
         return TryGetObject<string>(END);
     }
 
-    public IRawCaptures GetEndCaptures()
+    public IRawCaptures? GetEndCaptures()
     {
         UpdateCaptures(END_CAPTURES);
         return TryGetObject<IRawCaptures>(END_CAPTURES);
     }
 
-    public IRawCaptures GetWhileCaptures()
+    public IRawCaptures? GetWhileCaptures()
     {
         UpdateCaptures(WHILE_CAPTURES);
         return TryGetObject<IRawCaptures>(WHILE_CAPTURES);
     }
 
-    public ICollection<IRawRule> GetPatterns()
+    public ICollection<IRawRule>? GetPatterns()
     {
         var result = TryGetObject<ICollection>(PATTERNS);
 
         if (result == null)
             return null;
 
-        return result.Cast<IRawRule>().ToList();
+        return [.. result.Cast<IRawRule>()];
     }
 
-    public void SetPatterns(ICollection<IRawRule>? patterns)
+    public void SetPatterns(ICollection<IRawRule> patterns)
     {
-        if (patterns is null)
-            return;
-
         this[PATTERNS] = patterns;
     }
 
-    public Dictionary<string, IRawRule> GetInjections()
+    public Dictionary<string, IRawRule>? GetInjections()
     {
         var result = TryGetObject<Raw>(INJECTIONS);
 
@@ -206,7 +203,7 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return (string)this[INJECTION_SELECTOR];
     }
 
-    public IRawRepository GetRepository()
+    public IRawRepository? GetRepository()
     {
         return TryGetObject<IRawRepository>(REPOSITORY);
     }
@@ -239,47 +236,47 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         this[APPLY_END_PATTERN_LAST] = applyEndPatternLast;
     }
 
-    public string GetScopeName()
+    public string? GetScopeName()
     {
         return TryGetObject<string>(SCOPE_NAME);
     }
 
     public StringBuilder GetFileTypes()
     {
-        if (fileTypes == null)
+        if (fileTypes is null)
         {
-            List<string> list;
             var unparsedFileTypes = TryGetObject<ICollection>(FILE_TYPES);
-            if (unparsedFileTypes != null)
+
+            if (unparsedFileTypes is not null)
             {
-                list = new List<string>(unparsedFileTypes.Count);
-                foreach (var o in unparsedFileTypes)
+                int rows = unparsedFileTypes.Count;
+                int bufferLen = 5; //most filetypes are between 3('.'included) and 5 chars long
+
+                fileTypes = new(rows * bufferLen);
+                 
+                foreach (object fileType in unparsedFileTypes)
                 {
-                    var str = o.ToString();
-                    // #202
-                    if (!string.IsNullOrEmpty(str) && str[0] == '.')
+                    var fileTypeAsStr = fileType.ToString().AsSpan();
+                    bool fTypeValid = !(fileTypeAsStr.IsWhiteSpace() || fileTypeAsStr.IsEmpty);
+
+                    if (fTypeValid && fileTypeAsStr.StartsWith('.'))
                     {
-                        str = str.Substring(1);
+                        fileTypeAsStr = fileTypeAsStr.Slice(1);
+                        fileTypes.Append(fileTypeAsStr).Append(Environment.NewLine);
+                        fileTypes.Append(unparsedFileTypes); 
                     }
-                    list.Add(str);
                 }
             }
-            else
-            {
-                list = new List<string>();
-            }
-
-            fileTypes = list;
         }
-        return fileTypes;
+        return fileTypes!;
     }
-
-    public string GetFirstLineMatch()
+    
+    public string? GetFirstLineMatch()
     {
         return TryGetObject<string>(FIRST_LINE_MATCH);
     }
 
-    public IRawRule GetCapture(string captureId)
+    public IRawRule? GetCapture(string captureId)
     {
         return GetProp(captureId);
     }
@@ -289,44 +286,31 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
         return (IRawGrammar)Clone(this);
     }
 
-    public object Clone(object value)
+    public static object Clone(object value)
     {
-        if (value is Raw rawToClone)
+        switch (value)
         {
-            var raw = new Raw();
-
-            foreach (var key in rawToClone.Keys)
+            case Raw rawToClone:
             {
-                raw[key] = Clone(rawToClone[key]);
-            }
-            return raw;
-        }
+                Raw raw = new Raw();
 
-        if (value is IList list)
-        {
-            var result = new List<object>(list.Count);
-            for (var i = 0; i < list.Count; i++)
+                foreach (string key in rawToClone.Keys)
+                {
+                    raw[key] = Clone(rawToClone[key]);
+                }
+                return raw;
+            }
+            case IList list:
             {
-                result.Add(Clone(list[i]));
+                List<object> result =
+                [
+                    with(list.Count), ..from object t in list select Clone(t)
+                ];
+                return result;
             }
-            return result;
+            default:
+                return value;
         }
-
-        if (value is string)
-        {
-            return value;
-        }
-
-        if (value is int)
-        {
-            return value;
-        }
-
-        if (value is bool)
-        {
-            return value;
-        }
-        return value;
     }
 
     IEnumerator<string> IEnumerable<string>.GetEnumerator()
@@ -336,9 +320,9 @@ public class Raw : Dictionary<string, object>, IRawRepository, IRawRule, IRawGra
 
     private static Dictionary<string, T> ConvertToDictionary<T>(Raw raw)
     {
-        var result = new Dictionary<string, T>(raw.Keys.Count);
+        Dictionary<string, T> result = new Dictionary<string, T>(raw.Keys.Count);
 
-        foreach (var key in raw.Keys)
+        foreach (string key in raw.Keys)
             result.Add(key, (T)raw[key]);
 
         return result;

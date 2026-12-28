@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using TextMateSharp.Grammars;
-using TextMateSharp.Internal.Grammars.parser;
+using TextMateSharp.Internal.Grammars.Parser;
 using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Rules;
 using TextMateSharp.Internal.Types;
@@ -77,8 +77,8 @@ public sealed class Grammar(
         }
 
         Raw self = [];
-        self.SetPatterns(grammar.GetPatterns());
-        self.SetName(grammar.GetScopeName());
+        self.SetPatterns(grammar.GetPatterns()!);
+        self.SetName(grammar.GetScopeName()!);
         repo.SetSelf(self);
 
         if (ruleBase != null)
