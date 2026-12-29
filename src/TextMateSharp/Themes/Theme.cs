@@ -38,7 +38,7 @@ public class Theme
         var current = source;
         while (true)
         {
-            var includeName = current.GetInclude();
+            var includeName = current.Include;
             if (string.IsNullOrEmpty(includeName) || !followedIncludes.Add(includeName))
                 break;
 
@@ -95,23 +95,23 @@ public class Theme
         return result;
     }
 
-    public ReadOnlyDictionary<string, string> GetGuiColorDictionary()
+    public ReadOnlyDictionary<string, string> GuiColorDictionary
     {
-        var result = Volatile.Read(ref _cachedGuiColorDictionary);
-        if (result == null)
+        get
         {
-            var candidate = new ReadOnlyDictionary<string, string>(_guiColorDictionary);
-            result = Interlocked.CompareExchange(ref _cachedGuiColorDictionary, candidate, null)
-                     ?? candidate;
+            var result = Volatile.Read(ref _cachedGuiColorDictionary);
+            if (result == null)
+            {
+                var candidate = new ReadOnlyDictionary<string, string>(_guiColorDictionary);
+                result = Interlocked.CompareExchange(ref _cachedGuiColorDictionary, candidate, null)
+                         ?? candidate;
+            }
+
+            return result;
         }
-
-        return result;
     }
 
-    public ICollection<string> GetColorMap()
-    {
-        return _colorMap.GetColorMap();
-    }
+    public ICollection<string> ColorMap => _colorMap.Colors;
 
     public int GetColorId(string? color)
     {
@@ -123,16 +123,12 @@ public class Theme
         return _colorMap.GetColor(id);
     }
 
-    internal ThemeTrieElementRule GetDefaults()
-    {
-        return _theme.GetDefaults();
-    }
+    internal ThemeTrieElementRule Defaults => _theme.Defaults;
 }
 
 class ParsedTheme
 {
     private readonly ThemeTrieElement _root;
-    private readonly ThemeTrieElementRule _defaults;
 
     private readonly ConcurrentDictionary<string /* scopeName */, List<ThemeTrieElementRule>> _cachedMatchRoot;
     private const char SpaceChar = ' ';
@@ -157,18 +153,18 @@ class ParsedTheme
 
         // process theme rules in vscode-textmate format:
         // see https://github.com/microsoft/vscode-textmate/tree/main/test-cases/themes
-        LookupThemeRules(source.GetSettings(), result);
+        LookupThemeRules(source.Settings, result);
 
         // process theme rules in vscode format
         // see https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes
-        LookupThemeRules(source.GetTokenColors(), result);
+        LookupThemeRules(source.TokenColors, result);
 
         return result;
     }
 
     internal static void ParsedGuiColors(IRawTheme source, Dictionary<string, string> colorDictionary)
     {
-        var colors = source.GetGuiColors();
+        var colors = source.GuiColors;
         if (colors == null)
         {
             return;
@@ -189,7 +185,7 @@ class ParsedTheme
         IRegistryOptions registryOptions,
         out IRawTheme? themeInclude)
     {
-        var include = source.GetInclude();
+        var include = source.Include;
 
         if (string.IsNullOrEmpty(include))
         {
@@ -215,13 +211,13 @@ class ParsedTheme
         var i = 0;
         foreach (var entry in settings)
         {
-            var setting = entry.GetSetting();
+            var setting = entry.Setting;
             if (setting == null)
             {
                 continue;
             }
 
-            var settingScope = entry.GetScope();
+            var settingScope = entry.Scope;
             List<string> scopes;
             const char separator = ',';
             if (settingScope is string scopeStr)
@@ -289,7 +285,7 @@ class ParsedTheme
             }
 
             var fontStyle = FontStyle.NotSet;
-            var settingsFontStyle = setting.GetFontStyle();
+            var settingsFontStyle = setting.FontStyle;
             if (settingsFontStyle is string fontStyleStr)
             {
                 // Span-based parsing avoids string[] allocation from String.Split.
@@ -298,14 +294,14 @@ class ParsedTheme
             }
 
             string? foreground = null;
-            object? settingsForeground = setting.GetForeground();
+            object? settingsForeground = setting.Foreground;
             if (settingsForeground is string fgStr && StringUtils.IsValidHexColor(fgStr))
             {
                 foreground = fgStr;
             }
 
             string? background = null;
-            object? settingsBackground = setting.GetBackground();
+            object? settingsBackground = setting.Background;
             if (settingsBackground is string bgStr && StringUtils.IsValidHexColor(bgStr))
             {
                 background = bgStr;
@@ -319,7 +315,7 @@ class ParsedTheme
                 // previous LastIndexOf + Substring + BuildReversedSegments approach.
                 ExtractScopeAndParents(_scope, out var scope, out var parentScopes);
 
-                var name = entry.GetName();
+                var name = entry.Name;
 
                 var t = new ParsedThemeRule(name, scope, parentScopes, i, fontStyle, foreground, background);
                 parsedThemeRules.Add(t);
@@ -490,7 +486,7 @@ class ParsedTheme
     private ParsedTheme(ThemeTrieElementRule defaults, ThemeTrieElement root)
     {
         _root = root;
-        _defaults = defaults;
+        Defaults = defaults;
         _cachedMatchRoot = new ConcurrentDictionary<string, List<ThemeTrieElementRule>>();
     }
 
@@ -520,8 +516,5 @@ class ParsedTheme
         return value;
     }
 
-    internal ThemeTrieElementRule GetDefaults()
-    {
-        return _defaults;
-    }
+    internal ThemeTrieElementRule Defaults { get; }
 }

@@ -38,21 +38,21 @@ internal static class JsonElementExtensions
         }
 
         /// <summary>The value as text, or null if there is none or it is an object or an array.</summary>
-        internal string? GetText()
+        internal string? Text
         {
-            return element.ValueKind switch
+            get
             {
-                JsonValueKind.String => element.GetString(),
-                JsonValueKind.True => "true",
-                JsonValueKind.False => "false",
-                JsonValueKind.Number => element.GetDouble().ToString(CultureInfo.InvariantCulture),
-                _ => null
-            };
+                return element.ValueKind switch
+                {
+                    JsonValueKind.String => element.GetString(),
+                    JsonValueKind.True => "true",
+                    JsonValueKind.False => "false",
+                    JsonValueKind.Number => element.GetDouble().ToString(CultureInfo.InvariantCulture),
+                    _ => null
+                };
+            }
         }
 
-        internal bool GetFlag()
-        {
-            return bool.TryParse(element.GetText(), out var flag) && flag;
-        }
+        internal bool Flag => bool.TryParse(element.Text, out var flag) && flag;
     }
 }

@@ -1,49 +1,44 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using TextMateSharp.Internal.Rules;
 
 namespace TextMateSharp.Internal.Types;
 
 public interface IRawRule
 {
-    RuleId? GetId();
+    [DisallowNull]
+    RuleId? Id { get; set; }
 
-    void SetId(RuleId id);
+    [DisallowNull]
+    string? Include { get; set; }
 
-    string? Include { get; }
+    [DisallowNull]
+    string? Name { get; set; }
 
-    void SetInclude(string include);
+    string? ContentName { get; }
 
-    string? GetName();
+    string? Match { get; }
 
-    void SetName(string name);
+    IRawCaptures? Captures { get; }
 
-    string? GetContentName();
+    string? Begin { get; }
 
-    string? GetMatch();
+    [DisallowNull]
+    IRawCaptures? BeginCaptures { get; set; }
 
-    IRawCaptures? GetCaptures();
+    string? End { get; }
 
-    string? GetBegin();
+    string? While { get; }
 
-    IRawCaptures? GetBeginCaptures();
+    IRawCaptures? EndCaptures { get; }
 
-    void SetBeginCaptures(IRawCaptures beginCaptures);
+    IRawCaptures? WhileCaptures { get; }
 
-    string? GetEnd();
+    [DisallowNull]
+    ICollection<IRawRule>? Patterns { get; set; }
 
-    string? GetWhile();
+    [DisallowNull]
+    IRawRepository? Repository { get; set; }
 
-    IRawCaptures? GetEndCaptures();
-
-    IRawCaptures? GetWhileCaptures();
-
-    ICollection<IRawRule>? GetPatterns();
-
-    void SetPatterns(ICollection<IRawRule> patterns);
-
-    IRawRepository? GetRepository();
-
-    void SetRepository(IRawRepository repository);
-
-    bool IsApplyEndPatternLast();
+    bool ApplyEndPatternLast { get; }
 }

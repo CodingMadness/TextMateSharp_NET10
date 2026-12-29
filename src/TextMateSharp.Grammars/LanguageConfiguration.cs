@@ -64,7 +64,7 @@ public class LanguageConfiguration
 
         var config = new LanguageConfiguration
         {
-            AutoCloseBefore = json.Get("autoCloseBefore").GetText()
+            AutoCloseBefore = json.Get("autoCloseBefore").Text
         };
 
         // Parse folding
@@ -123,7 +123,7 @@ public class LanguageConfiguration
     {
         var folding = new Folding
         {
-            OffSide = node.Get("offSide").GetFlag()
+            OffSide = node.Get("offSide").Flag
         };
 
         var markers = node.Get("markers");
@@ -131,8 +131,8 @@ public class LanguageConfiguration
         {
             folding.Markers = new Markers
             {
-                Start = markers.Get("start").GetText(),
-                End = markers.Get("end").GetText()
+                Start = markers.Get("start").Text,
+                End = markers.Get("end").Text
             };
         }
 
@@ -146,7 +146,7 @@ public class LanguageConfiguration
         {
             if (bracketPair.IsArray && bracketPair.GetArrayLength() >= 2)
             {
-                brackets.Add([bracketPair[0].GetText() ?? string.Empty, bracketPair[1].GetText() ?? string.Empty]);
+                brackets.Add([bracketPair[0].Text ?? string.Empty, bracketPair[1].Text ?? string.Empty]);
             }
         }
         return brackets.ToArray();
@@ -156,7 +156,7 @@ public class LanguageConfiguration
     {
         var comments = new Comments
         {
-            LineComment = node.Get("lineComment").GetText()
+            LineComment = node.Get("lineComment").Text
         };
 
         var blockComment = node.Get("blockComment");
@@ -164,8 +164,8 @@ public class LanguageConfiguration
         {
             comments.BlockComment =
             [
-                blockComment[0].GetText() ?? string.Empty,
-                blockComment[1].GetText() ?? string.Empty
+                blockComment[0].Text ?? string.Empty,
+                blockComment[1].Text ?? string.Empty
             ];
         }
 
@@ -186,7 +186,7 @@ public class LanguageConfiguration
                 var pair = new List<char>();
                 foreach (var charNode in pairNode.EnumerateArray())
                 {
-                    var value = charNode.GetText();
+                    var value = charNode.Text;
                     if (!string.IsNullOrEmpty(value))
                     {
                         pair.Add(value[0]);
@@ -202,8 +202,8 @@ public class LanguageConfiguration
                 // It's an object like {"open": "(", "close": ")", "notIn": ["string"]}
                 var autoPair = new AutoPair
                 {
-                    Open = pairNode.Get("open").GetText() ?? string.Empty,
-                    Close = pairNode.Get("close").GetText() ?? string.Empty
+                    Open = pairNode.Get("open").Text ?? string.Empty,
+                    Close = pairNode.Get("close").Text ?? string.Empty
                 };
 
                 var notInNodes = pairNode.Get("notIn");
@@ -212,7 +212,7 @@ public class LanguageConfiguration
                     var notIn = new List<string>();
                     foreach (var notInNode in notInNodes.EnumerateArray())
                     {
-                        notIn.Add(notInNode.GetText() ?? string.Empty);
+                        notIn.Add(notInNode.Text ?? string.Empty);
                     }
                     autoPair.NotIn = notIn;
                 }
@@ -238,7 +238,7 @@ public class LanguageConfiguration
                 var pair = new List<char>();
                 foreach (var charNode in pairNode.EnumerateArray())
                 {
-                    var value = charNode.GetText();
+                    var value = charNode.Text;
                     if (!string.IsNullOrEmpty(value))
                     {
                         pair.Add(value[0]);
@@ -251,8 +251,8 @@ public class LanguageConfiguration
             }
             else if (pairNode.IsObject)
             {
-                string? open = pairNode.Get("open").GetText();
-                string? close = pairNode.Get("close").GetText();
+                string? open = pairNode.Get("open").Text;
+                string? close = pairNode.Get("close").Text;
                 if (!string.IsNullOrEmpty(open) && !string.IsNullOrEmpty(close))
                 {
                     surroundingPairs.Add(new char[] { open[0], close[0] });
@@ -309,8 +309,8 @@ public class LanguageConfiguration
         var action = node.Get("action");
         if (action.HasValue)
         {
-            rule.ActionIndent = action.Get("indent").GetText();
-            rule.AppendText = action.Get("appendText").GetText();
+            rule.ActionIndent = action.Get("indent").Text;
+            rule.AppendText = action.Get("appendText").Text;
         }
 
         return rule;
@@ -469,8 +469,8 @@ public class LanguageSnippets
         {
             var snippet = new LanguageSnippet
             {
-                Prefix = property.Value.Get("prefix").GetText(),
-                Description = property.Value.Get("description").GetText()
+                Prefix = property.Value.Get("prefix").Text,
+                Description = property.Value.Get("description").Text
             };
 
             var body = property.Value.Get("body");
@@ -479,7 +479,7 @@ public class LanguageSnippets
                 var bodyList = new List<string>();
                 foreach (var bodyNode in body.EnumerateArray())
                 {
-                    bodyList.Add(bodyNode.GetText() ?? string.Empty);
+                    bodyList.Add(bodyNode.Text ?? string.Empty);
                 }
                 snippet.Body = bodyList.ToArray();
             }

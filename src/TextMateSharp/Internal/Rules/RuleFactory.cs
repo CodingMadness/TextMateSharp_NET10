@@ -19,54 +19,54 @@ public static class RuleFactory
         if (desc == null)
             return null;
 
-        if (desc.GetId() is { } compiledId)
+        if (desc.Id is { } compiledId)
             return compiledId;
 
         return helper.RegisterRule(id =>
         {
-            desc.SetId(id);
+            desc.Id = id;
 
-            var match = desc.GetMatch();
+            var match = desc.Match;
             if (match != null)
             {
-                return new MatchRule(id, desc.GetName(), match,
-                    CompileCaptures(desc.GetCaptures(), helper, repository));
+                return new MatchRule(id, desc.Name, match,
+                    CompileCaptures(desc.Captures, helper, repository));
             }
 
-            var begin = desc.GetBegin();
+            var begin = desc.Begin;
             if (begin == null)
             {
                 var r = repository;
-                var descRepository = desc.GetRepository();
+                var descRepository = desc.Repository;
                 if (descRepository != null)
                 {
                     r = repository.Merge(descRepository);
                 }
-                return new IncludeOnlyRule(id, desc.GetName(), desc.GetContentName(),
-                    CompilePatterns(desc.GetPatterns(), helper, r));
+                return new IncludeOnlyRule(id, desc.Name, desc.ContentName,
+                    CompilePatterns(desc.Patterns, helper, r));
             }
 
-            var ruleWhile = desc.GetWhile();
-            var captures = desc.GetCaptures();
-            var beginCaptures = desc.GetBeginCaptures() ?? captures;
-            var whileCaptures = desc.GetWhileCaptures() ?? captures;
-            var endCaptures = desc.GetEndCaptures() ?? captures;
-            var patterns = desc.GetPatterns();
+            var ruleWhile = desc.While;
+            var captures = desc.Captures;
+            var beginCaptures = desc.BeginCaptures ?? captures;
+            var whileCaptures = desc.WhileCaptures ?? captures;
+            var endCaptures = desc.EndCaptures ?? captures;
+            var patterns = desc.Patterns;
             if (ruleWhile != null)
             {
                 return new BeginWhileRule(
-                    id, desc.GetName(), desc.GetContentName(), begin,
+                    id, desc.Name, desc.ContentName, begin,
                     CompileCaptures(beginCaptures, helper, repository),
                     ruleWhile,
                     CompileCaptures(whileCaptures, helper, repository),
                     CompilePatterns(patterns, helper, repository));
             }
 
-            return new BeginEndRule(id, desc.GetName(), desc.GetContentName(), begin,
+            return new BeginEndRule(id, desc.Name, desc.ContentName, begin,
                 CompileCaptures(beginCaptures, helper, repository),
-                desc.GetEnd() ?? throw new TMException("A rule has a begin but neither an end nor a while."),
+                desc.End ?? throw new TMException("A rule has a begin but neither an end nor a while."),
                 CompileCaptures(endCaptures, helper, repository),
-                desc.IsApplyEndPatternLast(),
+                desc.ApplyEndPatternLast,
                 CompilePatterns(patterns, helper, repository));
         }).Id;
     }
@@ -105,12 +105,12 @@ public static class RuleFactory
             numericCaptureId = ParseInt(captureId);
             RuleId? retokenizeCapturedWithRuleId = null;
             var rule = captures.GetCapture(captureId)!;
-            if (rule.GetPatterns() != null)
+            if (rule.Patterns != null)
             {
                 retokenizeCapturedWithRuleId = GetCompiledRuleId(rule, helper, repository);
             }
             r[numericCaptureId] = CreateCaptureRule(
-                helper, rule.GetName(), rule.GetContentName(),
+                helper, rule.Name, rule.ContentName,
                 retokenizeCapturedWithRuleId);
         }
 
@@ -180,7 +180,7 @@ public static class RuleFactory
                         if (externalGrammar != null)
                         {
                             // A grammar has its repository and self rule once the registry returns it
-                            var externalRepository = externalGrammar.GetRepository()!;
+                            var externalRepository = externalGrammar.Repository!;
                             if (externalGrammarInclude != null)
                             {
                                 var externalIncludedRule = externalRepository
@@ -196,7 +196,7 @@ public static class RuleFactory
                             }
                             else
                             {
-                                patternId = GetCompiledRuleId(externalRepository.GetSelf()!,
+                                patternId = GetCompiledRuleId(externalRepository.Self!,
                                     helper, externalRepository);
                             }
                         }

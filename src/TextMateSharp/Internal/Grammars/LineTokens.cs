@@ -62,7 +62,7 @@ internal sealed class LineTokens
                     && !_balancedBracketSelectors.MatchesAlways
                     && !_balancedBracketSelectors.MatchesNever))
             {
-                var scopes2 = scopesList.GetScopeNames();
+                var scopes2 = scopesList.ScopeNames;
 
                 foreach (var tokenType in _tokenTypeOverrides)
                 {
@@ -96,7 +96,7 @@ internal sealed class LineTokens
         }
         else
         {
-            var scopes = scopesList.GetScopeNames();
+            var scopes = scopesList.ScopeNames;
             _tokens.Add(new Token(_lastTokenEndIndex < 0 ? 0 : _lastTokenEndIndex, endIndex, scopes));
             _lastTokenEndIndex = endIndex;
         }

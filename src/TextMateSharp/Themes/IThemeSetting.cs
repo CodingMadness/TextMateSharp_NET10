@@ -2,9 +2,9 @@ namespace TextMateSharp.Themes;
 
 public interface IThemeSetting
 {
-    object? GetFontStyle();
+    object? FontStyle { get; }
 
-    string? GetBackground();
+    string? Background { get; }
 
-    string? GetForeground();
+    string? Foreground { get; }
 }

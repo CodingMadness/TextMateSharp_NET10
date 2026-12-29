@@ -89,12 +89,12 @@ public class GrammarDefinition
 
         var definition = new GrammarDefinition
         {
-            Name = json.Get("name").GetText(),
-            DisplayName = json.Get("displayName").GetText(),
-            Description = json.Get("description").GetText(),
-            Version = json.Get("version").GetText(),
-            Publisher = json.Get("publisher").GetText(),
-            License = json.Get("license").GetText()
+            Name = json.Get("name").Text,
+            DisplayName = json.Get("displayName").Text,
+            Description = json.Get("description").Text,
+            Version = json.Get("version").Text,
+            Publisher = json.Get("publisher").Text,
+            License = json.Get("license").Text
         };
 
         var engines = json.Get("engines");
@@ -102,7 +102,7 @@ public class GrammarDefinition
         {
             definition.Engines = new Engines
             {
-                VsCode = engines.Get("vscode").GetText()
+                VsCode = engines.Get("vscode").Text
             };
         }
 
@@ -111,7 +111,7 @@ public class GrammarDefinition
         {
             definition.Scripts = new Scripts
             {
-                UpdateGrammar = scripts.Get("update-grammar").GetText()
+                UpdateGrammar = scripts.Get("update-grammar").Text
             };
         }
 
@@ -120,8 +120,8 @@ public class GrammarDefinition
         {
             definition.Repository = new Repository
             {
-                Type = repository.Get("type").GetText(),
-                Url = repository.Get("url").GetText()
+                Type = repository.Get("type").Text,
+                Url = repository.Get("url").Text
             };
         }
 
@@ -146,7 +146,7 @@ public class GrammarDefinition
             {
                 var language = new Language
                 {
-                    Id = langNode.Get("id").GetText() ?? string.Empty,
+                    Id = langNode.Get("id").Text ?? string.Empty,
                     ConfigurationFile = GetNullableString(langNode.Get("configuration"))
                 };
 
@@ -156,7 +156,7 @@ public class GrammarDefinition
                     language.Extensions = [];
                     foreach (var ext in extensions.EnumerateArray())
                     {
-                        language.Extensions.Add(ext.GetText() ?? string.Empty);
+                        language.Extensions.Add(ext.Text ?? string.Empty);
                     }
                 }
 
@@ -166,7 +166,7 @@ public class GrammarDefinition
                     language.Aliases = [];
                     foreach (var alias in aliases.EnumerateArray())
                     {
-                        language.Aliases.Add(alias.GetText() ?? string.Empty);
+                        language.Aliases.Add(alias.Text ?? string.Empty);
                     }
                 }
 
@@ -176,7 +176,7 @@ public class GrammarDefinition
                     language.MimeTypes = [];
                     foreach (var mime in mimeTypes.EnumerateArray())
                     {
-                        language.MimeTypes.Add(mime.GetText() ?? string.Empty);
+                        language.MimeTypes.Add(mime.Text ?? string.Empty);
                     }
                 }
 
@@ -192,9 +192,9 @@ public class GrammarDefinition
             {
                 var grammar = new Grammar
                 {
-                    Language = grammarNode.Get("language").GetText(),
-                    ScopeName = grammarNode.Get("scopeName").GetText() ?? string.Empty,
-                    Path = grammarNode.Get("path").GetText() ?? string.Empty
+                    Language = grammarNode.Get("language").Text,
+                    ScopeName = grammarNode.Get("scopeName").Text ?? string.Empty,
+                    Path = grammarNode.Get("path").Text ?? string.Empty
                 };
 
                 var injectTo = grammarNode.Get("injectTo");
@@ -203,7 +203,7 @@ public class GrammarDefinition
                     grammar.InjectTo = [];
                     foreach (var scope in injectTo.EnumerateArray())
                     {
-                        grammar.InjectTo.Add(scope.GetText() ?? string.Empty);
+                        grammar.InjectTo.Add(scope.Text ?? string.Empty);
                     }
                 }
 
@@ -219,8 +219,8 @@ public class GrammarDefinition
             {
                 contributes.Snippets.Add(new Snippet
                 {
-                    Language = snippetNode.Get("language").GetText(),
-                    Path = snippetNode.Get("path").GetText() ?? string.Empty
+                    Language = snippetNode.Get("language").Text,
+                    Path = snippetNode.Get("path").Text ?? string.Empty
                 });
             }
         }
@@ -233,7 +233,7 @@ public class GrammarDefinition
     /// </summary>
     private static string? GetNullableString(JsonElement node)
     {
-        var value = node.GetText();
+        var value = node.Text;
         return string.IsNullOrEmpty(value) ? null : value;
     }
 }

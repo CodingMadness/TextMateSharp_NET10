@@ -14,7 +14,6 @@ internal sealed class BasicScopeAttributesProvider
     private readonly int _initialLanguage;
     private readonly IThemeProvider _themeProvider;
     private readonly Dictionary<string, BasicScopeAttributes> _cache = [];
-    private BasicScopeAttributes _defaultAttributes;
     private readonly Dictionary<string, int> _embeddedLanguages;
     private readonly Regex? _embeddedLanguagesRegex;
 
@@ -23,10 +22,10 @@ internal sealed class BasicScopeAttributesProvider
     {
         _initialLanguage = initialLanguage;
         _themeProvider = themeProvider;
-        _defaultAttributes = new BasicScopeAttributes(
+        DefaultAttributes = new BasicScopeAttributes(
             _initialLanguage,
             OptionalStandardTokenType.NotSet,
-            [_themeProvider.GetDefaults()]);
+            [_themeProvider.Defaults]);
 
         // embeddedLanguages handling
         _embeddedLanguages = [];
@@ -63,16 +62,13 @@ internal sealed class BasicScopeAttributesProvider
     public void OnThemeChanged()
     {
         _cache.Clear();
-        _defaultAttributes = new BasicScopeAttributes(
+        DefaultAttributes = new BasicScopeAttributes(
             _initialLanguage,
             OptionalStandardTokenType.NotSet,
-            [_themeProvider.GetDefaults()]);
+            [_themeProvider.Defaults]);
     }
 
-    internal BasicScopeAttributes GetDefaultAttributes()
-    {
-        return _defaultAttributes;
-    }
+    internal BasicScopeAttributes DefaultAttributes { get; private set; }
 
     internal BasicScopeAttributes GetBasicScopeAttributes(string scopeName)
     {

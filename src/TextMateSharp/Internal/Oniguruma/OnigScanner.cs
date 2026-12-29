@@ -66,9 +66,9 @@ public sealed class OnigCapturePool
 
 public interface IOnigNextMatchResult
 {
-    int GetIndex();
+    int Index { get; }
 
-    OnigCaptureIndex[] GetCaptureIndices();
+    OnigCaptureIndex[] CaptureIndices { get; }
 }
 
 // Searches the regexes of a rule from one position with GregsEx's Oniguruma flavor, with the semantics of
@@ -234,17 +234,14 @@ public class OnigScanner
 
     private sealed class OnigNextMatchResult : IOnigNextMatchResult
     {
-        private readonly int _index;
-        private readonly OnigCaptureIndex[] _captureIndices;
-
         internal OnigNextMatchResult(int index, OnigCaptureIndex[] captureIndices)
         {
-            _index = index;
-            _captureIndices = captureIndices;
+            Index = index;
+            CaptureIndices = captureIndices;
         }
 
-        public int GetIndex() => _index;
+        public int Index { get; }
 
-        public OnigCaptureIndex[] GetCaptureIndices() => _captureIndices;
+        public OnigCaptureIndex[] CaptureIndices { get; }
     }
 }

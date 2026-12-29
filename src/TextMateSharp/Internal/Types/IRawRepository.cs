@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TextMateSharp.Internal.Types;
 
@@ -9,13 +10,11 @@ public interface IRawRepository
 
     IRawRule? GetProp(string name);
 
-    IRawRule? GetBase();
+    [DisallowNull]
+    IRawRule? Base { get; set; }
 
-    IRawRule? GetSelf();
+    [DisallowNull]
+    IRawRule? Self { get; set; }
 
-    void SetSelf(IRawRule raw);
-
-    void SetBase(IRawRule ruleBase);
-
-    ICollection<IRawRule>? GetPatterns();
+    ICollection<IRawRule>? Patterns { get; }
 }

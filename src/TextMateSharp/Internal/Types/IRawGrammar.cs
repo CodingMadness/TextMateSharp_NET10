@@ -8,19 +8,19 @@ public interface IRawGrammar
 {
     IRawGrammar Clone();
 
-    IRawRepository? GetRepository();
+    IRawRepository? Repository { get; }
 
-    string? GetScopeName();
+    string? ScopeName { get; }
 
-    ICollection<IRawRule>? GetPatterns();
+    ICollection<IRawRule>? Patterns { get; }
     
-    Dictionary<string, IRawRule>? GetInjections();
+    Dictionary<string, IRawRule>? Injections { get; }
 
-    string? GetInjectionSelector();
+    string? InjectionSelector { get; }
 
-    Lazy<StringBuilder>? GetFileTypes();
+    Lazy<StringBuilder>? FileTypes { get; }
 
-    string? GetName();
+    string? Name { get; }
 
-    string? GetFirstLineMatch();
+    string? FirstLineMatch { get; }
 }

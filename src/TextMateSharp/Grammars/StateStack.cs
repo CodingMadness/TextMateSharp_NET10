@@ -33,8 +33,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     internal AttributedScopeStack NameScopesList { get; }
     internal AttributedScopeStack ContentNameScopesList { get; }
     internal bool BeginRuleCapturedEOL { get; }
-    private int _enterPos;
-    private int _anchorPos;
+    public int EnterPos { get; private set; }
+    public int AnchorPos { get; private set; }
 
     // Precomputed hash code - uses parent's cached hash to avoid O(n) recursion.
     // Safe as long as hash-participating fields (Depth, RuleId, EndRule, Parent,
@@ -58,8 +58,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         EndRule = endRule;
         NameScopesList = nameScopesList;
         ContentNameScopesList = contentNameScopesList;
-        _enterPos = enterPos;
-        _anchorPos = anchorPos;
+        EnterPos = enterPos;
+        AnchorPos = anchorPos;
         _hashCode = ComputeHashCode(parent, ruleId, endRule, Depth, contentNameScopesList);
     }
 
@@ -225,8 +225,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         // Use ReferenceEquals to bypass overloaded != operator for performance
         while (el is not null)
         {
-            el._enterPos = -1;
-            el._anchorPos = -1;
+            el.EnterPos = -1;
+            el.AnchorPos = -1;
             el = el.Parent;
         }
     }
@@ -264,16 +264,6 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
             endRule,
             nameScopesList,
             contentNameScopesList);
-    }
-
-    public int GetEnterPos()
-    {
-        return _enterPos;
-    }
-
-    public int GetAnchorPos()
-    {
-        return _anchorPos;
     }
 
     public Rule? GetRule(IRuleRegistry grammar)
@@ -322,8 +312,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         return new StateStack(
             Parent,
             RuleId,
-            _enterPos,
-            _anchorPos,
+            EnterPos,
+            AnchorPos,
             BeginRuleCapturedEOL,
             EndRule,
             NameScopesList,
@@ -339,8 +329,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         return new StateStack(
             Parent,
             RuleId,
-            _enterPos,
-            _anchorPos,
+            EnterPos,
+            AnchorPos,
             BeginRuleCapturedEOL,
             endRule,
             NameScopesList,
@@ -363,7 +353,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         var el = this;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance
-        while (el is not null && el._enterPos == other._enterPos)
+        while (el is not null && el.EnterPos == other.EnterPos)
         {
             if (el.RuleId.Equals(other.RuleId))
             {

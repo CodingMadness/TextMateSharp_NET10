@@ -26,8 +26,8 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
         if (maxLen > 0 && effectiveLine.Length > maxLen)
             effectiveLine = effectiveLine.Slice(0, maxLen);
 
-        var textMateResult = grammar.TokenizeLine(effectiveLine, freshState.GetRuleStack(), timeLimit);
-        freshState.SetRuleStack(textMateResult.RuleStack);
+        var textMateResult = grammar.TokenizeLine(effectiveLine, freshState.RuleStack, timeLimit);
+        freshState.RuleStack = textMateResult.RuleStack;
 
         // Create the result early and fill in the tokens later
         var tokens = new List<TMToken>();

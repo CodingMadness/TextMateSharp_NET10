@@ -15,7 +15,6 @@ internal sealed class RegExpSource
     private static readonly Regex HAS_BACK_REFERENCES = new(@"\\(\d+)");
     private static readonly Regex BACK_REFERENCING_END = new(@"\\(\d+)");
 
-    private readonly RuleId _ruleId;
     private bool _hasAnchor;
     private readonly bool _hasBackReferences;
     private RegExpSourceAnchorCache? _anchorCache;
@@ -43,27 +42,13 @@ internal sealed class RegExpSource
             _anchorCache = BuildAnchorCache();
         }
 
-        _ruleId = ruleId;
+        RuleId = ruleId;
         _hasBackReferences = HAS_BACK_REFERENCES.Match(_source).Success;
     }
 
     internal RegExpSource Clone()
     {
-        return new RegExpSource(_source, _ruleId, true);
-    }
-
-    internal void SetSource(string newSource)
-    {
-        if (_source.Equals(newSource))
-        {
-            return;
-        }
-        _source = newSource;
-
-        if (_hasAnchor)
-        {
-            _anchorCache = BuildAnchorCache();
-        }
+        return new RegExpSource(_source, RuleId, true);
     }
 
     [MemberNotNull(nameof(_source))]
@@ -293,15 +278,25 @@ internal sealed class RegExpSource
         return _hasAnchor;
     }
 
-    internal string GetSource()
+    internal string Source
     {
-        return _source;
+        get => _source;
+        set
+        {
+            if (_source.Equals(value))
+            {
+                return;
+            }
+            _source = value;
+
+            if (_hasAnchor)
+            {
+                _anchorCache = BuildAnchorCache();
+            }
+        }
     }
 
-    internal RuleId GetRuleId()
-    {
-        return _ruleId;
-    }
+    internal RuleId RuleId { get; }
 
     internal bool HasBackReferences()
     {

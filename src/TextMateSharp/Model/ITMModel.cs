@@ -13,17 +13,10 @@ namespace TextMateSharp.Model;
 public interface ITMModel : IDisposable
 {
     /// <summary>
-    /// Gets the grammar currently used for tokenization.
-    /// </summary>
-    /// <returns>The current grammar, or null if no grammar is set.</returns>
-    IGrammar? GetGrammar();
-
-    /// <summary>
-    /// Sets the grammar to use for tokenization.
+    /// Gets or sets the grammar used for tokenization, or null if no grammar is set.
     /// Changing the grammar will invalidate existing tokens and trigger re-tokenization.
     /// </summary>
-    /// <param name="grammar">The grammar to use for tokenization.</param>
-    void SetGrammar(IGrammar? grammar);
+    IGrammar? Grammar { get; set; }
 
     /// <summary>
     /// Registers a listener to be notified when tokens change in the model.

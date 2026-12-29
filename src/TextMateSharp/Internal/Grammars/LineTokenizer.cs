@@ -117,9 +117,9 @@ internal sealed class LineTokenizer
             // pop
             StateStack popped = _stack;
             _stack = _stack.Pop()!;
-            _anchorPosition = popped.GetAnchorPos();
+            _anchorPosition = popped.AnchorPos;
 
-            if (!hasAdvanced && popped.GetEnterPos() == _linePos)
+            if (!hasAdvanced && popped.EnterPos == _linePos)
             {
                 // Grammar pushed & popped a rule without advancing
                 Debug.WriteLine("[1] - Grammar is in an endless loop - Grammar pushed & popped a rule without advancing");
@@ -290,7 +290,7 @@ internal sealed class LineTokenizer
         var matchResult = MatchRule(grammar, lineText, isFirstLine, linePos, stack, anchorPosition);
 
         // Look for injected rules
-        List<Injection> injections = grammar.GetInjections();
+        List<Injection> injections = grammar.Injections;
 
         if (injections.Count == 0)
         {
@@ -335,7 +335,7 @@ internal sealed class LineTokenizer
         RuleId? bestMatchRuleId = null;
         var bestMatchResultPriority = 0;
 
-        List<string> scopes = stack.ContentNameScopesList.GetScopeNames();
+        List<string> scopes = stack.ContentNameScopesList.ScopeNames;
 
         foreach (Injection injection in injections)
         {

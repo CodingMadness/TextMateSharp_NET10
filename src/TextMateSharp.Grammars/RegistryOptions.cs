@@ -122,31 +122,31 @@ public class RegistryOptions : IRegistryOptions
         }
     }
 
-    public List<Language> GetAvailableLanguages()
+    public List<Language> AvailableLanguages
     {
-        var result = new List<Language>();
-
-        foreach (var definition in _availableGrammars.Values)
+        get
         {
-            foreach (var language in definition.Contributes?.Languages ?? [])
+            var result = new List<Language>();
+
+            foreach (var definition in _availableGrammars.Values)
             {
-                if (language.Aliases == null || language.Aliases.Count == 0)
-                    continue;
+                foreach (var language in definition.Contributes?.Languages ?? [])
+                {
+                    if (language.Aliases == null || language.Aliases.Count == 0)
+                        continue;
 
-                if (!HasGrammar(language.Id, definition.Contributes?.Grammars ?? []))
-                    continue;
+                    if (!HasGrammar(language.Id, definition.Contributes?.Grammars ?? []))
+                        continue;
 
-                result.Add(language);
+                    result.Add(language);
+                }
             }
+
+            return result;
         }
-
-        return result;
     }
 
-    public IEnumerable<GrammarDefinition> GetAvailableGrammarDefinitions()
-    {
-        return new List<GrammarDefinition>(_availableGrammars.Values);
-    }
+    public IEnumerable<GrammarDefinition> AvailableGrammarDefinitions => new List<GrammarDefinition>(_availableGrammars.Values);
 
     public Language? GetLanguageByExtension(string extension)
     {

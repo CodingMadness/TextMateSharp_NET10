@@ -17,61 +17,49 @@ public class ThemeRaw : Dictionary<string, object?>, IRawTheme, IRawThemeSetting
     private static readonly string BACKGROUND = "background";
     private static readonly string FOREGROUND = "foreground";
 
-    public string? GetName()
+    public string? Name => TryGetObject<string>(NAME);
+
+    public string? Include => TryGetObject<string>(INCLUDE);
+
+    public ICollection<IRawThemeSetting>? Settings
     {
-        return TryGetObject<string>(NAME);
+        get
+        {
+            var result = TryGetObject<ICollection>(SETTINGS);
+
+            return result?.OfType<IRawThemeSetting>().ToList();
+        }
     }
 
-    public string? GetInclude()
+    public ICollection<IRawThemeSetting>? TokenColors
     {
-        return TryGetObject<string>(INCLUDE);
+        get
+        {
+            var result = TryGetObject<ICollection>(TOKEN_COLORS);
+
+            return result?.OfType<IRawThemeSetting>().ToList();
+        }
     }
 
-    public ICollection<IRawThemeSetting>? GetSettings()
+    public ICollection<KeyValuePair<string,object?>>? GuiColors
     {
-        var result = TryGetObject<ICollection>(SETTINGS);
+        get
+        {
+            var result = TryGetObject<ICollection>(COLORS);
 
-        return result?.OfType<IRawThemeSetting>().ToList();
+            return result?.OfType<KeyValuePair<string,object?>>().ToList();
+        }
     }
 
-    public ICollection<IRawThemeSetting>? GetTokenColors()
-    {
-        var result = TryGetObject<ICollection>(TOKEN_COLORS);
+    public object? Scope => TryGetObject<object>(SCOPE);
 
-        return result?.OfType<IRawThemeSetting>().ToList();
-    }
+    public IThemeSetting? Setting => TryGetObject<IThemeSetting>(SETTINGS);
 
-    public ICollection<KeyValuePair<string,object?>>? GetGuiColors()
-    {
-        var result = TryGetObject<ICollection>(COLORS);
+    public object? FontStyle => TryGetObject<object>(FONT_STYLE);
 
-        return result?.OfType<KeyValuePair<string,object?>>().ToList();
-    }
+    public string? Background => TryGetObject<string>(BACKGROUND);
 
-    public object? GetScope()
-    {
-        return TryGetObject<object>(SCOPE);
-    }
-
-    public IThemeSetting? GetSetting()
-    {
-        return TryGetObject<IThemeSetting>(SETTINGS);
-    }
-
-    public object? GetFontStyle()
-    {
-        return TryGetObject<object>(FONT_STYLE);
-    }
-
-    public string? GetBackground()
-    {
-        return TryGetObject<string>(BACKGROUND);
-    }
-
-    public string? GetForeground()
-    {
-        return TryGetObject<string>(FOREGROUND);
-    }
+    public string? Foreground => TryGetObject<string>(FOREGROUND);
 
     private T? TryGetObject<T>(string key)
     {

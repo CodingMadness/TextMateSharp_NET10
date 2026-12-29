@@ -49,7 +49,7 @@ public sealed class RegExpSourceList
     internal void SetSource(int index, string newSource)
     {
         var r = _items[index];
-        if (!r.GetSource().Equals(newSource))
+        if (!r.Source.Equals(newSource))
         {
             // bust the cache
             _cached = null;
@@ -58,7 +58,7 @@ public sealed class RegExpSourceList
             _anchorCache.A1_G0 = null;
             _anchorCache.A1_G1 = null;
 
-            r.SetSource(newSource);
+            r.Source = newSource;
         }
     }
 
@@ -71,7 +71,7 @@ public sealed class RegExpSourceList
                 var regexps = new List<string>(_items.Count);
                 foreach (var regExpSource in _items)
                 {
-                    regexps.Add(regExpSource.GetSource());
+                    regexps.Add(regExpSource.Source);
                 }
 
                 _cached = new CompiledRule(CreateOnigScanner(regexps.ToArray()), GetRules());
@@ -127,7 +127,7 @@ public sealed class RegExpSourceList
         var ruleIds = new List<RuleId>(_items.Count);
         foreach (var item in _items)
         {
-            ruleIds.Add(item.GetRuleId());
+            ruleIds.Add(item.RuleId);
         }
 
         return ruleIds.ToArray();

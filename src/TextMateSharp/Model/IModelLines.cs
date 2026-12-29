@@ -29,7 +29,7 @@ public interface IModelLines
     /// <summary>
     /// Gets the number of model lines currently tracked.
     /// </summary>
-    int GetSize();
+    int Size { get; }
 
     /// <summary>
     /// Gets the model line at the specified index.
@@ -47,7 +47,7 @@ public interface IModelLines
     /// <summary>
     /// Gets the total number of lines in the document.
     /// </summary>
-    int GetNumberOfLines();
+    int NumberOfLines { get; }
 
     /// <summary>
     /// Gets the text content of the line at the specified index.

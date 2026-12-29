@@ -100,7 +100,7 @@ class Program
                         line.Substring(startIndex, endIndex - startIndex),
                         string.Join(",", token.Scopes));
 
-                    Theme theme = registry.GetTheme();
+                    Theme theme = registry.Theme;
 
                     foreach (var themeRule in theme.Match(token.Scopes))
                     {

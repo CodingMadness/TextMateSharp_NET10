@@ -22,14 +22,10 @@ public class Registry(IRegistryOptions locator)
 
     public void SetTheme(IRawTheme theme)
     {
-        syncRegistry.SetTheme(
-            TmTheme.CreateFromRawTheme(theme, locator));
+        syncRegistry.Theme = TmTheme.CreateFromRawTheme(theme, locator);
     }
 
-    public ICollection<string> GetColorMap()
-    {
-        return syncRegistry.GetColorMap();
-    }
+    public ICollection<string> ColorMap => syncRegistry.ColorMap;
 
     public IGrammar? LoadGrammar(string initialScopeName)
     {
@@ -96,7 +92,7 @@ public class Registry(IRegistryOptions locator)
         {
             rawGrammar = GrammarReader.ReadGrammarSync(stream);
         }
-        var scopeName = rawGrammar.GetScopeName()
+        var scopeName = rawGrammar.ScopeName
             ?? throw new InvalidDataException("The grammar has no scopeName.");
         var injections = locator.GetInjections(scopeName);
         syncRegistry.AddGrammar(rawGrammar, injections);
@@ -118,13 +114,7 @@ public class Registry(IRegistryOptions locator)
             null);
     }
 
-    public Theme GetTheme()
-    {
-        return syncRegistry.GetTheme();
-    }
+    public Theme Theme => syncRegistry.Theme;
 
-    public IRegistryOptions GetLocator()
-    {
-        return locator;
-    }
+    public IRegistryOptions Locator => locator;
 }
