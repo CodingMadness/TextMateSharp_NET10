@@ -7,7 +7,7 @@ public sealed class BalancedBracketSelectors(List<string> balancedBracketScopes,
 {
     private readonly PooledDelegates _balancedBracketScopesDelegates = CreateBalancedBracketScopes(balancedBracketScopes);
     private readonly PooledDelegates _unbalancedBracketScopesDelegates = CreateUnbalancedBracketScopes(unbalancedBracketScopes);
-    private bool AllowAny { get; } = balancedBracketScopes.Any(x => x.Equals('*'));
+    private bool AllowAny { get; } = balancedBracketScopes.Any(x => x.Equals("*"));
 
     private static PooledDelegates CreateBalancedBracketScopes(List<string> balancedBracketScopes)
     {

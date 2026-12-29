@@ -2,28 +2,25 @@ using TextMateSharp.Grammars;
 
 namespace TextMateSharp.Model;
 
-public class TMState(TMState? parentEmbedderState, IStateStack? ruleStatck)
+public sealed class TMState(TMState? parentEmbedderState, IStateStack? ruleStack)
 {
     private readonly TMState? _parentEmbedderState = parentEmbedderState;
 
-    public IStateStack? RuleStack { get; set; } = ruleStatck;
+    public IStateStack? RuleStack { get; } = ruleStack;
 
     public TMState Clone()
     {
-        var parentEmbedderStateClone = _parentEmbedderState != null ? 
-            _parentEmbedderState.Clone() : null;
+        var parentEmbedderStateClone = _parentEmbedderState?.Clone();
 
         return new TMState(parentEmbedderStateClone, RuleStack);
     }
 
     public override bool Equals(object? other)
     {
-        if (!(other is TMState))
+        if (other is not TMState otherState)
         {
             return false;
         }
-
-        var otherState = (TMState)other;
 
         return Equals(_parentEmbedderState, otherState._parentEmbedderState) &&
                Equals(RuleStack, otherState.RuleStack);

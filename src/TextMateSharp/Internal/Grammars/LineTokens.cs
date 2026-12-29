@@ -101,7 +101,7 @@ internal sealed class LineTokens
     {
         Index fromEnd = ^1;
 
-        if (_tokens.Count > 0 && _tokens[fromEnd].StartAtLastChar(_tokens.Count))
+        if (_tokens.Count > 0 && _tokens[fromEnd].StartAtLastChar(lineLength))
         {
             _tokens.RemoveManyFrom(fromEnd);
 

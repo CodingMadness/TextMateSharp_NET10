@@ -8,3 +8,4 @@ public class TMTokenDecodeData(ReadOnlySpan<char> scopes, Dictionary<int, Dictio
     public string[] Scopes { get; private set; } = scopes;
     public Dictionary<int, Dictionary<int, bool>> ScopeTokensMaps { get; private set; } = scopeTokensMaps;
 }
+
