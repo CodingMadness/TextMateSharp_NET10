@@ -60,7 +60,7 @@ internal sealed class BasicScopeAttributesProvider
         }
     }
 
-    public void OnDidChangeTheme()
+    public void OnThemeChanged()
     {
         _cache.Clear();
         _defaultAttributes = new BasicScopeAttributes(

@@ -138,7 +138,7 @@ public static class RuleFactory
             foreach (var pattern in patterns)
             {
                 patternId = null;
-                var include = pattern.GetInclude();
+                var include = pattern.Include;
 
                 if (include != null)
                 {

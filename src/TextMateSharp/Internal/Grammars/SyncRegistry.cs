@@ -25,7 +25,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         _theme = theme;
 
         foreach (var grammar in _grammars.Values)
-            ((Grammar)grammar).OnDidChangeTheme();
+            ((Grammar)grammar).OnThemeChanged();
 
     }
 
@@ -134,7 +134,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
                 ExtractIncludedScopesInPatterns(result, p);
             }
 
-            var include = pattern.GetInclude();
+            var include = pattern.Include;
             if (include == null)
             {
                 continue;

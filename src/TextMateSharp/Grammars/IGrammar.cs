@@ -6,9 +6,9 @@ namespace TextMateSharp.Grammars;
 public interface IGrammar
 {
     bool IsCompiling { get; }
-    string? GetName();
-    string GetScopeName();
-    StringBuilder? GetFileTypes();
+    string? Name { get; }
+    string ScopeName { get; }
+    Lazy<StringBuilder>? FileTypes { get; }
     ITokenizeLineResult TokenizeLine(LineText lineText);
     ITokenizeLineResult TokenizeLine(LineText lineText, IStateStack? prevState, TimeSpan timeLimit);
 }

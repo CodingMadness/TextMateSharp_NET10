@@ -84,6 +84,11 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         this[ID] = id;
     }
 
+    public void SetInclude(string include)
+    {
+        throw new NotImplementedException();
+    }
+
     public string? GetName()
     {
         return TryGetObject<string>(NAME);
@@ -113,10 +118,12 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
     private void UpdateCaptures(string name)
     {
         object? captures = TryGetObject<object>(name);
+        
         if (captures is IList capturesList)
         {
             Raw rawCaptures = [];
             int i = 0;
+            
             foreach (object? capture in capturesList)
             {
                 i++;
@@ -136,14 +143,10 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         return TryGetObject<string>(WHILE);
     }
 
-    public string? GetInclude()
+    public string? Include
     {
-        return TryGetObject<string>(INCLUDE);
-    }
-
-    public void SetInclude(string include)
-    {
-        this[INCLUDE] = include;
+        get => TryGetObject<string>(INCLUDE);
+        set => this[INCLUDE] = value;
     }
 
     public IRawCaptures? GetBeginCaptures()
@@ -242,7 +245,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         return TryGetObject<string>(SCOPE_NAME);
     }
 
-    public StringBuilder? GetFileTypes()
+    public Lazy<StringBuilder>? GetFileTypes()
     {
         if (fileTypes is null)
         {
@@ -267,7 +270,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
                 }
             }
         }
-        return fileTypes;
+        return new Lazy<StringBuilder>(fileTypes!);
     }
     
     public string? GetFirstLineMatch()

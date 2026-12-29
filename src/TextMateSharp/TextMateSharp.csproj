@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <PackageReference Include="DotNext" Version="6.18.1" />
+    <PackageReference Include="DotNext.Threading" Version="6.18.1" />
     <PackageReference Include="GregsEx" Version="$(GregsExVersion)" />
   </ItemGroup>
   <Import Project="..\..\build\SourceLink.props" />

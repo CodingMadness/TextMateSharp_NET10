@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -17,7 +18,7 @@ public interface IRawGrammar
 
     string? GetInjectionSelector();
 
-    StringBuilder? GetFileTypes();
+    Lazy<StringBuilder>? GetFileTypes();
 
     string? GetName();
 

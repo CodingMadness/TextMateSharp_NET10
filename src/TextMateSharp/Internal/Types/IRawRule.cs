@@ -9,7 +9,7 @@ public interface IRawRule
 
     void SetId(RuleId id);
 
-    string? GetInclude();
+    string? Include { get; }
 
     void SetInclude(string include);
 

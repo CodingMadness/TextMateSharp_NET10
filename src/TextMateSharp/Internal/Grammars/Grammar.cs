@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Threading;
+using DotNext.Threading;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Parser;
 using TextMateSharp.Internal.Rules;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Themes;
+using Lock = System.Threading.Lock;
 
 namespace TextMateSharp.Internal.Grammars;
 
@@ -34,7 +35,7 @@ public sealed class Grammar(
 
         public IRawGrammar? Lookup(string scopeName)
         {
-            return scopeName.Equals(_grammar._rootScopeName) ?
+            return scopeName.Equals(_grammar.ScopeName) ?
                     _grammar._rawGrammar :
                         _grammar.GetExternalGrammar(scopeName);
         }
@@ -44,20 +45,19 @@ public sealed class Grammar(
             return _grammar._grammarRepository.Injections(targetScope);
         }
     }
-
-    private readonly string _rootScopeName = scopeName;
-    private RuleId? _rootId;
-    private int _lastRuleId;
+    
     private readonly Lock _tokenizeLock = new();
     private readonly Dictionary<RuleId, Rule> _ruleId2desc = [];
     private readonly Dictionary<string, IRawGrammar> _includedGrammars = [];
     private readonly IGrammarRepository _grammarRepository = grammarRepository;
     private readonly IRawGrammar _rawGrammar = InitGrammar(grammar, null);
-    private List<Injection>? _injections;
-    private int _tokenizerDepth;
     private readonly BasicScopeAttributesProvider _basicScopeAttributesProvider = new(initialLanguage, themeProvider, embeddedLanguages);
     private readonly List<TokenTypeMatcher> _tokenTypeMatchers = GenerateTokenTypeMatchers(tokenTypes);
     private readonly List<LineTokenizer> _tokenizers = [];
+    private RuleId? _rootId;
+    private int _lastRuleId;
+    private List<Injection>? _injections;
+    private int _tokenizerDepth;
     private AttributedScopeStack? _rootScopes;
 
     private static IRawGrammar InitGrammar(IRawGrammar grammar, IRawRule? ruleBase)
@@ -115,7 +115,22 @@ public sealed class Grammar(
     }
     // The regex patterns this grammar's scanners have parsed, shared by its rules.
 
-    private TokenizeLineResult TokenizeCore(ReadOnlyMemory<char> lineText, StateStack? prevState, bool emitBinaryTokens, TimeSpan timeLimit)
+    private RuleId CompileRootRule()
+    {
+        IsCompiling = true;
+        try
+        {
+            // InitGrammar gave the grammar its repository and self rule
+            var repository = _rawGrammar.GetRepository()!;
+            return RuleFactory.GetCompiledRuleId(repository.GetSelf()!, this, repository);
+        }
+        finally
+        {
+            IsCompiling = false;
+        }
+    }
+    
+    private TokenizeLineResult Tokenize(ReadOnlyMemory<char> lineText, StateStack? prevState, bool emitBinaryTokens, TimeSpan timeLimit)
     {
         // The grammar is compiled lazily on first use, and its rules cache and mutate their
         // compiled patterns while tokenizing, so tokenizing is serialized per grammar instance.
@@ -137,7 +152,7 @@ public sealed class Grammar(
                     defaultTheme.background);
 
                 // The root rule has no name when the grammar file has no scopeName
-                string rootScopeName = GetRule(rootId)?.GetName(ReadOnlyMemory<char>.Empty, null) ?? _rootScopeName;
+                string rootScopeName = GetRule(rootId)?.GetName(ReadOnlyMemory<char>.Empty, null) ?? ScopeName;
 
                 BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes(rootScopeName);
                 int rootMetadata = AttributedScopeStack.MergeAttributes(defaultMetadata, null, rawRootMetadata);
@@ -185,21 +200,6 @@ public sealed class Grammar(
         }
     }
 
-    private RuleId CompileRootRule()
-    {
-        IsCompiling = true;
-        try
-        {
-            // InitGrammar gave the grammar its repository and self rule
-            var repository = _rawGrammar.GetRepository()!;
-            return RuleFactory.GetCompiledRuleId(repository.GetSelf()!, this, repository);
-        }
-        finally
-        {
-            IsCompiling = false;
-        }
-    }
-
     internal OnigPatternCache PatternCache { get; } = new();
 
     internal BasicScopeAttributes GetMetadataForScope(string scope)
@@ -214,7 +214,7 @@ public sealed class Grammar(
             _injections = [];
 
             var grammarRepository = new GrammarRepository(this);
-            var grammar = grammarRepository.Lookup(_rootScopeName);
+            var grammar = grammarRepository.Lookup(ScopeName);
             ArgumentException.ThrowIfNullOrEmpty(nameof(grammar));
             
             // add injections from the current grammar
@@ -230,7 +230,7 @@ public sealed class Grammar(
             }
 
             // add injection grammars contributed for the current scope
-            var injectionScopeNames = _grammarRepository.Injections(_rootScopeName);
+            var injectionScopeNames = _grammarRepository.Injections(ScopeName);
 
             if (injectionScopeNames != null)
             {
@@ -269,6 +269,12 @@ public sealed class Grammar(
 
     internal void ExitTokenizer() => _tokenizerDepth--;
 
+    public string? Name => _rawGrammar.GetName();
+
+    public string ScopeName { get; } = scopeName;
+
+    public Lazy<StringBuilder>? FileTypes => _rawGrammar.GetFileTypes();
+
     public bool IsCompiling { get; private set; }
 
     public Rule RegisterRule(Func<RuleId, Rule> factory)
@@ -305,31 +311,16 @@ public sealed class Grammar(
 
     public ITokenizeLineResult TokenizeLine(LineText lineText)
     {
-        return TokenizeLine(lineText, null, TimeSpan.MaxValue);
+        return Tokenize(lineText.Memory, null, false, TimeSpan.MaxValue);
     }
 
     public ITokenizeLineResult TokenizeLine(LineText lineText, IStateStack? prevState, TimeSpan timeLimit)
     {
-        return TokenizeCore(lineText.Memory, prevState as StateStack, false, timeLimit);
+        return Tokenize(lineText.Memory, prevState as StateStack, false, timeLimit);
     }
-
-    public string? GetName()
+    
+    public void OnThemeChanged()
     {
-        return _rawGrammar.GetName();
-    }
-
-    public string GetScopeName()
-    {
-        return _rootScopeName;
-    }
-
-    public StringBuilder? GetFileTypes()
-    {
-        return _rawGrammar.GetFileTypes();
-    }
-
-    public void OnDidChangeTheme()
-    {
-        _basicScopeAttributesProvider.OnDidChangeTheme();
+        _basicScopeAttributesProvider.OnThemeChanged();
     }
 }
