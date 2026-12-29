@@ -76,31 +76,20 @@ public class TMModel : ITMModel
         }
     }
 
-    private sealed class TokenizerThread : IDisposable
+    private sealed class TokenizerThread(string name, TMModel model) : IDisposable
     {
         // code depending on IsStopped alone may race. IsDisposed is the canonical
         // disposed state and IsStopped is for informational purposes only
-        public volatile bool IsStopped;
+        public volatile bool IsStopped = true;
 
-        private readonly string name;
-        private readonly TMModel model;
         private TMState? lastState;
-        private AutoResetEvent? _workAvailable;
-        private CancellationTokenSource? _cts;
+        private AutoResetEvent? _workAvailable = new(false);
+        private CancellationTokenSource? _cts = new();
         private Task? _task;
         private int _isDisposedFlag; // atomic disposed state (0 = not disposed, 1 = disposed)
         private readonly object _lifecycleLock = new();
 
         private bool IsDisposed => Volatile.Read(ref _isDisposedFlag) != 0;
-
-        public TokenizerThread(string name, TMModel model)
-        {
-            this.name = name;
-            this.model = model;
-            IsStopped = true;
-            _workAvailable = new AutoResetEvent(false);
-            _cts = new CancellationTokenSource();
-        }
 
         public void Run()
         {

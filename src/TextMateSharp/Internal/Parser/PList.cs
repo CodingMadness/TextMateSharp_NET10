@@ -2,26 +2,17 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using TextMateSharp.Internal.Grammars.Parser;
 using TextMateSharp.Internal.Themes;
 
 namespace TextMateSharp.Internal.Parser;
 
-public class PList<T>
+public class PList<T>(bool theme)
 {
-    private readonly bool theme;
-    private readonly List<string> errors;
-    private PListObject? currObject;
+    private readonly List<string> errors = [];
+    private PListObject? currObject = null;
     private T? result;
     private bool hasResult;
     private readonly StringBuilder text = new();
-
-    public PList(bool theme)
-    {
-        this.theme = theme;
-        errors = [];
-        currObject = null;
-    }
 
     public void StartElement(string tagName)
     {

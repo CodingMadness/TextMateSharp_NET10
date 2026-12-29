@@ -4,7 +4,7 @@ using TextMateSharp.Internal.Parser.Json;
 using TextMateSharp.Internal.Parser.Xml;
 using TextMateSharp.Internal.Types;
 
-namespace TextMateSharp.Internal.Grammars.reader;
+namespace TextMateSharp.Internal.Parser.reader;
 
 public static class GrammarReader
 {

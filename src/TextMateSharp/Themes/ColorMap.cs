@@ -5,14 +5,8 @@ namespace TextMateSharp.Themes;
 public class ColorMap
 {
 
-    private int _lastColorId;
-    private readonly Dictionary<string /* color */, int /* ID color */ > _color2id;
-
-    public ColorMap()
-    {
-        _lastColorId = 0;
-        _color2id = [];
-    }
+    private int _lastColorId = 0;
+    private readonly Dictionary<string /* color */, int /* ID color */ > _color2id = [];
 
     public int GetId(string? color)
     {

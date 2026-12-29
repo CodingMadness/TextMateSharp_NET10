@@ -3,12 +3,8 @@ using TextMateSharp.Internal.Parser;
 
 namespace TextMateSharp.Internal.Themes;
 
-public class PListTheme : PListObject
+public class PListTheme(PListObject? parent, bool valueAsArray) : PListObject(parent, valueAsArray)
 {
-    public PListTheme(PListObject? parent, bool valueAsArray) : base(parent, valueAsArray)
-    {
-    }
-
     protected override Dictionary<string, object?> CreateRaw()
     {
         return new ThemeRaw();

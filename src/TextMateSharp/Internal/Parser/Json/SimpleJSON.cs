@@ -103,22 +103,20 @@ public abstract class JSONNode
             return false;
         }
     }
-    public struct ValueEnumerator
+    public struct ValueEnumerator(Enumerator aEnumerator)
     {
-        private Enumerator m_Enumerator;
+        private Enumerator m_Enumerator = aEnumerator;
         public ValueEnumerator(List<JSONNode>.Enumerator aArrayEnum) : this(new Enumerator(aArrayEnum)) { }
         public ValueEnumerator(Dictionary<string, JSONNode>.Enumerator aDictEnum) : this(new Enumerator(aDictEnum)) { }
-        public ValueEnumerator(Enumerator aEnumerator) { m_Enumerator = aEnumerator; }
         public JSONNode Current { get { return m_Enumerator.Current.Value; } }
         public bool MoveNext() { return m_Enumerator.MoveNext(); }
         public ValueEnumerator GetEnumerator() { return this; }
     }
-    public struct KeyEnumerator
+    public struct KeyEnumerator(Enumerator aEnumerator)
     {
-        private Enumerator m_Enumerator;
+        private Enumerator m_Enumerator = aEnumerator;
         public KeyEnumerator(List<JSONNode>.Enumerator aArrayEnum) : this(new Enumerator(aArrayEnum)) { }
         public KeyEnumerator(Dictionary<string, JSONNode>.Enumerator aDictEnum) : this(new Enumerator(aDictEnum)) { }
-        public KeyEnumerator(Enumerator aEnumerator) { m_Enumerator = aEnumerator; }
         public string Current { get { return m_Enumerator.Current.Key; } }
         public bool MoveNext() { return m_Enumerator.MoveNext(); }
         public KeyEnumerator GetEnumerator() { return this; }
@@ -1020,9 +1018,9 @@ public class JSONObject : JSONNode
 }
 // End of JSONObject
 
-public class JSONString : JSONNode
+public class JSONString(string aData) : JSONNode
 {
-    private string m_Data;
+    private string m_Data = aData;
 
     public override JSONNodeType Tag { get { return JSONNodeType.String; } }
     public override bool IsString { get { return true; } }
@@ -1039,10 +1037,6 @@ public class JSONString : JSONNode
         }
     }
 
-    public JSONString(string aData)
-    {
-        m_Data = aData;
-    }
     public override JSONNode Clone()
     {
         return new JSONString(m_Data);

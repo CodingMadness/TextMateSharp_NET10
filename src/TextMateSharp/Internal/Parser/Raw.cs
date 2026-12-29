@@ -7,7 +7,7 @@ using System.Text;
 using TextMateSharp.Internal.Rules;
 using TextMateSharp.Internal.Types;
 
-namespace TextMateSharp.Internal.Grammars.Parser;
+namespace TextMateSharp.Internal.Parser;
 
 public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGrammar, IRawCaptures
 {

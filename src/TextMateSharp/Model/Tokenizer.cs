@@ -4,16 +4,9 @@ using TextMateSharp.Grammars;
 
 namespace TextMateSharp.Model;
 
-public class Tokenizer : ITokenizationSupport
+public class Tokenizer(IGrammar grammar) : ITokenizationSupport
 {
-    private readonly IGrammar _grammar;
-    private readonly DecodeMap _decodeMap;
-
-    public Tokenizer(IGrammar grammar)
-    {
-        _grammar = grammar;
-        _decodeMap = new DecodeMap();
-    }
+    private readonly DecodeMap _decodeMap = new();
 
     public TMState GetInitialState()
     {
@@ -33,7 +26,7 @@ public class Tokenizer : ITokenizationSupport
         if (maxLen > 0 && effectiveLine.Length > maxLen)
             effectiveLine = effectiveLine.Slice(0, maxLen);
 
-        var textMateResult = _grammar.TokenizeLine(effectiveLine, freshState.GetRuleStack(), timeLimit);
+        var textMateResult = grammar.TokenizeLine(effectiveLine, freshState.GetRuleStack(), timeLimit);
         freshState.SetRuleStack(textMateResult.RuleStack);
 
         // Create the result early and fill in the tokens later

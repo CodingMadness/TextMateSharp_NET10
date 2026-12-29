@@ -1,19 +1,11 @@
 namespace TextMateSharp.Model;
 
-public class Range
+public class Range(int fromLineNumber, int toLineNumber)
 {
-    public int FromLineNumber { get; private set; }
-    public int ToLineNumber { get; set; }
+    public int FromLineNumber { get; private set; } = fromLineNumber;
+    public int ToLineNumber { get; set; } = toLineNumber;
 
-    public Range(int lineNumber)
+    public Range(int lineNumber) : this(lineNumber, lineNumber)
     {
-        FromLineNumber = lineNumber;
-        ToLineNumber = lineNumber;
-    }
-
-    public Range(int fromLineNumber, int toLineNumber)
-    {
-        FromLineNumber = fromLineNumber;
-        ToLineNumber = toLineNumber;
     }
 }

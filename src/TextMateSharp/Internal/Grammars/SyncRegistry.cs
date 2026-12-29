@@ -1,27 +1,19 @@
 using System;
 using System.Collections.Generic;
 using TextMateSharp.Grammars;
-using TextMateSharp.Internal.Grammars.Parser;
+using TextMateSharp.Internal.Parser;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Internal.Utils;
 using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
 
-public class SyncRegistry : IGrammarRepository, IThemeProvider
+public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
 {
-    private readonly Dictionary<string, IGrammar> _grammars;
-    private readonly Dictionary<string, IRawGrammar> _rawGrammars;
-    private readonly Dictionary<string, ICollection<string>> _injectionGrammars;
-    private Theme _theme;
-
-    public SyncRegistry(Theme theme)
-    {
-        _theme = theme;
-        _grammars = [];
-        _rawGrammars = [];
-        _injectionGrammars = [];
-    }
+    private readonly Dictionary<string, IGrammar> _grammars = [];
+    private readonly Dictionary<string, IRawGrammar> _rawGrammars = [];
+    private readonly Dictionary<string, ICollection<string>> _injectionGrammars = [];
+    private Theme _theme = theme;
 
     public Theme GetTheme()
     {

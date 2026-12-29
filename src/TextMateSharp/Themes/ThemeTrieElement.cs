@@ -3,14 +3,17 @@ using TextMateSharp.Internal.Utils;
 
 namespace TextMateSharp.Themes;
 
-public class ThemeTrieElement
+public class ThemeTrieElement(
+    ThemeTrieElementRule mainRule,
+    List<ThemeTrieElementRule> rulesWithParentScopes,
+    Dictionary<string /* segment */, ThemeTrieElement> children)
 {
 
     // _themeTrieElementBrand: void;
 
-    private readonly ThemeTrieElementRule mainRule;
-    private readonly List<ThemeTrieElementRule> rulesWithParentScopes;
-    private readonly Dictionary<string /* segment */, ThemeTrieElement> children;
+    private readonly ThemeTrieElementRule mainRule = mainRule;
+    private readonly List<ThemeTrieElementRule> rulesWithParentScopes = rulesWithParentScopes;
+    private readonly Dictionary<string /* segment */, ThemeTrieElement> children = children;
 
     public ThemeTrieElement(ThemeTrieElementRule mainRule) :
         this(mainRule, [], [])
@@ -21,14 +24,6 @@ public class ThemeTrieElement
         this(mainRule, rulesWithParentScopes, [])
     {
 
-    }
-
-    public ThemeTrieElement(ThemeTrieElementRule mainRule, List<ThemeTrieElementRule> rulesWithParentScopes,
-        Dictionary<string /* segment */, ThemeTrieElement> children)
-    {
-        this.mainRule = mainRule;
-        this.rulesWithParentScopes = rulesWithParentScopes;
-        this.children = children;
     }
 
     private static List<ThemeTrieElementRule> SortBySpecificity(List<ThemeTrieElementRule> arr)

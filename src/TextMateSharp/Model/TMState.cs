@@ -2,16 +2,10 @@ using TextMateSharp.Grammars;
 
 namespace TextMateSharp.Model;
 
-public class TMState
+public class TMState(TMState? parentEmbedderState, IStateStack? ruleStatck)
 {
-    private readonly TMState? _parentEmbedderState;
-    private IStateStack? _ruleStack;
-
-    public TMState(TMState? parentEmbedderState, IStateStack? ruleStatck)
-    {
-        _parentEmbedderState = parentEmbedderState;
-        _ruleStack = ruleStatck;
-    }
+    private readonly TMState? _parentEmbedderState = parentEmbedderState;
+    private IStateStack? _ruleStack = ruleStatck;
 
     public void SetRuleStack(IStateStack? ruleStack)
     {

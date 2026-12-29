@@ -3,29 +3,25 @@ using System.Linq;
 
 namespace TextMateSharp.Themes;
 
-public class ParsedThemeRule
+public class ParsedThemeRule(
+    string? name,
+    string scope,
+    List<string>? parentScopes,
+    int index,
+    FontStyle fontStyle,
+    string? foreground,
+    string? background)
 {
-    public string scope;
-    public string? name;
+    public string scope = scope;
+    public string? name = name;
     // Null when the scope selector has a single segment
-    public List<string>? parentScopes;
-    public int index;
+    public List<string>? parentScopes = parentScopes;
+    public int index = index;
 
     // -1 if not set.An or mask of `FontStyle` otherwise.
-    public FontStyle fontStyle;
-    public string? foreground;
-    public string? background;
-
-    public ParsedThemeRule(string? name, string scope, List<string>? parentScopes, int index, FontStyle fontStyle, string? foreground, string? background)
-    {
-        this.name = name;
-        this.scope = scope;
-        this.parentScopes = parentScopes;
-        this.index = index;
-        this.fontStyle = fontStyle;
-        this.foreground = foreground;
-        this.background = background;
-    }
+    public FontStyle fontStyle = fontStyle;
+    public string? foreground = foreground;
+    public string? background = background;
 
     public override int GetHashCode()
     {

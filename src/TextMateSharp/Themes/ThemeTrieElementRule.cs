@@ -2,27 +2,22 @@ using System.Collections.Generic;
 
 namespace TextMateSharp.Themes;
 
-public class ThemeTrieElementRule
+public class ThemeTrieElementRule(
+    string? name,
+    int scopeDepth,
+    List<string>? parentScopes,
+    FontStyle fontStyle,
+    int foreground,
+    int background)
 {
     // _themeTrieElementRuleBrand: void;
 
-    public int scopeDepth;
-    public List<string>? parentScopes;
-    public FontStyle fontStyle;
-    public int foreground;
-    public int background;
-    public string? name;
-
-    public ThemeTrieElementRule(string? name, int scopeDepth, List<string>? parentScopes, FontStyle fontStyle, int foreground,
-        int background)
-    {
-        this.name = name;
-        this.scopeDepth = scopeDepth;
-        this.parentScopes = parentScopes;
-        this.fontStyle = fontStyle;
-        this.foreground = foreground;
-        this.background = background;
-    }
+    public int scopeDepth = scopeDepth;
+    public List<string>? parentScopes = parentScopes;
+    public FontStyle fontStyle = fontStyle;
+    public int foreground = foreground;
+    public int background = background;
+    public string? name = name;
 
     public ThemeTrieElementRule Clone()
     {

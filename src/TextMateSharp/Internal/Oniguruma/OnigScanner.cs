@@ -7,25 +7,17 @@ using GregsEx;
 namespace TextMateSharp.Internal.Oniguruma;
 
 // A capture of a match: one array of these per match. The default value is no capture.
-public readonly struct OnigCaptureIndex
+public readonly struct OnigCaptureIndex(int index, int start, int end)
 {
-    public OnigCaptureIndex(int index, int start, int end)
-    {
-        Index = index;
-        Start = start;
-        End = end;
-        IsDefined = true;
-    }
+    public int Index { get; } = index;
 
-    public int Index { get; }
+    public int Start { get; } = start;
 
-    public int Start { get; }
-
-    public int End { get; }
+    public int End { get; } = end;
 
     public int Length => End - Start;
 
-    public bool IsDefined { get; }
+    public bool IsDefined { get; } = true;
 
     public override string ToString() => $"{{\"index\": {Index}, \"start\": {Start}, \"end\": {End}, \"length\": {Length}}}";
 }

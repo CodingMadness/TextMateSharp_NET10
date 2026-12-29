@@ -4,15 +4,8 @@ using System.IO;
 
 namespace TextMateSharp.Internal.Parser.Json;
 
-public class JSONPListParser<T>
+public class JSONPListParser<T>(bool theme)
 {
-    private readonly bool theme;
-
-    public JSONPListParser(bool theme)
-    {
-        this.theme = theme;
-    }
-
     public T? Parse(StreamReader contents)
     {
         return Parse(contents.ReadToEnd());

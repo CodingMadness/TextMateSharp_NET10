@@ -2,16 +2,9 @@ using System.Collections.Generic;
 
 namespace TextMateSharp.Model;
 
-class ModelTokensChangedEventBuilder
+class ModelTokensChangedEventBuilder(ITMModel model)
 {
-    private readonly ITMModel _model;
-    private readonly List<Range> _ranges;
-
-    public ModelTokensChangedEventBuilder(ITMModel model)
-    {
-        _model = model;
-        _ranges = [];
-    }
+    private readonly List<Range> _ranges = [];
 
     public void registerChangedTokens(int lineNumber)
     {
@@ -35,6 +28,6 @@ class ModelTokensChangedEventBuilder
         {
             return null;
         }
-        return new ModelTokensChangedEvent(_ranges, _model);
+        return new ModelTokensChangedEvent(_ranges, model);
     }
 }

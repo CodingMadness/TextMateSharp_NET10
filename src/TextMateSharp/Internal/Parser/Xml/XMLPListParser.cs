@@ -7,15 +7,8 @@ namespace TextMateSharp.Internal.Parser.Xml;
 /// Reads an XML property list (a TextMate grammar in a .tmLanguage or .plist file),
 /// as JSONPListParser reads JSON, by passing each element to <see cref="PList{T}"/>.
 /// </summary>
-public class XMLPListParser<T>
+public class XMLPListParser<T>(bool theme)
 {
-    private readonly bool theme;
-
-    public XMLPListParser(bool theme)
-    {
-        this.theme = theme;
-    }
-
     /// <summary>
     /// Reads already decoded text: the XML declaration's encoding has no effect.
     /// </summary>

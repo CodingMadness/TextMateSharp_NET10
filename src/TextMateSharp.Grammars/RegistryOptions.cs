@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TextMateSharp.Grammars.Resources;
-using TextMateSharp.Internal.Grammars.reader;
+using TextMateSharp.Internal.Parser.reader;
 using TextMateSharp.Internal.Themes.reader;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Registry;

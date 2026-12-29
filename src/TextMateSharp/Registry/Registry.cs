@@ -3,29 +3,21 @@ using System.Collections.Generic;
 using System.IO;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Grammars;
-using TextMateSharp.Internal.Grammars.reader;
+using TextMateSharp.Internal.Parser.reader;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Themes;
 using TmTheme = TextMateSharp.Themes.Theme;
 
 namespace TextMateSharp.Registry;
 
-public class Registry
+public class Registry(IRegistryOptions locator)
 {
-
-    private readonly IRegistryOptions locator;
-    private readonly SyncRegistry syncRegistry;
+    private readonly SyncRegistry syncRegistry = new(
+        TmTheme.CreateFromRawTheme(
+            locator.GetDefaultTheme(), locator));
 
     public Registry() : this(new DefaultLocator())
     {
-    }
-
-    public Registry(IRegistryOptions locator)
-    {
-        this.locator = locator;
-        syncRegistry = new SyncRegistry(
-            TmTheme.CreateFromRawTheme(
-                locator.GetDefaultTheme(), locator));
     }
 
     public void SetTheme(IRawTheme theme)

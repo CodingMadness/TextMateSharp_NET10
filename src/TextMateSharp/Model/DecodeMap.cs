@@ -6,28 +6,19 @@ namespace TextMateSharp.Model;
 
 class DecodeMap
 {
-    public TMTokenDecodeData PrevToken { get; set; }
+    public TMTokenDecodeData PrevToken { get; set; } = new(Array.Empty<string>(), []);
 
-    private int lastAssignedId;
-    private readonly Dictionary<string /* scope */, int[] /* ids */ > _scopeToTokenIds;
-    private readonly Dictionary<string /* token */, int/* id */ > _tokenToTokenId;
-    private readonly List<string> _tokenIdToToken;
+    private int lastAssignedId = 0;
+    private readonly Dictionary<string /* scope */, int[] /* ids */ > _scopeToTokenIds = [];
+    private readonly Dictionary<string /* token */, int/* id */ > _tokenToTokenId = [];
+    private readonly List<string> _tokenIdToToken =
+    [
+        string.Empty // placeholder for index 0
+    ];
     private const char ScopeSeparator = '.';
 
-    public DecodeMap()
-    {
-        PrevToken = new TMTokenDecodeData(Array.Empty<string>(), []);
-
-        lastAssignedId = 0;
-        _scopeToTokenIds = [];
-        _tokenToTokenId = [];
-
-        // Index 0 is unused so tokenId can be used directly as the index
-        _tokenIdToToken =
-        [
-            string.Empty // placeholder for index 0
-        ];
-    }
+    // Index 0 is unused so tokenId can be used directly as the index
+    // placeholder for index 0
 
     public int[] getTokenIds(string scope)
     {
