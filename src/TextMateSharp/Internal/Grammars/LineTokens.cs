@@ -12,9 +12,6 @@ internal sealed record BinaryToken(Index Start, Index End, int MetaDataAsPackedB
     Index IToken.Start { get; set; } = Start;
 
     Index IToken.End => End;
-
-    // A binary token carries its metadata only
-    List<string> IToken.Scopes => [];
 }
 
 internal sealed record ScopeToken(Index Start, Index End, IEnumerable<string> Scopes) : IToken
@@ -22,13 +19,11 @@ internal sealed record ScopeToken(Index Start, Index End, IEnumerable<string> Sc
     Index IToken.Start { get; set; } = Start;
 
     Index IToken.End => End;
-
-    List<string> IToken.Scopes => [.. Scopes];
 }
 
 internal sealed class LineTokens
 {
-    // used only if `_emitBinaryTokens` is false.
+    // used only if _emitBinaryTokens is false.
     private readonly List<IToken> _tokens;
     // used only if _emitBinaryTokens is true.
     private int _lastTokenEndIndex;
@@ -75,7 +70,7 @@ internal sealed class LineTokens
                     containsBalancedBrackets = _balancedBracketSelectors.Match(scopes2);
             }
 
-            if (containsBalancedBrackets.HasValue && containsBalancedBrackets.Value)
+            if (containsBalancedBrackets is not null && (bool)containsBalancedBrackets)
             {
                 metadata = EncodedTokenAttributes.Set(
                     metadata, 0, OptionalStandardTokenType.NotSet,
@@ -97,7 +92,7 @@ internal sealed class LineTokens
         else
         {
             var scopes = scopesList.ScopeNames;
-            _tokens.Add(new Token(_lastTokenEndIndex < 0 ? 0 : _lastTokenEndIndex, endIndex, scopes));
+            _tokens.Add(new ScopeToken(_lastTokenEndIndex < 0 ? 0 : _lastTokenEndIndex, endIndex, scopes));
             _lastTokenEndIndex = endIndex;
         }
     }

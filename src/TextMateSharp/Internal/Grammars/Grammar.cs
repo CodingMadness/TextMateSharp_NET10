@@ -146,6 +146,7 @@ public sealed class Grammar(
                 BasicScopeAttributes rawDefaultMetadata = _basicScopeAttributesProvider.DefaultAttributes;
 
                 var defaultTheme = rawDefaultMetadata.ThemeData[0];
+                
                 int defaultMetadata = EncodedTokenAttributes.Set(0, rawDefaultMetadata.LanguageId,
                     rawDefaultMetadata.TokenType, null, defaultTheme.fontStyle, defaultTheme.foreground,
                     defaultTheme.background);
@@ -159,6 +160,7 @@ public sealed class Grammar(
                 // One root scope node per grammar and attributes: the scope nodes pushed under it are reused across
                 // documents (AttributedScopeStack caches its children).
                 var scopeList = _rootScopes;
+                
                 if (scopeList == null || scopeList.TokenAttributes != rootMetadata || !string.Equals(scopeList.ScopePath, rootScopeName, StringComparison.Ordinal))
                 {
                     scopeList = new AttributedScopeStack(null, rootScopeName, rootMetadata);
@@ -281,7 +283,7 @@ public sealed class Grammar(
 
     public Rule RegisterRule(Func<RuleId, Rule> factory)
     {
-        var id = RuleId.Of(++_lastRuleId);
+        var id = new RuleId(++_lastRuleId);
         var result = factory(id);
         _ruleId2desc[id] = result;
         return result;

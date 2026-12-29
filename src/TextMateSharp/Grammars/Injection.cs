@@ -18,12 +18,11 @@ internal sealed class Injection
         RuleId = ruleId;
         Grammar = grammar;
         Priority = priority;
-
         _matcher = matcher;
     }
 
     public bool Match(List<string> states)
     {
-        return _matcher.Invoke(states);
+        return _matcher(states);
     }
 }
