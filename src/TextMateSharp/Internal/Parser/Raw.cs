@@ -257,15 +257,13 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
                  
                 foreach (object fileType in unparsedFileTypes)
                 {
-                    var fileTypeAsStr = fileType.ToString().AsSpan();
-                    bool fTypeValid = !(fileTypeAsStr.IsWhiteSpace() || fileTypeAsStr.IsEmpty);
+                    var extension = fileType.ToString().AsSpan().Trim();
 
-                    if (fTypeValid && fileTypeAsStr.StartsWith('.'))
-                    {
-                        fileTypeAsStr = fileTypeAsStr.Slice(1);
-                        fileTypes.Append(fileTypeAsStr).Append(Environment.NewLine);
-                        fileTypes.Append(unparsedFileTypes); 
-                    }
+                    if (extension.StartsWith('.'))
+                        extension = extension.Slice(1);
+
+                    if (!extension.IsEmpty)
+                        fileTypes.Append(extension).Append(Environment.NewLine);
                 }
             }
         }
