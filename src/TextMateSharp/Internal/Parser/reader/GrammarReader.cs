@@ -1,7 +1,6 @@
+using System;
 using System.IO;
 using System.Text;
-using TextMateSharp.Internal.Parser.Json;
-using TextMateSharp.Internal.Parser.Xml;
 using TextMateSharp.Internal.Types;
 
 namespace TextMateSharp.Internal.Parser.reader;
@@ -9,104 +8,53 @@ namespace TextMateSharp.Internal.Parser.reader;
 public static class GrammarReader
 {
     /// <summary>
-    /// Reads a grammar in JSON (.tmLanguage.json) or in an XML property list
-    /// (.tmLanguage, .plist), whichever the contents are.
+    /// Reads a grammar in JSON (.tmLanguage.json).
     /// </summary>
-    /// <remarks>
-    /// The text is already decoded, so an XML property list's encoding declaration
-    /// has no effect: read a file or a stream with <see cref="ReadGrammarSync(Stream)"/>
-    /// to have it honored.
-    /// </remarks>
-    /// <exception cref="InvalidDataException">The contents hold no dictionary at their root.</exception>
+    /// <exception cref="InvalidDataException">
+    /// The contents hold no JSON object at their root, or are an XML property list.
+    /// </exception>
+    /// <exception cref="System.Text.Json.JsonException">The contents are not valid JSON.</exception>
     public static IRawGrammar ReadGrammarSync(StreamReader reader)
     {
-        var contents = reader.ReadToEnd();
-
-        var start = SkipLeadingWhitespace(contents);
-        if (start < contents.Length && contents[start] == '<')
-        {
-            // XmlReader refuses anything before the XML declaration
-            var xmlParser = new XMLPListParser<IRawGrammar>(false);
-            using (var stringReader = new StringReader(contents.Substring(start)))
-            {
-                return EnsureGrammar(xmlParser.Parse(stringReader));
-            }
-        }
-
-        var parser = new JSONPListParser<IRawGrammar>(false);
-        return EnsureGrammar(parser.Parse(contents));
+        return Read(Encoding.UTF8.GetBytes(reader.ReadToEnd()));
     }
 
     /// <summary>
-    /// Reads a grammar in JSON (.tmLanguage.json) or in an XML property list
-    /// (.tmLanguage, .plist), whichever the contents are, from the stream's position.
-    /// An XML property list is decoded as its encoding declaration says.
+    /// Reads a grammar in JSON (.tmLanguage.json) from the stream's position.
     /// The stream is left open.
     /// </summary>
-    /// <exception cref="InvalidDataException">The contents hold no dictionary at their root.</exception>
+    /// <inheritdoc cref="ReadGrammarSync(StreamReader)" path="/exception"/>
     public static IRawGrammar ReadGrammarSync(Stream stream)
     {
-        if (!stream.CanSeek)
-        {
-            // Looking at the first bytes needs a way back to them
-            using (var buffer = new MemoryStream())
-            {
-                stream.CopyTo(buffer);
-                buffer.Position = 0;
-                return ReadGrammarSync(buffer);
-            }
-        }
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        var contents = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
 
-        var origin = stream.Position;
-        if (SkipToXmlStart(stream))
+        // UTF-16 or UTF-32 with its byte order mark: the text reader decodes it
+        if (contents is [0xFF, 0xFE, ..] or [0xFE, 0xFF, ..] or [0, 0, 0xFE, 0xFF, ..])
         {
-            // XmlReader takes the bytes, so the XML declaration's encoding counts
-            var xmlParser = new XMLPListParser<IRawGrammar>(false);
-            return EnsureGrammar(xmlParser.Parse(stream));
-        }
-
-        stream.Position = origin;
-        using (var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
-        {
+            buffer.Position = 0;
+            using var reader = new StreamReader(buffer);
             return ReadGrammarSync(reader);
         }
+
+        return Read(contents);
     }
 
-    private static IRawGrammar EnsureGrammar(IRawGrammar? grammar)
+    private static IRawGrammar Read(ReadOnlySpan<byte> utf8)
     {
-        if (grammar == null)
-            throw new InvalidDataException("The grammar is empty: it holds no dictionary.");
-        return grammar;
-    }
+        if (utf8.StartsWith("\uFEFF"u8))
+            utf8 = utf8[3..];
+        utf8 = utf8.TrimStart(" \t\r\n"u8);
 
-    private static int SkipLeadingWhitespace(string contents)
-    {
-        var i = 0;
-        while (i < contents.Length && (contents[i] == '\uFEFF' || char.IsWhiteSpace(contents[i])))
-            i++;
-        return i;
-    }
-
-    /// <summary>
-    /// Reads past a UTF-8 byte order mark and whitespace, and leaves the stream on
-    /// the <c>&lt;</c> that starts the XML, if there is one. UTF-16 text, with its byte
-    /// order mark, is left to the text reader.
-    /// </summary>
-    private static bool SkipToXmlStart(Stream stream)
-    {
-        var b = stream.ReadByte();
-        if (b == 0xEF)
+        if (utf8.StartsWith("<"u8))
         {
-            if (stream.ReadByte() != 0xBB || stream.ReadByte() != 0xBF)
-                return false;
-            b = stream.ReadByte();
+            throw new InvalidDataException(
+                "XML property list grammars (.tmLanguage, .plist) are not supported. Convert the grammar to JSON (.tmLanguage.json).");
         }
-        while (b == ' ' || b == '\t' || b == '\r' || b == '\n')
-            b = stream.ReadByte();
-        if (b != '<')
-            return false;
 
-        stream.Position--;
-        return true;
+        var root = utf8.IsEmpty ? null : RawReader<Raw>.ReadJson(utf8);
+        return root as IRawGrammar
+            ?? throw new InvalidDataException("The grammar holds no JSON object at its root.");
     }
 }

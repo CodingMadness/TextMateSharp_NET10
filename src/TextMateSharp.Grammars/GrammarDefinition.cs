@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.IO;
-using TextMateSharp.Internal.Parser.Json;
+using System.Text.Json;
 
 namespace TextMateSharp.Grammars;
 public class Engines
@@ -83,50 +83,50 @@ public class GrammarDefinition
 
     public static GrammarDefinition? Parse(string jsonContent)
     {
-        var json = JSON.Parse(jsonContent);
-        if (json == null)
+        var json = JsonElementExtensions.ParseJson(jsonContent);
+        if (!json.HasValue)
             return null;
 
         var definition = new GrammarDefinition
         {
-            Name = json["name"],
-            DisplayName = json["displayName"],
-            Description = json["description"],
-            Version = json["version"],
-            Publisher = json["publisher"],
-            License = json["license"]
+            Name = json.Get("name").GetText(),
+            DisplayName = json.Get("displayName").GetText(),
+            Description = json.Get("description").GetText(),
+            Version = json.Get("version").GetText(),
+            Publisher = json.Get("publisher").GetText(),
+            License = json.Get("license").GetText()
         };
 
-        var engines = json["engines"];
-        if (engines != null && !engines.IsNull)
+        var engines = json.Get("engines");
+        if (engines.HasValue)
         {
             definition.Engines = new Engines
             {
-                VsCode = engines["vscode"]
+                VsCode = engines.Get("vscode").GetText()
             };
         }
 
-        var scripts = json["scripts"];
-        if (scripts != null && !scripts.IsNull)
+        var scripts = json.Get("scripts");
+        if (scripts.HasValue)
         {
             definition.Scripts = new Scripts
             {
-                UpdateGrammar = scripts["update-grammar"]
+                UpdateGrammar = scripts.Get("update-grammar").GetText()
             };
         }
 
-        var repository = json["repository"];
-        if (repository != null && !repository.IsNull)
+        var repository = json.Get("repository");
+        if (repository.HasValue)
         {
             definition.Repository = new Repository
             {
-                Type = repository["type"],
-                Url = repository["url"]
+                Type = repository.Get("type").GetText(),
+                Url = repository.Get("url").GetText()
             };
         }
 
-        var contributes = json["contributes"];
-        if (contributes != null && !contributes.IsNull)
+        var contributes = json.Get("contributes");
+        if (contributes.HasValue)
         {
             definition.Contributes = ParseContributes(contributes);
         }
@@ -134,49 +134,49 @@ public class GrammarDefinition
         return definition;
     }
 
-    private static Contributes ParseContributes(JSONNode node)
+    private static Contributes ParseContributes(JsonElement node)
     {
         var contributes = new Contributes();
 
-        var languages = node["languages"];
-        if (languages != null && languages.IsArray)
+        var languages = node.Get("languages");
+        if (languages.IsArray)
         {
             contributes.Languages = [];
-            foreach (var langNode in languages.Children)
+            foreach (var langNode in languages.EnumerateArray())
             {
                 var language = new Language
                 {
-                    Id = (string?)langNode["id"] ?? string.Empty,
-                    ConfigurationFile = GetNullableString(langNode["configuration"])
+                    Id = langNode.Get("id").GetText() ?? string.Empty,
+                    ConfigurationFile = GetNullableString(langNode.Get("configuration"))
                 };
 
-                var extensions = langNode["extensions"];
-                if (extensions != null && extensions.IsArray)
+                var extensions = langNode.Get("extensions");
+                if (extensions.IsArray)
                 {
                     language.Extensions = [];
-                    foreach (var ext in extensions.Children)
+                    foreach (var ext in extensions.EnumerateArray())
                     {
-                        language.Extensions.Add(ext.Value);
+                        language.Extensions.Add(ext.GetText() ?? string.Empty);
                     }
                 }
 
-                var aliases = langNode["aliases"];
-                if (aliases != null && aliases.IsArray)
+                var aliases = langNode.Get("aliases");
+                if (aliases.IsArray)
                 {
                     language.Aliases = [];
-                    foreach (var alias in aliases.Children)
+                    foreach (var alias in aliases.EnumerateArray())
                     {
-                        language.Aliases.Add(alias.Value);
+                        language.Aliases.Add(alias.GetText() ?? string.Empty);
                     }
                 }
 
-                var mimeTypes = langNode["mimetypes"];
-                if (mimeTypes != null && mimeTypes.IsArray)
+                var mimeTypes = langNode.Get("mimetypes");
+                if (mimeTypes.IsArray)
                 {
                     language.MimeTypes = [];
-                    foreach (var mime in mimeTypes.Children)
+                    foreach (var mime in mimeTypes.EnumerateArray())
                     {
-                        language.MimeTypes.Add(mime.Value);
+                        language.MimeTypes.Add(mime.GetText() ?? string.Empty);
                     }
                 }
 
@@ -184,26 +184,26 @@ public class GrammarDefinition
             }
         }
 
-        var grammars = node["grammars"];
-        if (grammars != null && grammars.IsArray)
+        var grammars = node.Get("grammars");
+        if (grammars.IsArray)
         {
             contributes.Grammars = [];
-            foreach (var grammarNode in grammars.Children)
+            foreach (var grammarNode in grammars.EnumerateArray())
             {
                 var grammar = new Grammar
                 {
-                    Language = grammarNode["language"],
-                    ScopeName = (string?)grammarNode["scopeName"] ?? string.Empty,
-                    Path = (string?)grammarNode["path"] ?? string.Empty
+                    Language = grammarNode.Get("language").GetText(),
+                    ScopeName = grammarNode.Get("scopeName").GetText() ?? string.Empty,
+                    Path = grammarNode.Get("path").GetText() ?? string.Empty
                 };
 
-                var injectTo = grammarNode["injectTo"];
-                if (injectTo != null && injectTo.IsArray)
+                var injectTo = grammarNode.Get("injectTo");
+                if (injectTo.IsArray)
                 {
                     grammar.InjectTo = [];
-                    foreach (var scope in injectTo.Children)
+                    foreach (var scope in injectTo.EnumerateArray())
                     {
-                        grammar.InjectTo.Add(scope.Value);
+                        grammar.InjectTo.Add(scope.GetText() ?? string.Empty);
                     }
                 }
 
@@ -211,16 +211,16 @@ public class GrammarDefinition
             }
         }
 
-        var snippets = node["snippets"];
-        if (snippets != null && snippets.IsArray)
+        var snippets = node.Get("snippets");
+        if (snippets.IsArray)
         {
             contributes.Snippets = [];
-            foreach (var snippetNode in snippets.Children)
+            foreach (var snippetNode in snippets.EnumerateArray())
             {
                 contributes.Snippets.Add(new Snippet
                 {
-                    Language = snippetNode["language"],
-                    Path = (string?)snippetNode["path"] ?? string.Empty
+                    Language = snippetNode.Get("language").GetText(),
+                    Path = snippetNode.Get("path").GetText() ?? string.Empty
                 });
             }
         }
@@ -229,15 +229,11 @@ public class GrammarDefinition
     }
 
     /// <summary>
-    /// Helper to convert SimpleJSON string values to null when empty.
-    /// SimpleJSON returns "" for missing keys, but we need null for proper semantics.
+    /// The text, or null when it is missing or empty.
     /// </summary>
-    private static string? GetNullableString(JSONNode? node)
+    private static string? GetNullableString(JsonElement node)
     {
-        if (node == null || node.IsNull)
-            return null;
-            
-        var value = node.Value;
+        var value = node.GetText();
         return string.IsNullOrEmpty(value) ? null : value;
     }
 }
