@@ -10,7 +10,6 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
     internal AttributedScopeStack? Parent { get; }
     internal string ScopePath { get; }
     internal int TokenAttributes { get; }
-    private List<string>? _cachedScopeNames;
     private Dictionary<string, (BasicScopeAttributes Raw, AttributedScopeStack Child)>? _children;
 
     // Precomputed, per-node hash code (persistent structure => safe as long as instances are immutable)
@@ -302,14 +301,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
             PushSingleScope(this, grammar, scopePath);
     }
 
-    public List<string> GetScopeNames()
-    {
-        if (_cachedScopeNames == null)
-        {
-            _cachedScopeNames = GenerateScopes(this);
-        }
-        return _cachedScopeNames;
-    }
+    public List<string> ScopeNames => field ??= GenerateScopes(this);
 
     /// <summary>
     /// Returns a string representation of this scope stack, with scope names separated by spaces.
@@ -317,7 +309,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
     /// <returns>A space-separated string of scope names from root to leaf.</returns>
     public override string ToString()
     {
-        return string.Join(" ", GetScopeNames());
+        return string.Join(" ", ScopeNames);
     }
 
     private static List<string> GenerateScopes(AttributedScopeStack scopesList)

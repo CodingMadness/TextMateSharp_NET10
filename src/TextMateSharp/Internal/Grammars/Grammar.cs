@@ -56,31 +56,30 @@ public sealed class Grammar(
     private readonly List<LineTokenizer> _tokenizers = [];
     private RuleId? _rootId;
     private int _lastRuleId;
-    private List<Injection>? _injections;
     private int _tokenizerDepth;
     private AttributedScopeStack? _rootScopes;
 
     private static IRawGrammar InitGrammar(IRawGrammar grammar, IRawRule? ruleBase)
     {
         grammar = grammar.Clone();
-        var repo = grammar.GetRepository();
+        var repo = grammar.Repository;
 
         if (repo == null)
         {
             repo = new Raw();
-            ((Raw)grammar).SetRepository(repo);
+            ((Raw)grammar).Repository = repo;
         }
 
         Raw self = [];
 
         // A grammar file may leave either out: the self rule then has none, too
-        if (grammar.GetPatterns() is { } patterns)
-            self.SetPatterns(patterns);
-        if (grammar.GetScopeName() is { } name)
-            self.SetName(name);
+        if (grammar.Patterns is { } patterns)
+            self.Patterns = patterns;
+        if (grammar.ScopeName is { } name)
+            self.Name = name;
 
-        repo.SetSelf(self);
-        repo.SetBase(ruleBase ?? self);
+        repo.Self = self;
+        repo.Base = ruleBase ?? self;
         return grammar;
     }
 
@@ -103,7 +102,7 @@ public sealed class Grammar(
 
     private static void CollectInjections(List<Injection> result, string selector, IRawRule rule, IRuleFactoryHelper ruleFactoryHelper, IRawGrammar grammar)
     {
-        var repository = grammar.GetRepository();
+        var repository = grammar.Repository;
 
         if (repository is null)
             return;
@@ -121,8 +120,8 @@ public sealed class Grammar(
         try
         {
             // InitGrammar gave the grammar its repository and self rule
-            var repository = _rawGrammar.GetRepository()!;
-            return RuleFactory.GetCompiledRuleId(repository.GetSelf()!, this, repository);
+            var repository = _rawGrammar.Repository!;
+            return RuleFactory.GetCompiledRuleId(repository.Self!, this, repository);
         }
         finally
         {
@@ -144,7 +143,7 @@ public sealed class Grammar(
             if (prevState == null || prevState.Equals(StateStack.NULL))
             {
                 isFirstLine = true;
-                BasicScopeAttributes rawDefaultMetadata = _basicScopeAttributesProvider.GetDefaultAttributes();
+                BasicScopeAttributes rawDefaultMetadata = _basicScopeAttributesProvider.DefaultAttributes;
 
                 var defaultTheme = rawDefaultMetadata.ThemeData[0];
                 int defaultMetadata = EncodedTokenAttributes.Set(0, rawDefaultMetadata.LanguageId,
@@ -207,54 +206,57 @@ public sealed class Grammar(
         return _basicScopeAttributesProvider.GetBasicScopeAttributes(scope);
     }
 
-    internal List<Injection> GetInjections()
+    internal List<Injection> Injections
     {
-        if (_injections == null)
+        get
         {
-            _injections = [];
-
-            var grammarRepository = new GrammarRepository(this);
-            var grammar = grammarRepository.Lookup(ScopeName);
-            ArgumentException.ThrowIfNullOrEmpty(nameof(grammar));
-            
-            // add injections from the current grammar
-            var rawInjections = grammar?.GetInjections();
-            
-            if (rawInjections != null)
+            if (field is null)
             {
-                foreach (var expression in rawInjections.Keys)
+                field = [];
+
+                var grammarRepository = new GrammarRepository(this);
+                var grammar = grammarRepository.Lookup(ScopeName);
+                ArgumentException.ThrowIfNullOrEmpty(nameof(grammar));
+            
+                // add injections from the current grammar
+                var rawInjections = grammar?.Injections;
+            
+                if (rawInjections != null)
                 {
-                    var rule = rawInjections[expression];
-                    CollectInjections(_injections, expression, rule, this, grammar!);
-                }
-            }
-
-            // add injection grammars contributed for the current scope
-            var injectionScopeNames = _grammarRepository.Injections(ScopeName);
-
-            if (injectionScopeNames != null)
-            {
-                foreach (var injectionScopeName in injectionScopeNames)
-                {
-                    var injectionGrammar = GetExternalGrammar(injectionScopeName);
-
-                    if (injectionGrammar?.GetInjectionSelector() is { } selector)
+                    foreach (var expression in rawInjections.Keys)
                     {
-                        CollectInjections(
-                            _injections,
-                            selector,
-                            (IRawRule)injectionGrammar,
-                            this,
-                            injectionGrammar);
+                        var rule = rawInjections[expression];
+                        CollectInjections(field, expression, rule, this, grammar!);
                     }
                 }
+
+                // add injection grammars contributed for the current scope
+                var injectionScopeNames = _grammarRepository.Injections(ScopeName);
+
+                if (injectionScopeNames != null)
+                {
+                    foreach (var injectionScopeName in injectionScopeNames)
+                    {
+                        var injectionGrammar = GetExternalGrammar(injectionScopeName);
+
+                        if (injectionGrammar?.InjectionSelector is { } selector)
+                        {
+                            CollectInjections(
+                                field,
+                                selector,
+                                (IRawRule)injectionGrammar,
+                                this,
+                                injectionGrammar);
+                        }
+                    }
+                }
+
+                // sort by priority
+                field.Sort((i1, i2) => i1.Priority - i2.Priority);
             }
 
-            // sort by priority
-            _injections.Sort((i1, i2) => i1.Priority - i2.Priority);
+            return field;
         }
-
-        return _injections;
     }
 
     internal LineTokenizer EnterTokenizer()
@@ -269,11 +271,11 @@ public sealed class Grammar(
 
     internal void ExitTokenizer() => _tokenizerDepth--;
 
-    public string? Name => _rawGrammar.GetName();
+    public string? Name => _rawGrammar.Name;
 
     public string ScopeName { get; } = scopeName;
 
-    public Lazy<StringBuilder>? FileTypes => _rawGrammar.GetFileTypes();
+    public Lazy<StringBuilder>? FileTypes => _rawGrammar.FileTypes;
 
     public bool IsCompiling { get; private set; }
 
@@ -302,7 +304,7 @@ public sealed class Grammar(
 
         if (rawIncludedGrammar != null)
         {
-            _includedGrammars[scopeName] = InitGrammar(rawIncludedGrammar, repository?.GetBase());
+            _includedGrammars[scopeName] = InitGrammar(rawIncludedGrammar, repository?.Base);
 
             return _includedGrammars[scopeName];
         }

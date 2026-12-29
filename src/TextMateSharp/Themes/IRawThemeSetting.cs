@@ -2,9 +2,9 @@ namespace TextMateSharp.Themes;
 
 public interface IRawThemeSetting
 {
-    string? GetName();
+    string? Name { get; }
 
-    object? GetScope();
+    object? Scope { get; }
 
-    IThemeSetting? GetSetting();
+    IThemeSetting? Setting { get; }
 }

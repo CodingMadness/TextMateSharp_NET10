@@ -7,5 +7,5 @@ public interface IThemeProvider
 
     List<ThemeTrieElementRule> ThemeMatch(IList<string> scopeNames);
 
-    ThemeTrieElementRule GetDefaults();
+    ThemeTrieElementRule Defaults { get; }
 }

@@ -4,9 +4,9 @@ namespace TextMateSharp.Themes;
 
 public interface IRawTheme
 {
-    string? GetName();
-    string? GetInclude();
-    ICollection<IRawThemeSetting>? GetSettings();
-    ICollection<IRawThemeSetting>? GetTokenColors();
-    ICollection<KeyValuePair<string,object?>>? GetGuiColors();
+    string? Name { get; }
+    string? Include { get; }
+    ICollection<IRawThemeSetting>? Settings { get; }
+    ICollection<IRawThemeSetting>? TokenColors { get; }
+    ICollection<KeyValuePair<string,object?>>? GuiColors { get; }
 }

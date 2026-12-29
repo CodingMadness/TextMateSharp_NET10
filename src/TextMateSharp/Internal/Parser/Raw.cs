@@ -54,65 +54,45 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         return TryGetObject<IRawRule>(name);
     }
 
-    public IRawRule? GetBase()
+    [DisallowNull]
+    public IRawRule? Base
     {
-        return TryGetObject<IRawRule>(DOLLAR_BASE);
+        get => TryGetObject<IRawRule>(DOLLAR_BASE);
+        set => this[DOLLAR_BASE] = value;
     }
 
-    public void SetBase(IRawRule ruleBase)
+    [DisallowNull]
+    public IRawRule? Self
     {
-        this[DOLLAR_BASE] = ruleBase;
+        get => TryGetObject<IRawRule>(DOLLAR_SELF);
+        set => this[DOLLAR_SELF] = value;
     }
 
-    public IRawRule? GetSelf()
+    [DisallowNull]
+    public RuleId? Id
     {
-        return TryGetObject<IRawRule>(DOLLAR_SELF);
+        get => TryGetObject<RuleId>(ID);
+        set => this[ID] = value;
     }
 
-    public void SetSelf(IRawRule self)
+    [DisallowNull]
+    public string? Name
     {
-        this[DOLLAR_SELF] = self;
+        get => TryGetObject<string>(NAME);
+        set => this[NAME] = value;
     }
 
-    public RuleId? GetId()
-    {
-        return TryGetObject<RuleId>(ID);
-    }
+    public string? ContentName => TryGetObject<string>(CONTENT_NAME);
 
-    public void SetId(RuleId id)
-    {
-        this[ID] = id;
-    }
+    public string? Match => TryGetObject<string>(MATCH);
 
-    public void SetInclude(string include)
+    public IRawCaptures? Captures
     {
-        throw new NotImplementedException();
-    }
-
-    public string? GetName()
-    {
-        return TryGetObject<string>(NAME);
-    }
-
-    public void SetName(string name)
-    {
-        this[NAME] = name;
-    }
-
-    public string? GetContentName()
-    {
-        return TryGetObject<string>(CONTENT_NAME);
-    }
-
-    public string? GetMatch()
-    {
-        return TryGetObject<string>(MATCH);
-    }
-
-    public IRawCaptures? GetCaptures()
-    {
-        UpdateCaptures(CAPTURES);
-        return TryGetObject<IRawCaptures>(CAPTURES);
+        get
+        {
+            UpdateCaptures(CAPTURES);
+            return TryGetObject<IRawCaptures>(CAPTURES);
+        }
     }
 
     private void UpdateCaptures(string name)
@@ -133,15 +113,9 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         }
     }
 
-    public string? GetBegin()
-    {
-        return TryGetObject<string>(BEGIN);
-    }
+    public string? Begin => TryGetObject<string>(BEGIN);
 
-    public string? GetWhile()
-    {
-        return TryGetObject<string>(WHILE);
-    }
+    public string? While => TryGetObject<string>(WHILE);
 
     public string? Include
     {
@@ -149,134 +123,119 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         set => this[INCLUDE] = value;
     }
 
-    public IRawCaptures? GetBeginCaptures()
+    [DisallowNull]
+    public IRawCaptures? BeginCaptures
     {
-        UpdateCaptures(BEGIN_CAPTURES);
-        return TryGetObject<IRawCaptures>(BEGIN_CAPTURES);
-    }
-
-    public void SetBeginCaptures(IRawCaptures beginCaptures)
-    {
-        this[BEGIN_CAPTURES] = beginCaptures;
-    }
-
-    public string? GetEnd()
-    {
-        return TryGetObject<string>(END);
-    }
-
-    public IRawCaptures? GetEndCaptures()
-    {
-        UpdateCaptures(END_CAPTURES);
-        return TryGetObject<IRawCaptures>(END_CAPTURES);
-    }
-
-    public IRawCaptures? GetWhileCaptures()
-    {
-        UpdateCaptures(WHILE_CAPTURES);
-        return TryGetObject<IRawCaptures>(WHILE_CAPTURES);
-    }
-
-    public ICollection<IRawRule>? GetPatterns()
-    {
-        var result = TryGetObject<ICollection>(PATTERNS);
-
-        if (result == null)
-            return null;
-
-        return [.. result.Cast<IRawRule>()];
-    }
-
-    public void SetPatterns(ICollection<IRawRule> patterns)
-    {
-        this[PATTERNS] = patterns;
-    }
-
-    public Dictionary<string, IRawRule>? GetInjections()
-    {
-        var result = TryGetObject<Raw>(INJECTIONS);
-
-        if (result == null)
-            return null;
-
-        return ConvertToDictionary<IRawRule>(result);
-    }
-
-    public string? GetInjectionSelector()
-    {
-        return TryGetObject<string>(INJECTION_SELECTOR);
-    }
-
-    public IRawRepository? GetRepository()
-    {
-        return TryGetObject<IRawRepository>(REPOSITORY);
-    }
-
-    public void SetRepository(IRawRepository repository)
-    {
-        this[REPOSITORY] = repository;
-    }
-
-    public bool IsApplyEndPatternLast()
-    {
-        var applyEndPatternLast = TryGetObject<object>(APPLY_END_PATTERN_LAST);
-        if (applyEndPatternLast == null)
+        get
         {
-            return false;
+            UpdateCaptures(BEGIN_CAPTURES);
+            return TryGetObject<IRawCaptures>(BEGIN_CAPTURES);
         }
-        if (applyEndPatternLast is bool applyEndPatternLastBool)
+        set => this[BEGIN_CAPTURES] = value;
+    }
+
+    public string? End => TryGetObject<string>(END);
+
+    public IRawCaptures? EndCaptures
+    {
+        get
         {
-            return applyEndPatternLastBool;
+            UpdateCaptures(END_CAPTURES);
+            return TryGetObject<IRawCaptures>(END_CAPTURES);
         }
-        if (applyEndPatternLast is int applyEndPatternLastInt)
+    }
+
+    public IRawCaptures? WhileCaptures
+    {
+        get
         {
-            return applyEndPatternLastInt == 1;
+            UpdateCaptures(WHILE_CAPTURES);
+            return TryGetObject<IRawCaptures>(WHILE_CAPTURES);
         }
-        return false;
     }
 
-    public void SetApplyEndPatternLast(bool applyEndPatternLast)
+    [DisallowNull]
+    public ICollection<IRawRule>? Patterns
     {
-        this[APPLY_END_PATTERN_LAST] = applyEndPatternLast;
-    }
-
-    public string? GetScopeName()
-    {
-        return TryGetObject<string>(SCOPE_NAME);
-    }
-
-    public Lazy<StringBuilder>? GetFileTypes()
-    {
-        if (fileTypes is null)
+        get
         {
-            var unparsedFileTypes = TryGetObject<ICollection>(FILE_TYPES);
+            var result = TryGetObject<ICollection>(PATTERNS);
 
-            if (unparsedFileTypes is not null)
+            if (result == null)
+                return null;
+
+            return [.. result.Cast<IRawRule>()];
+        }
+        set => this[PATTERNS] = value;
+    }
+
+    public Dictionary<string, IRawRule>? Injections
+    {
+        get
+        {
+            var result = TryGetObject<Raw>(INJECTIONS);
+
+            if (result == null)
+                return null;
+
+            return ConvertToDictionary<IRawRule>(result);
+        }
+    }
+
+    public string? InjectionSelector => TryGetObject<string>(INJECTION_SELECTOR);
+
+    [DisallowNull]
+    public IRawRepository? Repository
+    {
+        get => TryGetObject<IRawRepository>(REPOSITORY);
+        set => this[REPOSITORY] = value;
+    }
+
+    public bool ApplyEndPatternLast
+    {
+        get => TryGetObject<object>(APPLY_END_PATTERN_LAST) switch
+        {
+            bool flag => flag,
+            int number => number == 1,
+            _ => false
+        };
+        set => this[APPLY_END_PATTERN_LAST] = value;
+    }
+
+    public string? ScopeName => TryGetObject<string>(SCOPE_NAME);
+
+    public Lazy<StringBuilder>? FileTypes
+    {
+        get
+        {
+            if (fileTypes is null)
             {
-                int rows = unparsedFileTypes.Count;
-                int bufferLen = 5; //most filetypes are between 3('.'included) and 5 chars long
+                var unparsedFileTypes = TryGetObject<ICollection>(FILE_TYPES);
 
-                fileTypes = new(rows * bufferLen);
-                 
-                foreach (object fileType in unparsedFileTypes)
+                if (unparsedFileTypes is not null)
                 {
-                    var extension = fileType.ToString().AsSpan().Trim();
+                    int rows = unparsedFileTypes.Count;
+                    int bufferLen = 5; //most filetypes are between 3('.'included) and 5 chars long
 
-                    if (extension.StartsWith('.'))
-                        extension = extension.Slice(1);
+                    fileTypes = new(rows * bufferLen);
+                 
+                    foreach (object fileType in unparsedFileTypes)
+                    {
+                        var extension = fileType.ToString().AsSpan().Trim();
 
-                    if (!extension.IsEmpty)
-                        fileTypes.Append(extension).Append(Environment.NewLine);
+                        if (extension.StartsWith('.'))
+                            extension = extension.Slice(1);
+
+                        if (!extension.IsEmpty)
+                            fileTypes.Append(extension).Append(Environment.NewLine);
+                    }
                 }
             }
+            return new Lazy<StringBuilder>(fileTypes!);
         }
-        return new Lazy<StringBuilder>(fileTypes!);
     }
     
-    public string? GetFirstLineMatch()
-    {
-        return TryGetObject<string>(FIRST_LINE_MATCH);
-    }
+    public string? FirstLineMatch => TryGetObject<string>(FIRST_LINE_MATCH);
 
     public IRawRule? GetCapture(string captureId)
     {

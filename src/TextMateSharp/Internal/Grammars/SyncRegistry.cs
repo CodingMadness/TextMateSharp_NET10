@@ -13,30 +13,24 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
     private readonly Dictionary<string, IGrammar> _grammars = [];
     private readonly Dictionary<string, IRawGrammar> _rawGrammars = [];
     private readonly Dictionary<string, ICollection<string>> _injectionGrammars = [];
-    private Theme _theme = theme;
 
-    public Theme GetTheme()
+    public Theme Theme
     {
-        return _theme;
-    }
+        get;
+        set
+        {
+            field = value;
 
-    public void SetTheme(Theme theme)
-    {
-        _theme = theme;
+            foreach (var grammar in _grammars.Values)
+                ((Grammar)grammar).OnThemeChanged();
+        }
+    } = theme;
 
-        foreach (var grammar in _grammars.Values)
-            ((Grammar)grammar).OnThemeChanged();
-
-    }
-
-    public ICollection<string> GetColorMap()
-    {
-        return _theme.GetColorMap();
-    }
+    public ICollection<string> ColorMap => Theme.ColorMap;
 
     public ICollection<string> AddGrammar(IRawGrammar grammar, ICollection<string>? injectionScopeNames)
     {
-        var grammarScopeName = grammar.GetScopeName()
+        var grammarScopeName = grammar.ScopeName
             ?? throw new ArgumentException("The grammar has no scopeName.", nameof(grammar));
 
         _rawGrammars.Add(grammarScopeName, grammar);
@@ -66,14 +60,11 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         return result;
     }
 
-    public ThemeTrieElementRule GetDefaults()
-    {
-        return _theme.GetDefaults();
-    }
+    public ThemeTrieElementRule Defaults => Theme.Defaults;
 
     public List<ThemeTrieElementRule> ThemeMatch(IList<string> scopeNames)
     {
-        return _theme.Match(scopeNames);
+        return Theme.Match(scopeNames);
     }
 
     public IGrammar? GrammarForScopeName(
@@ -108,13 +99,13 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
 
     private static void CollectIncludedScopes(ICollection<string> result, string ownScopeName, IRawGrammar grammar)
     {
-        var patterns = grammar.GetPatterns();
+        var patterns = grammar.Patterns;
         if (patterns != null /* && Array.isArray(grammar.patterns) */)
         {
             ExtractIncludedScopesInPatterns(result, patterns);
         }
 
-        var repository = grammar.GetRepository();
+        var repository = grammar.Repository;
         if (repository != null)
         {
             ExtractIncludedScopesInRepository(result, repository);
@@ -128,7 +119,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
     {
         foreach (var pattern in patterns)
         {
-            var p = pattern.GetPatterns();
+            var p = pattern.Patterns;
             if (p != null)
             {
                 ExtractIncludedScopesInPatterns(result, p);
@@ -186,8 +177,8 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         {
             var rule = (IRawRule)rawRepository[key]!;
 
-            var patterns = rule.GetPatterns();
-            var repositoryRule = rule.GetRepository();
+            var patterns = rule.Patterns;
+            var repositoryRule = rule.Repository;
 
             if (patterns != null)
             {

@@ -181,14 +181,11 @@ public abstract class AbstractLineList : IModelLines
         model?.ForceTokenization(startLineIndex, endLineIndex);
     }
 
-    public int GetSize()
-    {
-        return GetNumberOfLines();
-    }
+    public int Size => NumberOfLines;
 
     public abstract void UpdateLine(int lineIndex);
 
-    public abstract int GetNumberOfLines();
+    public abstract int NumberOfLines { get; }
 
     public abstract LineText GetLineTextIncludingTerminators(int lineIndex);
 
