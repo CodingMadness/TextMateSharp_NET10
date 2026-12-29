@@ -1,6 +1,8 @@
-global using PooledTokens = DotNext.Buffers.PoolingArrayBufferWriter<TextMateSharp.Grammars.IToken>;
-global using PooledDelegates =
-    DotNext.Buffers.PoolingArrayBufferWriter<System.Func<System.Collections.Generic.IList<string>, bool>>;
+global using PooledITokens = DotNext.Buffers.PoolingArrayBufferWriter<TextMateSharp.Grammars.IToken>;
+global using PooledScopeTokens = DotNext.Buffers.PoolingArrayBufferWriter<TextMateSharp.Grammars.IToken>;
+global using PooledDelegates = DotNext.Buffers.PoolingArrayBufferWriter<System.Func<System.Collections.Generic.IList<string>, bool>>;
+
+
 global using CharSpan = DotNext.Runtime.ReadOnlyValueReference<char>;
 global using IntSpan = DotNext.Runtime.ReadOnlyValueReference<int>;
 using System;
@@ -49,6 +51,13 @@ public static class Extensions
             scoped ref readonly var firstItem = ref MemoryMarshal.GetReference(span);
             ReadOnlyValueReference<T> toConvert = new(firstItem, in firstItem);
             return toConvert;
+        }
+    }
+    extension<T>(ReadOnlyValueReference<T> span) where T : unmanaged
+    {
+        public ReadOnlySpan<T> AsSpan(int length)
+        {
+            return MemoryMarshal.CreateReadOnlySpan(in span.Value, length);
         }
     }
 }

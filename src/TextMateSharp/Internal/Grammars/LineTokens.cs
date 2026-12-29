@@ -7,19 +7,11 @@ using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
 
-internal sealed record BinaryToken(Index Start, Index End, int MetaDataAsPackedBits) : IToken
-{
-    Index IToken.Start { get; set; } = Start;
+public readonly record struct ScopeToken(Index Start, IList<string> Scopes) : IToken;
+public readonly record struct TMToken(Index Start, IList<string> Scopes) : IToken;
+internal readonly record struct BinaryToken(Index Start, int Metadata) : IToken;
 
-    Index IToken.End => End;
-}
-
-public record ScopeToken(Index Start, Index End, IList<string> Scopes) : IToken
-{
-    Index IToken.Start { get; set; } = Start;
-
-    Index IToken.End => End;
-}
+// public interface IToken { int Start { get; } }
 
 internal sealed class LineTokens
 {
@@ -61,7 +53,7 @@ internal sealed class LineTokens
 
                 foreach (var tokenType in _tokenTypeOverrides)
                 {
-                    if (tokenType.Matcher.Invoke(scopes2))
+                    if (tokenType.Matcher(scopes2))
                     {
                         metadata = EncodedTokenAttributes.Set(metadata, 0, tokenType.Type, null, FontStyle.NotSet, 0, 0);
                     }

@@ -34,7 +34,7 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
         // Create the result early and fill in the tokens later
         var tokens = new List<TMToken>();
         string? lastTokenType = null;
-        var tmResultTokens = textMateResult.Tokens;
+        var tmResultTokens = textMateResult.ITokens;
 
         for (int tokenIndex = 0, len = tmResultTokens.WrittenCount; tokenIndex < len; tokenIndex++)
         {
@@ -43,7 +43,7 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
             // Read outside the lock: IToken is an interface, so its getter may take locks of its own
             var scopes = token.Scopes;
 
-            // Grammar locks TokenizeLine but not this decode, and TMModel's thread and
+            // Grammar locks TokenizeScopeTokens but not this decode, and TMModel's thread and
             // ForceTokenization share one Tokenizer
             string tokenType;
             

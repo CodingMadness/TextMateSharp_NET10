@@ -1,6 +1,10 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using CommunityToolkit.HighPerformance.Helpers;
+using DotNext.Runtime;
+using TextMateSharp.Extensions;
 
 namespace TextMateSharp.Grammars;
 
@@ -10,15 +14,27 @@ namespace TextMateSharp.Grammars;
 public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineText, LineText, bool>
 {
     private readonly ReadOnlyMemory<char> _memory;
+    private readonly ReadOnlyValueReference<char> _actualSpan;
+    private readonly int TextLength;
 
-    public LineText(ReadOnlyMemory<char> memory)
+    public ReadOnlySpan<char> Data => _memory.IsEmpty ? _actualSpan.AsSpan(TextLength) : _memory.Span;
+    
+    private LineText(ReadOnlyValueReference<char> actualSpan, int textLength)
+    {
+        _actualSpan = actualSpan;
+        TextLength = textLength;
+    }
+    
+    private LineText(ReadOnlyMemory<char> memory)
     {
         _memory = memory;
+        TextLength = memory.Length;
     }
 
-    public LineText(string? text)
+    private LineText(string text)
     {
-        _memory = text?.AsMemory() ?? ReadOnlyMemory<char>.Empty;
+        _memory = text.AsMemory();
+        TextLength = text.Length;
     }
 
     public ReadOnlyMemory<char> Memory => _memory;
@@ -27,38 +43,27 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
 
     public bool IsEmpty => _memory.IsEmpty;
 
-    public static implicit operator LineText(string? text) => new(text);
+    public static implicit operator LineText(ReadOnlySpan<char> text) => new(text.AsValueRef(), text.Length);
+    
+    public static implicit operator LineText(string text) => new(text);
 
     public static implicit operator LineText(ReadOnlyMemory<char> memory) => new(memory);
 
     public static implicit operator ReadOnlyMemory<char>(LineText lineText) => lineText._memory;
+    
+    public static implicit operator ReadOnlySpan<char>(LineText lineText) => lineText._actualSpan;
 
     public bool Equals(LineText other)
     {
-        // Fast path: check length first
-        if (_memory.Length != other._memory.Length)
-            return false;
-
-        // Empty memories are equal
-        if (_memory.Length == 0)
-            return true;
-
-        // Try to check if they reference the same memory region
-        if (MemoryMarshal.TryGetArray(_memory, out var thisSegment) &&
-            MemoryMarshal.TryGetArray(other._memory, out var otherSegment))
-        {
-            // If same array and same offset, they're definitely equal (length already checked)
-            if (ReferenceEquals(thisSegment.Array, otherSegment.Array) &&
-                thisSegment.Offset == otherSegment.Offset)
-            {
-                return true;
-            }
-        }
-
-        // Fall back to content comparison
-        return _memory.Span.SequenceEqual(other._memory.Span);
+        return false;
     }
 
+    public static bool operator ==(LineText left, LineText right) => left.Equals(right);
+
+    public static bool operator !=(LineText left, LineText right) => !left.Equals(right);
+    
+    public override string ToString() => _memory.Span.ToString();
+    
     public override bool Equals(object? obj)
     {
         return obj is LineText other && Equals(other);
@@ -66,26 +71,6 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
 
     public override int GetHashCode()
     {
-        var span = _memory.Span;
-
-        if (span.IsEmpty)
-            return 0;
-
-        // DJB2 hash algorithm - fast and good distribution, no allocations
-        unchecked
-        {
-            var hash = 5381;
-            foreach (var t in span)
-            {
-                hash = ((hash << 5) + hash) ^ t;
-            }
-            return hash;
-        }
+        return HashCode.Combine(Memory.Span);
     }
-
-    public static bool operator ==(LineText left, LineText right) => left.Equals(right);
-
-    public static bool operator !=(LineText left, LineText right) => !left.Equals(right);
-
-    public override string ToString() => _memory.Span.ToString();
 }
