@@ -6,7 +6,6 @@ global using IntSpan = DotNext.Runtime.ReadOnlyValueReference<int>;
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using DotNext;
 using DotNext.Runtime;
 using TextMateSharp.Grammars;
 

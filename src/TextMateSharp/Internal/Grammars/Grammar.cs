@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using DotNext.Threading;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Parser;
