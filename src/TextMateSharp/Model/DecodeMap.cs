@@ -1,55 +1,58 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
+using CommunityToolkit.HighPerformance;
+using DotNext.Buffers;
+using DotNext.Runtime;
+using DotNext.Runtime.InteropServices;
+using TextMateSharp.Extensions;
 
 namespace TextMateSharp.Model;
 
-class DecodeMap
+internal class DecodeMap
 {
-    public TMTokenDecodeData PrevToken { get; set; } = new(Array.Empty<string>(), []);
+    public TMTokenDecodeData PrevToken { get; set; } = new([], []);
 
     private int lastAssignedId = 0;
-    private readonly Dictionary<string /* scope */, int[] /* ids */ > _scopeToTokenIds = [];
-    private readonly Dictionary<string /* token */, int/* id */ > _tokenToTokenId = [];
-    private readonly List<string> _tokenIdToToken =
-    [
-        string.Empty // placeholder for index 0
-    ];
+    private readonly Dictionary<CharSpan, IntSpan> _scopeToTokenIds = [];
+    private readonly Dictionary<CharSpan, int > _tokenToTokenId = [];
+    private readonly List<CharSpan> _tokenIdToToken = ["".AsSpan().AsValueRef()]; // placeholder for index 0
     private const char ScopeSeparator = '.';
-
     // Index 0 is unused so tokenId can be used directly as the index
     // placeholder for index 0
 
-    public int[] getTokenIds(string scope)
+    public ReadOnlySpan<int> getTokenIds(string scope)
     {
-        _scopeToTokenIds.TryGetValue(scope, out var tokens);
-        if (tokens != null)
+        var localReadOnlyCharRef = scope.AsSpan().AsValueRef();
+        _scopeToTokenIds.TryGetValue(localReadOnlyCharRef, out var tokenIdSpan);
+        
+        if (Unsafe.IsNullRef(in tokenIdSpan.Value))
         {
-            return tokens;
+            return tokenIdSpan;
         }
-
+        
         var scopeSpan = scope.AsSpan();
 
-        var tokenCount = 1;
-        for (var i = 0; i < scopeSpan.Length; i++)
-        {
-            if (scopeSpan[i] == ScopeSeparator)
-            {
-                tokenCount++;
-            }
-        }
+        var tokenCount = scope.Count(x => x == ScopeSeparator);
 
-        tokens = new int[tokenCount];
+        const int threshHold = 512 / sizeof(int);
+        using SpanOwner<int> tokenIDBuffer = tokenCount <= threshHold
+            ? new(stackalloc int[threshHold], tokenCount)
+            : new(tokenCount);
 
         var tokenIndex = 0;
         var start = 0;
+        
         for (var i = 0; i <= scopeSpan.Length; i++)
         {
             if (i == scopeSpan.Length || scopeSpan[i] == ScopeSeparator)
             {
                 var length = i - start;
-                var token = scope.Substring(start, length);
-
+                var token = scopeSpan.Slice(start, length).AsValueRef();
+                
                 if (!_tokenToTokenId.TryGetValue(token, out var tokenId))
                 {
                     tokenId = ++lastAssignedId;
@@ -57,21 +60,20 @@ class DecodeMap
                     _tokenIdToToken.Add(token);
                 }
 
-                tokens[tokenIndex] = tokenId;
-                tokenIndex++;
-
+                tokenIDBuffer[tokenIndex++] = tokenId;
                 start = i + 1;
             }
         }
-
-        _scopeToTokenIds[scope] = tokens;
-        return tokens;
+        tokenIdSpan = tokenIDBuffer.Span.AsValueRef();
+        _scopeToTokenIds[localReadOnlyCharRef] = tokenIdSpan;
+        return tokenIdSpan;
     }
 
     public string GetToken(Dictionary<int, bool> tokenMap)
     {
-        var result = new StringBuilder();
+        var result = new StringBuilder(); //I need an initial size for these buffer-like types, like stringBuilder, list, dictionaries and so on!
         var isFirst = true;
+        
         for (var i = 1; i <= lastAssignedId; i++)
         {
             if (tokenMap.TryGetValue(i, out var isPresent) && isPresent)
@@ -85,7 +87,7 @@ class DecodeMap
                     isFirst = false;
                 }
 
-                result.Append(_tokenIdToToken[i]);
+                result.Append((ReadOnlySpan<char>)_tokenIdToToken[i]);
             }
         }
         return result.ToString();

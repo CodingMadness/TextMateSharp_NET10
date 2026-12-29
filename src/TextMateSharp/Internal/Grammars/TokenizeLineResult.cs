@@ -15,7 +15,7 @@ internal sealed class TokenizeLineResult : ITokenizeLineResult
     {
         Tokens = new(){Capacity =  tokens.Length};
         IList<IToken> tokenList = Tokens;
-        tokenList.AddAll(tokens);
+        tokenList.CopyFrom(tokens);
         RuleStack = ruleStack;
         StoppedEarly = stoppedEarly;
     }

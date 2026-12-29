@@ -3,7 +3,7 @@ using TextMateSharp.Internal.Rules;
 
 namespace TextMateSharp.Internal.Matcher;
 
-class MatchResult
+internal class MatchResult
 {
     internal OnigCaptureIndex[] CaptureIndexes { get; private set; }
     internal RuleId MatchedRuleId { get; private set; }

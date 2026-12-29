@@ -295,7 +295,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
         ArgumentNullException.ThrowIfNull(grammar);
 
         return scopePath.Contains(' ') ?
-            // there are multiple scopes to push
+            // there are multiple Scopes to push
             Push(this, grammar, scopePath) :
             // there is a single scope to push - avoid List allocation
             PushSingleScope(this, grammar, scopePath);

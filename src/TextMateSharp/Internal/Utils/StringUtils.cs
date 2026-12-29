@@ -90,7 +90,7 @@ internal static class StringUtils
     /// Determines whether a specified substring of a hexadecimal string contains only valid hexadecimal digits.
     /// </summary>
     /// <remarks>Valid hexadecimal digits are 0-9, A-F, and a-f. The method does not validate the
-    /// bounds of the substring; callers should ensure that startIndex and count specify a valid range within the
+    /// bounds of the substring; callers should ensure that Start and count specify a valid range within the
     /// string.</remarks>
     /// <param name="hex">The string to evaluate for valid hexadecimal digits.</param>
     /// <param name="startIndex">The zero-based index at which to begin evaluating the substring within the hexadecimal string.</param>

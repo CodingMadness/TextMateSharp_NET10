@@ -15,7 +15,7 @@ public interface IStateStack
 
 public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityOperators<StateStack, StateStack, bool>
 {
-    // Has no rule and no scopes: an empty scope stack stands for the latter, so that every StateStack has its scopes lists
+    // Has no rule and no Scopes: an empty scope stack stands for the latter, so that every StateStack has its Scopes lists
     public static readonly StateStack NULL = new(
         null,
         RuleId.NO_RULE,

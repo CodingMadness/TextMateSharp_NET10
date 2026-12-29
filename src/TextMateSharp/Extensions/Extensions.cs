@@ -1,7 +1,13 @@
 global using PooledTokens = DotNext.Buffers.PoolingArrayBufferWriter<TextMateSharp.Grammars.IToken>;
-global using PooledDelegates = DotNext.Buffers.PoolingArrayBufferWriter<System.Func<System.Collections.Generic.IList<string>, bool>>;
+global using PooledDelegates =
+    DotNext.Buffers.PoolingArrayBufferWriter<System.Func<System.Collections.Generic.IList<string>, bool>>;
+global using CharSpan = DotNext.Runtime.ReadOnlyValueReference<char>;
+global using IntSpan = DotNext.Runtime.ReadOnlyValueReference<int>;
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using DotNext;
+using DotNext.Runtime;
 using TextMateSharp.Grammars;
 
 namespace TextMateSharp.Extensions;
@@ -22,16 +28,28 @@ public static class Extensions
             }
         }
     }
+
     extension(IList<IToken> tokens)
     {
-        public bool HasMetaData(int metaData, Index current) => tokens.Count > 0 && tokens[current].Start.Value == metaData;
-        
-        public void AddAll(ReadOnlySpan<IToken> tokensAsSpan)
+        public bool HasMetaData(int metaData, Index current) =>
+            tokens.Count > 0 && tokens[current].Start.Value == metaData;
+
+        public void CopyFrom(ReadOnlySpan<IToken> tokensAsSpan)
         {
             foreach (var token in tokensAsSpan)
             {
                 tokens.Add(token);
             }
+        }
+    }
+
+    extension<T>(ReadOnlySpan<T> span) where T : unmanaged
+    {
+        public ReadOnlyValueReference<T> AsValueRef()
+        {
+            scoped ref readonly var firstItem = ref MemoryMarshal.GetReference(span);
+            ReadOnlyValueReference<T> toConvert = new(firstItem, in firstItem);
+            return toConvert;
         }
     }
 }

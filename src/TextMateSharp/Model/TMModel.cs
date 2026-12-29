@@ -607,9 +607,9 @@ public class TMModel : ITMModel
 
                 if (r.Tokens.Count != 0)
                 {
-                    var tmToken = r.Tokens[r.Tokens.Count - 1];
+                    var tmToken = r.Tokens[^1];
                     // Cannot have a stop offset before the last token
-                    r.ActualStopOffset = Math.Max(r.ActualStopOffset, tmToken.StartIndex + 1);
+                    r.ActualStopOffset = Math.Max(r.ActualStopOffset, tmToken.Start.Value + 1);
                 }
 
                 if (r.ActualStopOffset < text.Length)

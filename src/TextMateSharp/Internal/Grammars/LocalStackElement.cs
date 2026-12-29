@@ -1,6 +1,6 @@
 namespace TextMateSharp.Internal.Grammars;
 
-readonly struct LocalStackElement
+internal readonly struct LocalStackElement
 {
     internal AttributedScopeStack Scopes { get; }
     internal int EndPos { get; }

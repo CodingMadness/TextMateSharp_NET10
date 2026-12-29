@@ -44,7 +44,7 @@ internal sealed class BasicScopeAttributesProvider
 
         if (escapedScopes.Count == 0)
         {
-            // no scopes registered
+            // no Scopes registered
             _embeddedLanguagesRegex = null;
         }
         else
@@ -96,14 +96,14 @@ internal sealed class BasicScopeAttributesProvider
     {
         if (_embeddedLanguagesRegex is null)
         {
-            // no scopes registered
+            // no Scopes registered
             return 0;
         }
 
         var m = _embeddedLanguagesRegex.Match(scope);
         if (!m.Success)
         {
-            // no scopes matched
+            // no Scopes matched
             return 0;
         }
 

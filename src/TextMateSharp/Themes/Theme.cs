@@ -126,7 +126,7 @@ public class Theme
     internal ThemeTrieElementRule Defaults => _theme.Defaults;
 }
 
-class ParsedTheme
+internal class ParsedTheme
 {
     private readonly ThemeTrieElement _root;
 
@@ -228,7 +228,7 @@ class ParsedTheme
                 if (trimmedScope.Length == 0)
                 {
                     // Matches original behavior: String.Split with RemoveEmptyEntries on an empty
-                    // string returns an empty array, so no scopes are produced and no rules are
+                    // string returns an empty array, so no Scopes are produced and no rules are
                     // generated for this entry
                     scopes = [];
                 }
@@ -365,8 +365,8 @@ class ParsedTheme
     /// <summary>
     /// Extracts the scope (last segment) and parentScopes (all segments in reverse order)
     /// from a space-delimited scope string using two linear passes over the input.
-    /// The first pass counts segments and enables a fast path for single-segment scopes;
-    /// the second pass walks backward once to extract the scope and parent scopes in reverse order.
+    /// The first pass counts segments and enables a fast path for single-segment Scopes;
+    /// the second pass walks backward once to extract the scope and parent Scopes in reverse order.
     /// This replaces the previous three-step approach (LastIndexOf + Substring + BuildReversedSegments),
     /// which scanned the string 3 times and allocated an extra Substring for the scope.
     /// 
@@ -473,7 +473,7 @@ class ParsedTheme
         var root = new ThemeTrieElement(new ThemeTrieElementRule(string.Empty, 0, null, FontStyle.NotSet, 0, 0),
             []);
 
-        // Iterate from startIndex to skip already-processed default rules
+        // Iterate from Start to skip already-processed default rules
         for (var i = startIndex; i < parsedThemeRules.Count; i++)
         {
             var rule = parsedThemeRules[i];

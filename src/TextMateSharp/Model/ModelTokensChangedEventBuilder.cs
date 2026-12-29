@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace TextMateSharp.Model;
 
-class ModelTokensChangedEventBuilder(ITMModel model)
+internal class ModelTokensChangedEventBuilder(ITMModel model)
 {
     private readonly List<Range> _ranges = [];
 

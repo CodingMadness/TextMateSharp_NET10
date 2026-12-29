@@ -1,9 +1,7 @@
+using System;
 using System.Collections.Generic;
+using TextMateSharp.Internal.Grammars;
 
 namespace TextMateSharp.Model;
 
-public class TMToken(int startIndex, List<string> scopes)
-{
-    public int StartIndex { get; private set; } = startIndex;
-    public List<string> Scopes { get; private set; } = scopes;
-}
+public record TMToken(Index Start, IList<string> Scopes) : ScopeToken(Start, -1, Scopes);

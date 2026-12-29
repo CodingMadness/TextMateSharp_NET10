@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TextMateSharp.Grammars;
+using TextMateSharp.Internal.Grammars;
 
 namespace TextMateSharp.Model;
 
@@ -23,6 +24,7 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
         var freshState = state != null ? state.Clone() : GetInitialState();
 
         var effectiveLine = line.Memory;
+        
         if (maxLen > 0 && effectiveLine.Length > maxLen)
             effectiveLine = effectiveLine.Slice(0, maxLen);
 
@@ -36,7 +38,7 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
 
         for (int tokenIndex = 0, len = tmResultTokens.WrittenCount; tokenIndex < len; tokenIndex++)
         {
-            var token = tmResultTokens[tokenIndex];
+            var token = (tmResultTokens[tokenIndex] as ScopeToken)!;
             var tokenStartIndex = token.Start.Value;
             // Read outside the lock: IToken is an interface, so its getter may take locks of its own
             var scopes = token.Scopes;
@@ -44,6 +46,7 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
             // Grammar locks TokenizeLine but not this decode, and TMModel's thread and
             // ForceTokenization share one Tokenizer
             string tokenType;
+            
             lock (_decodeMap)
             {
                 tokenType = DecodeTextMateToken(_decodeMap, scopes);
@@ -60,7 +63,7 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
         return new LineTokens(tokens, offsetDelta + effectiveLine.Length, freshState);
     }
 
-    private string DecodeTextMateToken(DecodeMap decodeMap, List<string> scopes)
+    private string DecodeTextMateToken(DecodeMap decodeMap, IList<string> scopes)
     {
         var prevTokenScopes = decodeMap.PrevToken.Scopes;
         var prevTokenScopesLength = prevTokenScopes.Length;
@@ -69,6 +72,7 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
         var scopeTokensMaps = new Dictionary<int, Dictionary<int, bool>>();
         var prevScopeTokensMaps = new Dictionary<int, bool>();
         var sameAsPrev = true;
+        
         for (var level = 1/* deliberately skip scope 0 */; level < scopes.Count; level++)
         {
             var scope = scopes[level];
@@ -84,11 +88,12 @@ public class Tokenizer(IGrammar grammar) : ITokenizationSupport
                 sameAsPrev = false;
             }
 
-            var tokens = decodeMap.getTokenIds(scope);
+            var tokenIDs = decodeMap.getTokenIds(scope);
             prevScopeTokensMaps = new Dictionary<int, bool>(prevScopeTokensMaps);
-            foreach (var token in tokens)
+            
+            foreach (var tokenId in tokenIDs)
             {
-                prevScopeTokensMaps[token] = true;
+                prevScopeTokensMaps[tokenId] = true;
             }
             scopeTokensMaps[level] = prevScopeTokensMaps;
         }

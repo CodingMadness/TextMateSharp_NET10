@@ -14,7 +14,7 @@ internal sealed record BinaryToken(Index Start, Index End, int MetaDataAsPackedB
     Index IToken.End => End;
 }
 
-internal sealed record ScopeToken(Index Start, Index End, IEnumerable<string> Scopes) : IToken
+public record ScopeToken(Index Start, Index End, IList<string> Scopes) : IToken
 {
     Index IToken.Start { get; set; } = Start;
 
