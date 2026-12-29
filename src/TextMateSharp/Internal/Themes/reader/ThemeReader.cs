@@ -1,14 +1,22 @@
 using System.IO;
-using TextMateSharp.Internal.Parser.Json;
+using System.Text;
+using TextMateSharp.Internal.Parser;
 using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Themes.reader;
 
 public static class ThemeReader
 {
-    public static IRawTheme? ReadThemeSync(StreamReader reader)
+    /// <exception cref="InvalidDataException">The contents hold no JSON object at their root.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The contents are not valid JSON.</exception>
+    public static IRawTheme ReadThemeSync(StreamReader reader)
     {
-        var parser = new JSONPListParser<IRawTheme>(true);
-        return parser.Parse(reader);
+        var contents = reader.ReadToEnd();
+        var root = string.IsNullOrWhiteSpace(contents)
+            ? null
+            : RawReader<ThemeRaw>.ReadJson(Encoding.UTF8.GetBytes(contents));
+
+        return root as IRawTheme
+            ?? throw new InvalidDataException("The theme holds no JSON object at its root.");
     }
 }

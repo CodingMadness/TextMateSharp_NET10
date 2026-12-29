@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
 using TextMateSharp.Grammars.Resources;
-using TextMateSharp.Internal.Parser.Json;
 using CharacterPair = System.Collections.Generic.IList<char>;
 using StringPair = System.Collections.Generic.IList<string>;
 
@@ -58,60 +58,60 @@ public class LanguageConfiguration
 
     public static LanguageConfiguration? Parse(string jsonContent)
     {
-        var json = JSON.Parse(jsonContent);
-        if (json == null)
+        var json = JsonElementExtensions.ParseJson(jsonContent);
+        if (!json.HasValue)
             return null;
 
         var config = new LanguageConfiguration
         {
-            AutoCloseBefore = json["autoCloseBefore"]
+            AutoCloseBefore = json.Get("autoCloseBefore").GetText()
         };
 
         // Parse folding
-        var folding = json["folding"];
-        if (folding != null && !folding.IsNull)
+        var folding = json.Get("folding");
+        if (folding.HasValue)
         {
             config.Folding = ParseFolding(folding);
         }
 
         // Parse brackets
-        var brackets = json["brackets"];
-        if (brackets != null && brackets.IsArray)
+        var brackets = json.Get("brackets");
+        if (brackets.IsArray)
         {
             config.Brackets = ParseBrackets(brackets);
         }
 
         // Parse comments
-        var comments = json["comments"];
-        if (comments != null && !comments.IsNull)
+        var comments = json.Get("comments");
+        if (comments.HasValue)
         {
             config.Comments = ParseComments(comments);
         }
 
         // Parse autoClosingPairs
-        var autoClosingPairs = json["autoClosingPairs"];
-        if (autoClosingPairs != null && autoClosingPairs.IsArray)
+        var autoClosingPairs = json.Get("autoClosingPairs");
+        if (autoClosingPairs.IsArray)
         {
             config.AutoClosingPairs = ParseAutoClosingPairs(autoClosingPairs);
         }
 
         // Parse surroundingPairs
-        var surroundingPairs = json["surroundingPairs"];
-        if (surroundingPairs != null && surroundingPairs.IsArray)
+        var surroundingPairs = json.Get("surroundingPairs");
+        if (surroundingPairs.IsArray)
         {
             config.SurroundingPairs = ParseSurroundingPairs(surroundingPairs);
         }
 
         // Parse indentationRules
-        var indentationRules = json["indentationRules"];
-        if (indentationRules != null && !indentationRules.IsNull)
+        var indentationRules = json.Get("indentationRules");
+        if (indentationRules.HasValue)
         {
             config.IndentationRules = ParseIndentation(indentationRules);
         }
 
         // Parse onEnterRules
-        var onEnterRules = json["onEnterRules"];
-        if (onEnterRules != null && onEnterRules.IsArray)
+        var onEnterRules = json.Get("onEnterRules");
+        if (onEnterRules.IsArray)
         {
             config.EnterRules = ParseEnterRules(onEnterRules);
         }
@@ -119,74 +119,74 @@ public class LanguageConfiguration
         return config;
     }
 
-    private static Folding ParseFolding(JSONNode node)
+    private static Folding ParseFolding(JsonElement node)
     {
         var folding = new Folding
         {
-            OffSide = node["offSide"]
+            OffSide = node.Get("offSide").GetFlag()
         };
 
-        var markers = node["markers"];
-        if (markers != null && !markers.IsNull)
+        var markers = node.Get("markers");
+        if (markers.HasValue)
         {
             folding.Markers = new Markers
             {
-                Start = markers["start"],
-                End = markers["end"]
+                Start = markers.Get("start").GetText(),
+                End = markers.Get("end").GetText()
             };
         }
 
         return folding;
     }
 
-    private static StringPair[] ParseBrackets(JSONNode node)
+    private static StringPair[] ParseBrackets(JsonElement node)
     {
         var brackets = new List<StringPair>();
-        foreach (var bracketPair in node.Children)
+        foreach (var bracketPair in node.EnumerateArray())
         {
-            if (bracketPair.IsArray && bracketPair.Count >= 2)
+            if (bracketPair.IsArray && bracketPair.GetArrayLength() >= 2)
             {
-                brackets.Add([bracketPair[0]!.Value, bracketPair[1]!.Value]);
+                brackets.Add([bracketPair[0].GetText() ?? string.Empty, bracketPair[1].GetText() ?? string.Empty]);
             }
         }
         return brackets.ToArray();
     }
 
-    private static Comments ParseComments(JSONNode node)
+    private static Comments ParseComments(JsonElement node)
     {
         var comments = new Comments
         {
-            LineComment = node["lineComment"]
+            LineComment = node.Get("lineComment").GetText()
         };
 
-        var blockComment = node["blockComment"];
-        if (blockComment != null && blockComment.IsArray && blockComment.Count >= 2)
+        var blockComment = node.Get("blockComment");
+        if (blockComment.IsArray && blockComment.GetArrayLength() >= 2)
         {
             comments.BlockComment =
             [
-                blockComment[0]!.Value,
-                blockComment[1]!.Value
+                blockComment[0].GetText() ?? string.Empty,
+                blockComment[1].GetText() ?? string.Empty
             ];
         }
 
         return comments;
     }
 
-    private static AutoClosingPairs ParseAutoClosingPairs(JSONNode node)
+    private static AutoClosingPairs ParseAutoClosingPairs(JsonElement node)
     {
         var autoClosingPairs = new AutoClosingPairs();
         var charPairs = new List<CharacterPair>();
         var autoPairs = new List<AutoPair>();
 
-        foreach (var pairNode in node.Children)
+        foreach (var pairNode in node.EnumerateArray())
         {
             if (pairNode.IsArray)
             {
                 // It's a simple character pair like ["(", ")"]
                 var pair = new List<char>();
-                foreach (var charNode in pairNode.Children)
+                foreach (var charNode in pairNode.EnumerateArray())
                 {
-                    var value = charNode.Value;
+                    var value = charNode.GetText();
                     if (!string.IsNullOrEmpty(value))
                     {
                         pair.Add(value[0]);
@@ -202,17 +202,17 @@ public class LanguageConfiguration
                 // It's an object like {"open": "(", "close": ")", "notIn": ["string"]}
                 var autoPair = new AutoPair
                 {
-                    Open = (string?)pairNode["open"] ?? string.Empty,
-                    Close = (string?)pairNode["close"] ?? string.Empty
+                    Open = pairNode.Get("open").GetText() ?? string.Empty,
+                    Close = pairNode.Get("close").GetText() ?? string.Empty
                 };
 
-                var notInNodes = pairNode["notIn"];
-                if (notInNodes != null && notInNodes.IsArray)
+                var notInNodes = pairNode.Get("notIn");
+                if (notInNodes.IsArray)
                 {
                     var notIn = new List<string>();
-                    foreach (var notInNode in notInNodes.Children)
+                    foreach (var notInNode in notInNodes.EnumerateArray())
                     {
-                        notIn.Add(notInNode.Value);
+                        notIn.Add(notInNode.GetText() ?? string.Empty);
                     }
                     autoPair.NotIn = notIn;
                 }
@@ -227,18 +227,18 @@ public class LanguageConfiguration
         return autoClosingPairs;
     }
 
-    private static CharacterPair[] ParseSurroundingPairs(JSONNode node)
+    private static CharacterPair[] ParseSurroundingPairs(JsonElement node)
     {
         var surroundingPairs = new List<CharacterPair>();
 
-        foreach (var pairNode in node.Children)
+        foreach (var pairNode in node.EnumerateArray())
         {
             if (pairNode.IsArray)
             {
                 var pair = new List<char>();
-                foreach (var charNode in pairNode.Children)
+                foreach (var charNode in pairNode.EnumerateArray())
                 {
-                    var value = charNode.Value;
+                    var value = charNode.GetText();
                     if (!string.IsNullOrEmpty(value))
                     {
                         pair.Add(value[0]);
@@ -251,8 +251,8 @@ public class LanguageConfiguration
             }
             else if (pairNode.IsObject)
             {
-                string? open = pairNode["open"];
-                string? close = pairNode["close"];
+                string? open = pairNode.Get("open").GetText();
+                string? close = pairNode.Get("close").GetText();
                 if (!string.IsNullOrEmpty(open) && !string.IsNullOrEmpty(close))
                 {
                     surroundingPairs.Add(new char[] { open[0], close[0] });
@@ -263,38 +263,30 @@ public class LanguageConfiguration
         return surroundingPairs.ToArray();
     }
 
-    private static Indentation ParseIndentation(JSONNode node)
+    private static Indentation ParseIndentation(JsonElement node)
     {
         var indentation = new Indentation();
 
         // Handle both string format and object format with pattern property
-        indentation.Increase = GetPatternValue(node["increaseIndentPattern"]);
-        indentation.Decrease = GetPatternValue(node["decreaseIndentPattern"]);
-        indentation.Unindent = GetPatternValue(node["unIndentedLinePattern"]);
+        indentation.Increase = GetPatternValue(node.Get("increaseIndentPattern"));
+        indentation.Decrease = GetPatternValue(node.Get("decreaseIndentPattern"));
+        indentation.Unindent = GetPatternValue(node.Get("unIndentedLinePattern"));
 
         return indentation;
     }
 
-    private static string GetPatternValue(JSONNode? node)
+    private static string GetPatternValue(JsonElement node)
     {
-        if (node == null || node.IsNull)
-            return string.Empty;
-
-        if (node.IsString)
-            return node.Value;
-
-        var pattern = node["pattern"];
-        if (node.IsObject && pattern != null)
-            return pattern.Value;
-
-        return string.Empty;
+        // The pattern itself, or an object that holds it
+        var pattern = node.IsObject ? node.Get("pattern") : node;
+        return pattern.ValueKind == JsonValueKind.String ? pattern.GetString()! : string.Empty;
     }
 
-    private static EnterRules ParseEnterRules(JSONNode node)
+    private static EnterRules ParseEnterRules(JsonElement node)
     {
         var enterRules = new EnterRules();
 
-        foreach (var ruleNode in node.Children)
+        foreach (var ruleNode in node.EnumerateArray())
         {
             if (ruleNode.IsObject)
             {
@@ -305,20 +297,20 @@ public class LanguageConfiguration
         return enterRules;
     }
 
-    private static EnterRule ParseEnterRule(JSONNode node)
+    private static EnterRule ParseEnterRule(JsonElement node)
     {
         var rule = new EnterRule();
 
         // beforeText can be a string or an object with pattern
-        rule.BeforeText = GetPatternValue(node["beforeText"]);
-        rule.AfterText = GetPatternValue(node["afterText"]);
+        rule.BeforeText = GetPatternValue(node.Get("beforeText"));
+        rule.AfterText = GetPatternValue(node.Get("afterText"));
 
         // action is an object with indent/appendText
-        var action = node["action"];
-        if (action != null && !action.IsNull)
+        var action = node.Get("action");
+        if (action.HasValue)
         {
-            rule.ActionIndent = action["indent"];
-            rule.AppendText = action["appendText"];
+            rule.ActionIndent = action.Get("indent").GetText();
+            rule.AppendText = action.Get("appendText").GetText();
         }
 
         return rule;
@@ -464,39 +456,40 @@ public class LanguageSnippets
 
     public static LanguageSnippets? Parse(string jsonContent)
     {
-        var json = JSON.Parse(jsonContent);
-        if (json == null)
+        var json = JsonElementExtensions.ParseJson(jsonContent);
+        if (!json.HasValue)
             return null;
 
         var snippets = new LanguageSnippets();
 
-        foreach (var kvp in json.Linq)
+        if (!json.IsObject)
+            return snippets;
+
+        foreach (var property in json.EnumerateObject())
         {
             var snippet = new LanguageSnippet
             {
-                Prefix = kvp.Value["prefix"],
-                Description = kvp.Value["description"]
+                Prefix = property.Value.Get("prefix").GetText(),
+                Description = property.Value.Get("description").GetText()
             };
 
-            var body = kvp.Value["body"];
-            if (body != null)
+            var body = property.Value.Get("body");
+            if (body.IsArray)
             {
-                if (body.IsArray)
+                var bodyList = new List<string>();
+                foreach (var bodyNode in body.EnumerateArray())
                 {
-                    var bodyList = new List<string>();
-                    foreach (var bodyNode in body.Children)
-                    {
-                        bodyList.Add(bodyNode.Value);
-                    }
-                    snippet.Body = bodyList.ToArray();
+                    bodyList.Add(bodyNode.GetText() ?? string.Empty);
                 }
-                else if (body.IsString)
-                {
-                    snippet.Body = new string[] { body.Value };
-                }
+                snippet.Body = bodyList.ToArray();
+            }
+            else if (body.ValueKind == JsonValueKind.String)
+            {
+                snippet.Body = [body.GetString()!];
             }
 
-            snippets.Snippets.Add(kvp.Key, snippet);
+            // The last of two snippets with the same name wins
+            snippets.Snippets[property.Name] = snippet;
         }
 
         return snippets;
