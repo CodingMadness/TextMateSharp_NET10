@@ -10,7 +10,7 @@ namespace TextMateSharp.Internal.Grammars;
 
 public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
 {
-    private readonly Dictionary<string, IGrammar> _grammars = [];
+    private readonly Dictionary<string, Grammar> _grammars = [];
     private readonly Dictionary<string, IRawGrammar> _rawGrammars = [];
     private readonly Dictionary<string, ICollection<string>> _injectionGrammars = [];
 
@@ -22,7 +22,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
             field = value;
 
             foreach (var grammar in _grammars.Values)
-                ((Grammar)grammar).OnThemeChanged();
+                grammar.OnThemeChanged();
         }
     } = theme;
 
@@ -48,6 +48,22 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         return includedScopes;
     }
 
+    // Registers a grammar that is not made from a file. Returns the scopes that it includes.
+    internal ICollection<string> AddGrammar(Grammar grammar, ICollection<string>? injectionScopeNames)
+    {
+        var definition = grammar.Definition;
+
+        if (definition.ScopeName != grammar.ScopeName)
+        {
+            throw new ArgumentException(
+                $"The definition's scopeName '{definition.ScopeName}' is not the grammar's '{grammar.ScopeName}'.", nameof(grammar));
+        }
+
+        var includedScopes = AddGrammar(definition, injectionScopeNames);
+        _grammars.Add(grammar.ScopeName, grammar);
+        return includedScopes;
+    }
+
     public IRawGrammar? Lookup(string scopeName)
     {
         _rawGrammars.TryGetValue(scopeName, out var result);
@@ -67,7 +83,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         return Theme.Match(scopeNames);
     }
 
-    public IGrammar? GrammarForScopeName(
+    public Grammar? GrammarForScopeName(
         string scopeName,
         int initialLanguage,
         Dictionary<string, int>? embeddedLanguages,
@@ -83,14 +99,13 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
                 return null;
             }
 
-            value = new Grammar(
-                scopeName,
-                rawGrammar,
-                initialLanguage,
-                embeddedLanguages,
-                tokenTypes,
-                balancedBracketSelectors,
-                this, this);
+            value = new TextMateGrammar(scopeName, rawGrammar, new GrammarContext(this, this)
+            {
+                InitialLanguage = initialLanguage,
+                EmbeddedLanguages = embeddedLanguages,
+                TokenTypes = tokenTypes,
+                BalancedBracketSelectors = balancedBracketSelectors
+            });
 
             _grammars.Add(scopeName, value);
         }

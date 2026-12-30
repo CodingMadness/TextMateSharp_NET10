@@ -27,20 +27,44 @@ public class Registry(IRegistryOptions locator)
 
     public ICollection<string> ColorMap => syncRegistry.ColorMap;
 
-    public IGrammar? LoadGrammar(string initialScopeName)
+    public Grammar? LoadGrammar(string initialScopeName)
     {
         if (string.IsNullOrEmpty(initialScopeName))
             return null;
 
-        var remainingScopeNames = new List<string>
-        {
-            initialScopeName
-        };
+        LoadRawGrammars([initialScopeName], initialScopeName);
+        return GrammarForScopeName(initialScopeName);
+    }
 
-        var seenScopeNames = new List<string>
+    /// <summary>
+    /// Adds a grammar of your own kind, made by <paramref name="factory"/>, and loads the grammars it includes.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    /// A grammar with this scope name is already loaded, or the grammar's definition has another scope name.
+    /// </exception>
+    public Grammar AddGrammar(
+        Func<GrammarContext, Grammar> factory,
+        int initialLanguage = 0,
+        Dictionary<string, int>? embeddedLanguages = null)
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+
+        var grammar = factory(new GrammarContext(syncRegistry, syncRegistry)
         {
-            initialScopeName
-        };
+            InitialLanguage = initialLanguage,
+            EmbeddedLanguages = embeddedLanguages
+        });
+
+        var includedScopes = syncRegistry.AddGrammar(grammar, locator.GetInjections(grammar.ScopeName));
+        LoadRawGrammars(includedScopes, null);
+        return grammar;
+    }
+
+    // Loads the grammars and all that they include. Only a failure to load the required one is thrown.
+    private void LoadRawGrammars(IEnumerable<string> scopeNames, string? requiredScopeName)
+    {
+        var remainingScopeNames = new List<string>(scopeNames);
+        var seenScopeNames = new List<string>(remainingScopeNames);
 
         while (remainingScopeNames.Count > 0)
         {
@@ -73,16 +97,15 @@ public class Registry(IRegistryOptions locator)
             }
             catch (Exception e)
             {
-                if (scopeName.Equals(initialScopeName))
+                if (scopeName.Equals(requiredScopeName))
                 {
-                    throw new TMException("Unknown location for grammar <" + initialScopeName + ">", e);
+                    throw new TMException("Unknown location for grammar <" + requiredScopeName + ">", e);
                 }
             }
         }
-        return GrammarForScopeName(initialScopeName);
     }
 
-    public IGrammar? LoadGrammarFromPathSync(
+    public Grammar? LoadGrammarFromPathSync(
         string path,
         int initialLanguage,
         Dictionary<string, int>? embeddedLanguages)
@@ -99,12 +122,12 @@ public class Registry(IRegistryOptions locator)
         return GrammarForScopeName(scopeName, initialLanguage, embeddedLanguages);
     }
 
-    public IGrammar? GrammarForScopeName(string scopeName)
+    public Grammar? GrammarForScopeName(string scopeName)
     {
         return GrammarForScopeName(scopeName, 0, null);
     }
 
-    public IGrammar? GrammarForScopeName(string scopeName, int initialLanguage, Dictionary<string, int>? embeddedLanguages)
+    public Grammar? GrammarForScopeName(string scopeName, int initialLanguage, Dictionary<string, int>? embeddedLanguages)
     {
         return syncRegistry.GrammarForScopeName(
             scopeName,

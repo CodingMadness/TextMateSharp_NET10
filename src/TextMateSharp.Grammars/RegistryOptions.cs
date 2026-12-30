@@ -421,7 +421,7 @@ public class RegistryOptions : IRegistryOptions
         }
     }
 
-    private static bool HasGrammar(string id, List<Grammar> grammars)
+    private static bool HasGrammar(string id, List<GrammarContribution> grammars)
     {
         foreach (var grammar in grammars)
         {

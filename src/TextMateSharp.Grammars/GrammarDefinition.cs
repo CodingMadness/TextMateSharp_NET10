@@ -31,7 +31,8 @@ public class Language
     }
 }
 
-public class Grammar
+// A grammar as a package.json lists it, not to be confused with the Grammar that tokenizes
+public class GrammarContribution
 {
     // Null for a grammar that serves no language, such as one that is only injected or included
     public string? Language { get; set; }
@@ -49,7 +50,7 @@ public class Snippet
 public class Contributes
 {
     public List<Language>? Languages { get; set; }
-    public List<Grammar>? Grammars { get; set; }
+    public List<GrammarContribution>? Grammars { get; set; }
     public List<Snippet>? Snippets { get; set; }
 }
 
@@ -190,7 +191,7 @@ public class GrammarDefinition
             contributes.Grammars = [];
             foreach (var grammarNode in grammars.EnumerateArray())
             {
-                var grammar = new Grammar
+                var grammar = new GrammarContribution
                 {
                     Language = grammarNode.Get("language").Text,
                     ScopeName = grammarNode.Get("scopeName").Text ?? string.Empty,
