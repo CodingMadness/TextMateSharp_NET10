@@ -136,7 +136,7 @@ public abstract class Grammar : IRuleFactoryHelper
     /// <param name="lineText">The line, with or without its line break.</param>
     /// <param name="prevState">The state the previous line ended with, or null for the first line.</param>
     /// <param name="timeLimit">When to stop early, or null for no limit.</param>
-    public ITokenizeLineResult<ScopeToken> TokenizeScopeTokens(
+    public TokenizationResult<ScopeToken> TokenizeScopeTokens(
         LineText lineText, IStateStack? prevState = null, TimeSpan? timeLimit = null)
     {
         // return Tokenize<ScopeToken>(lineText, prevState, false, timeLimit);
@@ -148,7 +148,7 @@ public abstract class Grammar : IRuleFactoryHelper
 
     /// <summary>Tokenizes a line into tokens that carry their attributes as packed metadata.</summary>
     /// <inheritdoc cref="TokenizeScopeTokens" path="/param"/>
-    public ITokenizeLineResult<BinaryToken> TokenizeBinaryTokens(
+    public TokenizationResult<BinaryToken> TokenizeBinaryTokens(
         LineText lineText, IStateStack? prevState = null, TimeSpan? timeLimit = null)
     {
         lock (_tokenizeLock)
