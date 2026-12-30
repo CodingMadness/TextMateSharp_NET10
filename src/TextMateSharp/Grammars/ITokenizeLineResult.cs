@@ -1,12 +1,13 @@
 using System;
+using TextMateSharp.Internal.Grammars;
 
 namespace TextMateSharp.Grammars;
 
-public interface ITokenizeLineResult<out TTokenSpan> where TTokenSpan : allows ref struct
+public interface ITokenizeLineResult<TToken> where TToken : IToken
 {
-    TTokenSpan Tokens { get; }
+    ReadOnlyMemory<TToken> Tokens { get; }
     IStateStack RuleStack { get; }
     bool StoppedEarly { get; }
-    int StopOffset { get; }
-    IStateStack EndState { get; }
+    int? StopOffset { get; }
+    IStateStack EndStateStack { get; }
 }

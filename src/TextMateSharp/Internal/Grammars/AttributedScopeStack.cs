@@ -6,7 +6,7 @@ using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
 
-internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEqualityOperators<AttributedScopeStack, AttributedScopeStack, bool>
+public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEqualityOperators<AttributedScopeStack, AttributedScopeStack, bool>
 {
     internal AttributedScopeStack? Parent { get; }
     internal string ScopePath { get; }
@@ -208,9 +208,9 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
 
         // Find the first themeData that matches
         var themeDataList = basicScopeAttributes.ThemeData;
-        for (var i = 0; i < themeDataList.Count; i++)
+        
+        foreach (var themeData in themeDataList)
         {
-            var themeData = themeDataList[i];
             if (Matches(scopesList, themeData.parentScopes))
             {
                 fontStyle = themeData.fontStyle;

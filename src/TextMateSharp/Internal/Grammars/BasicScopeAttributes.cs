@@ -3,7 +3,7 @@ using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
 
-internal sealed class BasicScopeAttributes
+public sealed class BasicScopeAttributes
 {
     internal int LanguageId { get; private set; }
     internal int TokenType { get; private set; } /* OptionalStandardTokenType */

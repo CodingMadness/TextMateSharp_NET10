@@ -14,12 +14,12 @@ public class Tokenizer(Grammar grammar) : ITokenizationSupport
         return new TMState(null, null);
     }
 
-    public LineTokenBuilder Tokenize(LineText line, TMState? state, TimeSpan timeLimit)
+    public AllLineTokenBuilder<> Tokenize(LineText line, TMState? state, TimeSpan timeLimit)
     {
         return Tokenize(line, state, 0, 0, timeLimit);
     }
 
-    public LineTokenBuilder Tokenize(LineText line, TMState? state, int offsetDelta, int maxLen, TimeSpan timeLimit)
+    public AllLineTokenBuilder<> Tokenize(LineText line, TMState? state, int offsetDelta, int maxLen, TimeSpan timeLimit)
     {
         var freshState = state != null ? state.Clone() : GetInitialState();
 
@@ -60,7 +60,7 @@ public class Tokenizer(Grammar grammar) : ITokenizationSupport
                 lastTokenType = tokenType;
             }
         }
-        return new LineTokenBuilder(tokens, offsetDelta + effectiveLine.Length, freshState);
+        return new AllLineTokenBuilder<>(tokens, offsetDelta + effectiveLine.Length, freshState);
     }
 
     private string DecodeTextMateToken(DecodeMap decodeMap, IList<string> scopes)

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TextMateSharp.Internal.Grammars;
 
-internal sealed class TokenTypeMatcher
+public sealed class TokenTypeMatcher
 {
     internal int Type { get; }
     internal Func<List<string>, bool> Matcher { get; }

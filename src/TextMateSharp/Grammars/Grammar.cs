@@ -7,8 +7,6 @@ using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Parser;
 using TextMateSharp.Internal.Rules;
 using TextMateSharp.Internal.Types;
-using TextMateSharp.Themes;
-using Lock = System.Threading.Lock;
 
 namespace TextMateSharp.Grammars;
 
@@ -23,7 +21,7 @@ public abstract class Grammar : IRuleFactoryHelper
     private readonly Lazy<IRawGrammar> _initializedDefinition;
     private readonly BasicScopeAttributesProvider _basicScopeAttributesProvider;
     private readonly List<TokenTypeMatcher> _tokenTypeMatchers;
-    private readonly Lock _tokenizeLock = new();
+    private readonly System.Threading.Lock _tokenizeLock = new();
     private readonly Dictionary<RuleId, Rule> _ruleId2desc = [];
     private readonly Dictionary<string, IRawGrammar> _includedGrammars = [];
     private readonly List<LineTokenizer> _tokenizers = [];
@@ -93,19 +91,20 @@ public abstract class Grammar : IRuleFactoryHelper
         if (tokenTypes == null)
             return [];
 
-        var result = new List<TokenTypeMatcher>(tokenTypes.Keys.Count);
-        foreach (var selector in tokenTypes.Keys)
-        {
-            foreach (var matcher in Internal.Matcher.Matcher.CreateMatchers(selector))
-            {
-                result.Add(new TokenTypeMatcher(tokenTypes[selector], matcher.Matcher));
-            }
-        }
+        List<TokenTypeMatcher> result =
+        [
+            with(tokenTypes.Keys.Count),
+
+            .. from selector in tokenTypes.Keys
+            from matcher in Internal.Matcher.Matcher.CreateMatchers(selector)
+            select new TokenTypeMatcher(tokenTypes[selector], matcher.Matcher)
+        ];
 
         return result;
     }
 
-    private static void CollectInjections(List<Injection> result, string selector, IRawRule rule, IRuleFactoryHelper ruleFactoryHelper, IRawGrammar grammar)
+    private static void CollectInjections(List<Injection> result, string selector, IRawRule rule,
+        IRuleFactoryHelper ruleFactoryHelper, IRawGrammar grammar)
     {
         var repository = grammar.Repository;
 
@@ -132,38 +131,37 @@ public abstract class Grammar : IRuleFactoryHelper
             _isCompiling = false;
         }
     }
-    
+
     /// <summary>Tokenizes a line into tokens that carry their scope names.</summary>
     /// <param name="lineText">The line, with or without its line break.</param>
     /// <param name="prevState">The state the previous line ended with, or null for the first line.</param>
     /// <param name="timeLimit">When to stop early, or null for no limit.</param>
-    public ITokenizeLineResult<ReadOnlySpan<ScopeToken>> TokenizeScopeTokens(
+    public ITokenizeLineResult<ScopeToken> TokenizeScopeTokens(
         LineText lineText, IStateStack? prevState = null, TimeSpan? timeLimit = null)
     {
-        return Tokenize<ScopeToken>(lineText, prevState, false, timeLimit);
+        // return Tokenize<ScopeToken>(lineText, prevState, false, timeLimit);
+        lock (_tokenizeLock)
+        {
+            return TokenizeCore<ScopeToken>(lineText, (StateStack?)prevState, false, timeLimit ?? TimeSpan.MaxValue);
+        }
     }
 
     /// <summary>Tokenizes a line into tokens that carry their attributes as packed metadata.</summary>
     /// <inheritdoc cref="TokenizeScopeTokens" path="/param"/>
-    public ITokenizeLineResult<ReadOnlySpan<BinaryToken>> TokenizeBinaryTokens(
+    public ITokenizeLineResult<BinaryToken> TokenizeBinaryTokens(
         LineText lineText, IStateStack? prevState = null, TimeSpan? timeLimit = null)
     {
-        return Tokenize<BinaryToken>(lineText, prevState, true, timeLimit);
-    }
-
-    private LineResult<TToken> Tokenize<TToken>(LineText lineText, IStateStack? prevState, bool emitBinaryTokens, TimeSpan? timeLimit)
-        where TToken : struct, IToken
-    {
-        // The grammar is compiled lazily on first use, and its rules cache and mutate their
-        // compiled patterns while tokenizing, so tokenizing is serialized per grammar instance.
-        // This lets the same grammar be shared by several threads (e.g. several editors).
         lock (_tokenizeLock)
         {
-            return TokenizeCore<TToken>(lineText, (StateStack?)prevState, emitBinaryTokens, timeLimit ?? TimeSpan.MaxValue);
+            return TokenizeCore<BinaryToken>(lineText, (StateStack?)prevState, true, timeLimit ?? TimeSpan.MaxValue);
         }
     }
 
-    private LineResult<TToken> TokenizeCore<TToken>(LineText lineText, StateStack? prevState, bool emitBinaryTokens, TimeSpan timeLimit)
+
+    private TokenizationResult<TToken> TokenizeCore<TToken>(
+        LineText lineText, 
+        StateStack? prevState,
+        bool emitBinaryTokens, TimeSpan timeLimit)
         where TToken : struct, IToken
     {
         var rootId = _rootId ??= CompileRootRule();
@@ -184,8 +182,7 @@ public abstract class Grammar : IRuleFactoryHelper
             // The root rule has no name when the grammar file has no scopeName
             string rootScopeName = GetRule(rootId)?.GetName(ReadOnlyMemory<char>.Empty, null) ?? ScopeName;
 
-            BasicScopeAttributes rawRootMetadata =
-                _basicScopeAttributesProvider.GetBasicScopeAttributes(rootScopeName);
+            BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes(rootScopeName);
             int rootMetadata = AttributedScopeStack.MergeAttributes(defaultMetadata, null, rawRootMetadata);
 
             // One root scope node per grammar and attributes: the scope nodes pushed under it are reused across
@@ -209,36 +206,31 @@ public abstract class Grammar : IRuleFactoryHelper
 
         // The rules need a line break at the end. The copy is a string, not an array: the scanners
         // reuse each regex's last result only for immutable (string-backed) text.
-        var data = lineText.Data;
+        var data = lineText.Memory.Span;
         bool hasLineBreak = data is [.., '\n'];
+        
         ReadOnlyMemory<char> effectiveLineText =
             !hasLineBreak ? string.Concat(data, "\n").AsMemory()
             : lineText.IsEmpty ? data.ToString().AsMemory() // a line made from a span has no memory
             : lineText.Memory;
 
         int lineLength = effectiveLineText.Length;
-        LineTokenBuilder lineTokenBuilder = new(emitBinaryTokens, _tokenTypeMatchers, _context.BalancedBracketSelectors);
+        //ScopeTokenBuilder lineTokenBuilder = new(emitBinaryTokens, _tokenTypeMatchers, _context.BalancedBracketSelectors);
 
-        var tokenizeResult = LineTokenizer.TokenizeString(this, effectiveLineText, isFirstLine,
-            0, prevState, lineTokenBuilder,
+        LineTokenBuilder<TToken> tokenBuilder 
+            = TokenBuilderFactory.CreateTokenBuilder<TToken>(lineLength, emitBinaryTokens, _tokenTypeMatchers, _context.BalancedBracketSelectors);
+
+        var tokenizeResult = LineTokenizer.TokenizeString(
+            this, 
+            effectiveLineText, isFirstLine,
+            0, prevState, tokenBuilder,
             true, timeLimit);
 
-        var built = lineTokenBuilder.GetResult(tokenizeResult.Stack, lineLength);
-        var tokens = new TToken[built.Length];
-        for (var i = 0; i < tokens.Length; i++)
-            tokens[i] = (TToken)built[i];
+        var built = tokenBuilder.GetResult(tokenizeResult.Stack, lineLength);
 
-        return new LineResult<TToken>(tokens, tokenizeResult.Stack, tokenizeResult.StoppedEarly);
-    }
-
-    private sealed class LineResult<TToken>(TToken[] tokens, IStateStack endState, bool stoppedEarly)
-        : ITokenizeLineResult<ReadOnlySpan<TToken>>
-    {
-        public ReadOnlySpan<TToken> Tokens => tokens;
-        public IStateStack RuleStack => endState;
-        public IStateStack EndState => endState;
-        public bool StoppedEarly => stoppedEarly;
-        public int StopOffset => tokens is [.., { } last] ? ((IToken)last).End : 0;
+        //tokens, tokenizeResult.Stack, tokenizeResult.StoppedEarly
+        return new TokenizationResult<TToken>(null, tokenizeResult.Stack, built.asm, prevState,
+            tokenizeResult.StoppedEarly);
     }
 
     // The definition as created, before the engine adds its $self and $base rules to a copy of it
@@ -264,7 +256,7 @@ public abstract class Grammar : IRuleFactoryHelper
 
                 // add injections from the current grammar
                 var rawInjections = grammar.Injections;
-            
+
                 if (rawInjections != null)
                 {
                     foreach (var expression in rawInjections.Keys)
@@ -357,6 +349,7 @@ public abstract class Grammar : IRuleFactoryHelper
 
             return _includedGrammars[scopeName];
         }
+
         return null;
     }
 
