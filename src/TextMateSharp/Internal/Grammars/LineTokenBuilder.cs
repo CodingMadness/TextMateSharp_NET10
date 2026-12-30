@@ -1,15 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
-
-public readonly record struct ScopeToken(int Start, int End, IList<string> Scopes) : IToken;
-
-public readonly record struct BinaryToken(int Start, int End, int Metadata) : IToken;
 
 public interface IToken
 {
@@ -18,6 +15,10 @@ public interface IToken
     int Length => End - Start;
     bool StartAtLastChar(int sourceLen) => Start == sourceLen - 1;
 }
+
+public readonly record struct ScopeToken(int Start, int End, IList<string> Scopes) : IToken;
+
+public readonly record struct BinaryToken(int Start, int End, int Metadata) : IToken;
 
 internal sealed class LineTokenBuilder
 {
@@ -50,20 +51,21 @@ internal sealed class LineTokenBuilder
             var metadata = scopesList.TokenAttributes;
             var containsBalancedBrackets = _balancedBracketSelectors?.MatchesAlways;
 
-            if (_tokenTypeOverrides.Count > 0
-                || (_balancedBracketSelectors != null
-                    && !_balancedBracketSelectors.MatchesAlways
-                    && !_balancedBracketSelectors.MatchesNever))
+            if (_tokenTypeOverrides.Count > 0 || _balancedBracketSelectors is { MatchesAlways: false, MatchesNever: false })
             {
                 var scopes2 = scopesList.ScopeNames;
 
-                foreach (var tokenType in _tokenTypeOverrides)
-                {
-                    if (tokenType.Matcher(scopes2))
-                    {
-                        metadata = EncodedTokenAttributes.Define(metadata, 0, tokenType.Type, null, FontStyle.NotSet, 0, 0);
-                    }
-                }
+                metadata = _tokenTypeOverrides.Where(tokenType => tokenType.Matcher(scopes2)).Aggregate(metadata,
+                    (current, tokenType) =>
+                        EncodedTokenAttributes.Define(
+                            current, 
+                            0,
+                            tokenType.Type,
+                            null,
+                            FontStyle.NotSet,
+                            0,
+                            0));
+                
                 if (_balancedBracketSelectors != null)
                     containsBalancedBrackets = _balancedBracketSelectors.Match(scopes2);
             }

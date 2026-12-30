@@ -81,7 +81,7 @@ public interface IGrammar
                 true, timeLimit);
 
             var result = lineTokenBuilder.GetResult(tokenizeResult.Stack, lineLength);
-            return new TokenizeLineResult(result, tokenizeResult.Stack, tokenizeResult.StoppedEarly);
+            return new TokenizationResult(result, tokenizeResult.Stack, tokenizeResult.StoppedEarly);
         }
     }
     

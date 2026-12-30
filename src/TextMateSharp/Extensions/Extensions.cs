@@ -5,8 +5,6 @@ global using CharSpan = DotNext.Runtime.ReadOnlyValueReference<char>;
 global using IntSpan = DotNext.Runtime.ReadOnlyValueReference<int>;
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using DotNext.Runtime;
 using TextMateSharp.Internal.Grammars;
 
 namespace TextMateSharp.Extensions;
@@ -39,23 +37,6 @@ public static class Extensions
             {
                 tokens.Add(token);
             }
-        }
-    }
-
-    extension<T>(ReadOnlySpan<T> span) where T : unmanaged
-    {
-        public ReadOnlyValueReference<T> AsValueRef()
-        {
-            scoped ref readonly var firstItem = ref MemoryMarshal.GetReference(span);
-            ReadOnlyValueReference<T> toConvert = new(firstItem, in firstItem);
-            return toConvert;
-        }
-    }
-    extension<T>(ReadOnlyValueReference<T> span) where T : unmanaged
-    {
-        public ReadOnlySpan<T> AsSpan(int length)
-        {
-            return MemoryMarshal.CreateReadOnlySpan(in span.Value, length);
         }
     }
 }
