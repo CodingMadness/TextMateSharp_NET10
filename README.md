@@ -76,7 +76,7 @@ class Program
             textLines.Add("{");
             textLines.Add("}");
 
-            IGrammar grammar = registry.LoadGrammar("source.cs");
+            Grammar? grammar = registry.LoadGrammar("source.cs");
 
             IStateStack? ruleStack = null;
 

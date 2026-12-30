@@ -16,7 +16,7 @@ public interface ITMModel : IDisposable
     /// Gets or sets the grammar used for tokenization, or null if no grammar is set.
     /// Changing the grammar will invalidate existing tokens and trigger re-tokenization.
     /// </summary>
-    IGrammar? Grammar { get; set; }
+    Grammar? Grammar { get; set; }
 
     /// <summary>
     /// Registers a listener to be notified when tokens change in the model.

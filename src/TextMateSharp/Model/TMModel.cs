@@ -44,7 +44,7 @@ public class TMModel : ITMModel
 {
     private const int MAX_LEN_TO_TOKENIZE = 10000;
     private static readonly TimeSpan GrammarCompilingPollInterval = TimeSpan.FromMilliseconds(10);
-    private IGrammar? _grammar;
+    private Grammar? _grammar;
     private readonly List<IModelTokensChangedListener> listeners;
     private Tokenizer? _tokenizer;
     private TokenizerThread? _thread;
@@ -343,7 +343,7 @@ public class TMModel : ITMModel
 
                     // Snapshot _grammar under lock so we get a consistent read.
                     // SetGrammar can change _grammar on the UI thread at any time.
-                    IGrammar? grammar;
+                    Grammar? grammar;
 
                     lock (model._lock)
                     {
@@ -530,7 +530,7 @@ public class TMModel : ITMModel
             // references. SetGrammar can null _grammar/_tokenizer on the UI
             // thread at any time. _lines is assigned once in the constructor
             // but we snapshot for consistency and to avoid repeated field reads
-            IGrammar? grammar;
+            Grammar? grammar;
             Tokenizer? tokenizer;
             IModelLines lines;
             int expectedGrammarEpoch;
@@ -714,7 +714,7 @@ public class TMModel : ITMModel
         }
     }
 
-    public IGrammar? Grammar
+    public Grammar? Grammar
     {
         get
         {
