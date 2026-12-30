@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using CommunityToolkit.HighPerformance.Helpers;
 using DotNext.Runtime;
-using TextMateSharp.Extensions;
+using TextMateSharp.Helpers;
 
 namespace TextMateSharp.Grammars;
 
@@ -14,14 +14,14 @@ namespace TextMateSharp.Grammars;
 public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineText, LineText, bool>
 {
     private readonly ReadOnlyMemory<char> _memory;
-    private readonly ReadOnlyValueReference<char> _actualSpan;
+    private readonly CharSpan _mimicSpan;
     private readonly int TextLength;
 
-    public ReadOnlySpan<char> Data => _memory.IsEmpty ? _actualSpan.AsSpan(TextLength) : _memory.Span;
+    public ReadOnlySpan<char> Data => _memory.IsEmpty ? _mimicSpan.AsSpan(TextLength) : _memory.Span;
     
-    private LineText(ReadOnlyValueReference<char> actualSpan, int textLength)
+    private LineText(CharSpan mimicSpan, int textLength)
     {
-        _actualSpan = actualSpan;
+        _mimicSpan = mimicSpan;
         TextLength = textLength;
     }
     
@@ -51,7 +51,7 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
 
     public static implicit operator ReadOnlyMemory<char>(LineText lineText) => lineText._memory;
     
-    public static implicit operator ReadOnlySpan<char>(LineText lineText) => lineText._actualSpan;
+    public static implicit operator ReadOnlySpan<char>(LineText lineText) => lineText._mimicSpan;
 
     public bool Equals(LineText other)
     {
@@ -71,6 +71,8 @@ public readonly struct LineText : IEquatable<LineText>, IEqualityOperators<LineT
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(Memory.Span);
+        //this should work! it is a function inside "CommunityToolkit.HighPerformance" but for some reason it is not recognized, investigate later!
+        //return HashCode.Combine(Memory.Span);
+        return -1;
     }
 }

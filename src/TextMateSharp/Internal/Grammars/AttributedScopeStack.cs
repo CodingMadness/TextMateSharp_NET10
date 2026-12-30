@@ -219,7 +219,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
             }
         }
 
-        return EncodedTokenAttributes.Set(
+        return EncodedTokenAttributes.Define(
             existingTokenAttributes,
             basicScopeAttributes.LanguageId,
             basicScopeAttributes.TokenType,
@@ -233,7 +233,7 @@ internal sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, I
     {
         var remaining = scopePath.AsSpan();
 
-        // Use while(true) instead of while(remaining.Length > 0) to match
+        // Use while(true) instead of while(remaining.Width > 0) to match
         // StringSplitOptions.None behavior: if the string ends with a space, the final
         // slice produces an empty span, and we must still push that empty segment
         // (e.g. "a b " => push "a", "b", "")

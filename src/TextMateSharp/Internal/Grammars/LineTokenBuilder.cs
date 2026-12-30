@@ -7,13 +7,19 @@ using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
 
-public readonly record struct ScopeToken(Index Start, IList<string> Scopes) : IToken;
-public readonly record struct TMToken(Index Start, IList<string> Scopes) : IToken;
-internal readonly record struct BinaryToken(Index Start, int Metadata) : IToken;
+public readonly record struct ScopeToken(int Start, int End, IList<string> Scopes) : IToken;
 
-// public interface IToken { int Start { get; } }
+public readonly record struct BinaryToken(int Start, int End, int Metadata) : IToken;
 
-internal sealed class LineTokens
+public interface IToken
+{
+    int Start { get; init; }
+    int End { get; }
+    int Length => End - Start;
+    bool StartAtLastChar(int sourceLen) => Start == sourceLen - 1;
+}
+
+internal sealed class LineTokenBuilder
 {
     // used only if _emitBinaryTokens is false.
     private readonly List<IToken> _tokens;
@@ -23,7 +29,7 @@ internal sealed class LineTokens
     private readonly List<TokenTypeMatcher> _tokenTypeOverrides;
     private readonly BalancedBracketSelectors? _balancedBracketSelectors;
 
-    internal LineTokens(
+    internal LineTokenBuilder(
         bool emitBinaryTokens,
         List<TokenTypeMatcher> tokenTypeOverrides,
         BalancedBracketSelectors? balancedBracketSelectors)
@@ -34,7 +40,7 @@ internal sealed class LineTokens
         _balancedBracketSelectors = balancedBracketSelectors;
     }
 
-    internal void ProduceFromScopes(AttributedScopeStack scopesList, int endIndex)
+    internal void BuildTokensFromScopes(AttributedScopeStack scopesList, int endIndex)
     {
         if (_lastTokenEndIndex >= endIndex)
             return;
@@ -55,7 +61,7 @@ internal sealed class LineTokens
                 {
                     if (tokenType.Matcher(scopes2))
                     {
-                        metadata = EncodedTokenAttributes.Set(metadata, 0, tokenType.Type, null, FontStyle.NotSet, 0, 0);
+                        metadata = EncodedTokenAttributes.Define(metadata, 0, tokenType.Type, null, FontStyle.NotSet, 0, 0);
                     }
                 }
                 if (_balancedBracketSelectors != null)
@@ -64,7 +70,7 @@ internal sealed class LineTokens
 
             if (containsBalancedBrackets is not null && (bool)containsBalancedBrackets)
             {
-                metadata = EncodedTokenAttributes.Set(
+                metadata = EncodedTokenAttributes.Define(
                     metadata, 0, OptionalStandardTokenType.NotSet,
                     containsBalancedBrackets, FontStyle.NotSet, 0, 0);
             }
@@ -100,8 +106,8 @@ internal sealed class LineTokens
             if (_tokens.Count == 0)
             {
                 _lastTokenEndIndex = -1;
-                ProduceFromScopes(stack.ContentNameScopesList, lineLength);
-                _tokens[fromEnd].Start = 0;
+                BuildTokensFromScopes(stack.ContentNameScopesList, lineLength);
+               // _tokens[fromEnd] = (_tokens[fromEnd] as ScopeToken) with { Start = 0 };
             }
         }
         return CollectionsMarshal.AsSpan(_tokens);

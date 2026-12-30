@@ -29,7 +29,7 @@ public interface IGrammar
 
                 var defaultTheme = rawDefaultMetadata.ThemeData[0];
 
-                int defaultMetadata = EncodedTokenAttributes.Set(0, rawDefaultMetadata.LanguageId,
+                int defaultMetadata = EncodedTokenAttributes.Define(0, rawDefaultMetadata.LanguageId,
                     rawDefaultMetadata.TokenType, null, defaultTheme.fontStyle, defaultTheme.foreground,
                     defaultTheme.background);
 
@@ -74,13 +74,13 @@ public interface IGrammar
             }
 
             int lineLength = effectiveLineText.Length;
-            LineTokens lineTokens = new(emitBinaryTokens, _tokenTypeMatchers, balancedBracketSelectors);
+            LineTokenBuilder lineTokenBuilder = new(emitBinaryTokens, _tokenTypeMatchers, balancedBracketSelectors);
 
             var tokenizeResult = LineTokenizer.TokenizeString(this, effectiveLineText, isFirstLine,
-                0, prevState, lineTokens,
+                0, prevState, lineTokenBuilder,
                 true, timeLimit);
 
-            var result = lineTokens.GetResult(tokenizeResult.Stack, lineLength);
+            var result = lineTokenBuilder.GetResult(tokenizeResult.Stack, lineLength);
             return new TokenizeLineResult(result, tokenizeResult.Stack, tokenizeResult.StoppedEarly);
         }
     }

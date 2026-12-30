@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using DotNext.Buffers;
-using TextMateSharp.Extensions;
+using TextMateSharp.Helpers;
 
 namespace TextMateSharp.Model;
 

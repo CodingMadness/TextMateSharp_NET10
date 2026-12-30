@@ -3,9 +3,9 @@ using TextMateSharp.Grammars;
 
 namespace TextMateSharp.Model;
 
-public interface ITokenizationSupport
+public interface ITokenizationSupport<TTokenizeLineResult> where TTokenizeLineResult : ITokenizeLineResult<TTokenizeLineResult>
 {
-    TMState GetInitialState();
-    LineTokens Tokenize(LineText line, TMState? state, TimeSpan timeLimit);
-    LineTokens Tokenize(LineText line, TMState? state, int offsetDelta, int maxLen, TimeSpan timeLimit);
+    TTokenizeLineResult GetInitialState();
+    TTokenizeLineResult Tokenize(LineText line, TTokenizeLineResult? state, TimeSpan timeLimit);
+    TTokenizeLineResult TokenizeLineText(LineText line, TTokenizeLineResult? state, int offsetDelta, int maxLen, TimeSpan timeLimit);
 }

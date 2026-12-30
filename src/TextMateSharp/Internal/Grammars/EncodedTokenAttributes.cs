@@ -52,7 +52,7 @@ public static class EncodedTokenAttributes
         return (int)((unitValue & MetadataConsts.BACKGROUND_MASK) >> MetadataConsts.BACKGROUND_OFFSET);
     }
 
-    public static int Set(
+    public static int Define(
         int metadata,
         int languageId,
         /*OptionalStandardTokenType*/ int tokenType,

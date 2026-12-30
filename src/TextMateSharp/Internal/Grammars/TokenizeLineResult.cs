@@ -1,22 +1,14 @@
 using System;
 using System.Collections.Generic;
-using TextMateSharp.Extensions;
+using DotNext.Runtime;
 using TextMateSharp.Grammars;
 
 namespace TextMateSharp.Internal.Grammars;
 
-internal sealed class TokenizeLineResult : ITokenizeLineResult
+internal readonly record struct TokenizationResult<TToken>(int StopOffset, IStateStack EndState, ValueReference<TToken> TokensRef, IStateStack RuleStack, bool StoppedEarly)
+    : ITokenizeLineResult<ReadOnlySpan<TToken>> where  TToken : IToken
 {
-    public PooledITokens ITokens { get; }
-    public IStateStack RuleStack { get; }
-    public bool StoppedEarly { get; private set; }
-    
-    internal TokenizeLineResult(ReadOnlySpan<IToken> tokens, IStateStack ruleStack, bool stoppedEarly)
-    {
-        ITokens = new(){Capacity =  tokens.Length};
-        IList<IToken> tokenList = ITokens;
-        tokenList.CopyFrom(tokens);
-        RuleStack = ruleStack;
-        StoppedEarly = stoppedEarly;
-    }
+    public ReadOnlySpan<TToken> Tokens => TokensRef;
 }
+
+ 

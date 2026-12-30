@@ -1,5 +1,3 @@
-global using PooledITokens = DotNext.Buffers.PoolingArrayBufferWriter<TextMateSharp.Grammars.IToken>;
-global using PooledScopeTokens = DotNext.Buffers.PoolingArrayBufferWriter<TextMateSharp.Grammars.IToken>;
 global using PooledDelegates = DotNext.Buffers.PoolingArrayBufferWriter<System.Func<System.Collections.Generic.IList<string>, bool>>;
 
 
@@ -9,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using DotNext.Runtime;
-using TextMateSharp.Grammars;
+using TextMateSharp.Internal.Grammars;
 
 namespace TextMateSharp.Extensions;
 
@@ -33,7 +31,7 @@ public static class Extensions
     extension(IList<IToken> tokens)
     {
         public bool HasMetaData(int metaData, Index current) =>
-            tokens.Count > 0 && tokens[current].Start.Value == metaData;
+            tokens.Count > 0 && tokens[current].Start == metaData;
 
         public void CopyFrom(ReadOnlySpan<IToken> tokensAsSpan)
         {
