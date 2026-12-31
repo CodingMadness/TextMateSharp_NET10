@@ -48,7 +48,7 @@ internal static class StringUtils
     /// <remarks>Valid hexadecimal color values can be specified in shorthand (#rgb, #rgba) or full
     /// (#rrggbb, #rrggbbaa) formats. The method checks for the presence of valid hexadecimal digits in the
     /// appropriate positions based on the length of the input string.</remarks>
-    /// <param name="hex">The hexadecimal color string to validate. The string must begin with a '#' character and may be in the
+    /// <param Name="hex">The hexadecimal color string to validate. The string must begin with a '#' character and may be in the
     /// formats #rgb, #rgba, #rrggbb, or #rrggbbaa.</param>
     /// <returns>true if the specified string is a valid hexadecimal color; otherwise, false.</returns>
     internal static bool IsValidHexColor([NotNullWhen(true)] string? hex)
@@ -92,9 +92,9 @@ internal static class StringUtils
     /// <remarks>Valid hexadecimal digits are 0-9, A-F, and a-f. The method does not validate the
     /// bounds of the substring; callers should ensure that Start and count specify a valid range within the
     /// string.</remarks>
-    /// <param name="hex">The string to evaluate for valid hexadecimal digits.</param>
-    /// <param name="startIndex">The zero-based index at which to begin evaluating the substring within the hexadecimal string.</param>
-    /// <param name="count">The number of characters to evaluate from the starting index.</param>
+    /// <param Name="hex">The string to evaluate for valid hexadecimal digits.</param>
+    /// <param Name="startIndex">The zero-based Index at which to begin evaluating the substring within the hexadecimal string.</param>
+    /// <param Name="count">The number of characters to evaluate from the starting Index.</param>
     /// <returns>true if all characters in the specified substring are valid hexadecimal digits; otherwise, false.</returns>
     private static bool HasHexDigits(string hex, int startIndex, int count)
     {
@@ -123,7 +123,7 @@ internal static class StringUtils
     ///     3. using uint avoids branching on negative values and keeps the comparisons simple
     /// </para>
     /// </remarks>
-    /// <param name="c">The character to evaluate as a hexadecimal digit.</param>
+    /// <param Name="c">The character to evaluate as a hexadecimal digit.</param>
     /// <returns>true if the character is a valid hexadecimal digit (0-9, A-F, or a-f); otherwise, false.</returns>
     private static bool IsHexDigit(char c)
     {

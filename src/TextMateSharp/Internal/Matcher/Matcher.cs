@@ -2,14 +2,14 @@
 
 namespace TextMateSharp.Internal.Matcher;
 
-internal class Matcher
+internal static class Matcher
 {
     internal static IList<PriorityBasedMatcher<IList<string>>> CreateMatchers(string selector)
     {
         return CreateMatchers(selector, NameMatcher.Default);
     }
 
-    public static IList<PriorityBasedMatcher<IList<string>>> CreateMatchers(string selector, IMatchesName<IList<string>> matchesName)
+    internal static IList<PriorityBasedMatcher<IList<string>>> CreateMatchers(string selector, IMatchesName<IList<string>> matchesName)
     {
         return new MatcherBuilder<IList<string>>(selector, matchesName).Results;
     }

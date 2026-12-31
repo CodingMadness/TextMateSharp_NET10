@@ -488,7 +488,7 @@ public class LanguageSnippets
                 snippet.Body = [body.GetString()!];
             }
 
-            // The last of two snippets with the same name wins
+            // The last of two snippets with the same Name wins
             snippets.Snippets[property.Name] = snippet;
         }
 

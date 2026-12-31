@@ -4,23 +4,24 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using TextMateSharp.Grammars;
+using TextMateSharp.Internal.Grammars;
 
 namespace TextMateSharp.Model;
 
 /// <summary>
-/// Represents a tokenization model that manages the tokenization of lines of text using a specified grammar.
+/// Represents a tokenization model that manages the tokenization of lines of text using a specified grammarBase.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The TMModel class provides mechanisms for tokenizing text lines based on a grammar,
-/// supporting dynamic grammar updates, line invalidation, and asynchronous processing through a dedicated tokenizer
+/// The TMModel class provides mechanisms for tokenizing text lines based on a grammarBase,
+/// supporting dynamic grammarBase updates, line invalidation, and asynchronous processing through a dedicated tokenizer
 /// thread. It allows clients to listen for tokenization changes and ensures thread safety for concurrent
 /// operations. The model is designed to be disposed of safely and will stop processing when disposed. Tokenization
 /// is performed efficiently, with safeguards for long lines and performance-sensitive scenarios.
 /// </para>
 /// <para>
 /// <b>Threading model:</b> The document is edited by the host (typically on the UI thread) via the supplied
-/// <see cref="IModelLines"/> implementation, while tokenization work is performed by an internal background
+/// <see cref="IModelLines"/> implementation, while tokenization work is performed by an internal Background
 /// <see cref="TokenizerThread"/>.
 /// </para>
 /// <para>
@@ -44,15 +45,15 @@ public class TMModel : ITMModel
 {
     private const int MAX_LEN_TO_TOKENIZE = 10000;
     private static readonly TimeSpan GrammarCompilingPollInterval = TimeSpan.FromMilliseconds(10);
-    private Grammar? _grammar;
+    private GrammarBase? _grammar;
     private readonly List<IModelTokensChangedListener> listeners;
     private Tokenizer? _tokenizer;
     private TokenizerThread? _thread;
-    private readonly IModelLines _lines;
-    private readonly Queue<int> _invalidLines = new();
+
+    private readonly Queue<int> _invalidLines = [];
     // Queued lines whose entry resumes a walk that paused at the end of its time slice
     private readonly HashSet<int> _walkResumeLines = [];
-    private readonly object _lock = new();
+    private readonly Lock _lock = new();
     private int _isDisposedFlag; // atomic disposed state (0 = not disposed, 1 = disposed)
     private int _grammarEpoch;
 
@@ -61,7 +62,7 @@ public class TMModel : ITMModel
     public TMModel(IModelLines lines)
     {
         listeners = [];
-        _lines = lines;
+        Lines = lines;
         ((AbstractLineList)lines).SetModel(this);
     }
 
@@ -82,12 +83,12 @@ public class TMModel : ITMModel
         // disposed state and IsStopped is for informational purposes only
         public volatile bool IsStopped = true;
 
-        private TMState? lastState;
+        private IStateStack? lastState;
         private AutoResetEvent? _workAvailable = new(false);
         private CancellationTokenSource? _cts = new();
         private Task? _task;
         private int _isDisposedFlag; // atomic disposed state (0 = not disposed, 1 = disposed)
-        private readonly object _lifecycleLock = new();
+        private readonly Lock _lifecycleLock = new();
 
         private bool IsDisposed => Volatile.Read(ref _isDisposedFlag) != 0;
 
@@ -136,7 +137,7 @@ public class TMModel : ITMModel
             {
                 cts?.Cancel();
             }
-            catch (ObjectDisposedException)
+            catch
             {
                 // CancellationTokenSource was already disposed - ignore
             }
@@ -156,7 +157,7 @@ public class TMModel : ITMModel
             {
                 workAvailable?.Set();
             }
-            catch (ObjectDisposedException)
+            catch 
             {
                 // AutoResetEvent was already disposed - ignore
             }
@@ -238,7 +239,7 @@ public class TMModel : ITMModel
             {
                 cts?.Cancel();
             }
-            catch (ObjectDisposedException)
+            catch
             {
                 // CancellationTokenSource was already disposed - ignore
             }
@@ -249,7 +250,7 @@ public class TMModel : ITMModel
             {
                 workAvailable?.Set();
             }
-            catch (ObjectDisposedException)
+            catch
             {
                 // AutoResetEvent was already disposed - ignore
             }
@@ -258,7 +259,7 @@ public class TMModel : ITMModel
             {
                 cts?.Dispose();
             }
-            catch (ObjectDisposedException)
+            catch
             {
                 // CancellationTokenSource was already disposed - ignore
             }
@@ -267,7 +268,7 @@ public class TMModel : ITMModel
             {
                 workAvailable?.Dispose();
             }
-            catch (ObjectDisposedException)
+            catch
             {
                 // AutoResetEvent was already disposed - ignore
             }
@@ -341,9 +342,9 @@ public class TMModel : ITMModel
 
                     var toProcess = -1;
 
-                    // Snapshot _grammar under lock so we get a consistent read.
-                    // SetGrammar can change _grammar on the UI thread at any time.
-                    Grammar? grammar;
+                    // Snapshot _grammarBase under lock so we get a consistent read.
+                    // SetGrammar can change _grammarBase on the UI thread at any time.
+                    GrammarBase? grammar;
 
                     lock (model._lock)
                     {
@@ -354,11 +355,11 @@ public class TMModel : ITMModel
                     {
                         try
                         {
-                            // The grammar may be compiled by another thread, which does not
+                            // The grammarBase may be compiled by another thread, which does not
                             // signal us when it finishes, so poll instead of waiting forever.
                             WaitHandle.WaitAny(waitHandles, GrammarCompilingPollInterval);
                         }
-                        catch (ObjectDisposedException)
+                        catch
                         {
                             break;
                         }
@@ -379,14 +380,14 @@ public class TMModel : ITMModel
                         {
                             WaitHandle.WaitAny(waitHandles);
                         }
-                        catch (ObjectDisposedException)
+                        catch
                         {
                             break;
                         }
                         continue;
                     }
 
-                    var lines = model._lines;
+                    var lines = model.Lines;
 
                     bool isInvalid;
                     lock (model._lock)
@@ -424,18 +425,9 @@ public class TMModel : ITMModel
                     }
                 } while (!IsStopped && !cancellationToken.IsCancellationRequested && !ShouldStop());
             }
-            catch (ObjectDisposedException)
+            catch
             {
                 // WaitHandle or CancellationTokenSource was disposed - exit gracefully
-            }
-            catch (OperationCanceledException)
-            {
-                // CancellationToken was cancelled - exit gracefully
-            }
-            catch (Exception e)
-            {
-                // Last-resort safety net - exit rather than crash
-                Trace.TraceError($"Unexpected exception in TokenizerThread '{name}': {e.Message}");
             }
         }
 
@@ -467,7 +459,7 @@ public class TMModel : ITMModel
 
             model.BuildEventWithCallback(eventBuilder =>
             {
-                var lines = model._lines;
+                var lines = model.Lines;
 
                 var toLineIndex = toLineIndexOrNull ?? 0;
                 if (toLineIndexOrNull == null || toLineIndex >= lines.NumberOfLines)
@@ -526,11 +518,11 @@ public class TMModel : ITMModel
         public int UpdateTokensInRange(ModelTokensChangedEventBuilder eventBuilder, int startIndex,
             int endLineIndex, bool isForced)
         {
-            // Snapshot _grammar, _tokenizer, and _lines so we have consistent
-            // references. SetGrammar can null _grammar/_tokenizer on the UI
+            // Snapshot _grammarBase, _tokenizer, and _lines so we have consistent
+            // references. SetGrammar can null _grammarBase/_tokenizer on the UI
             // thread at any time. _lines is assigned once in the constructor
             // but we snapshot for consistency and to avoid repeated field reads
-            Grammar? grammar;
+            GrammarBase? grammar;
             Tokenizer? tokenizer;
             IModelLines lines;
             int expectedGrammarEpoch;
@@ -539,7 +531,7 @@ public class TMModel : ITMModel
             {
                 grammar = model._grammar;
                 tokenizer = model._tokenizer;
-                lines = model._lines;
+                lines = model.Lines;
                 expectedGrammarEpoch = model._grammarEpoch;
             }
 
@@ -549,9 +541,10 @@ public class TMModel : ITMModel
             var stopLineTokenizationAfter = TimeSpan.FromMilliseconds(3000);
             var nextInvalidLineIndex = startIndex;
             var lineIndex = startIndex;
+            
             while (lineIndex <= endLineIndex && lineIndex < lines.NumberOfLines)
             {
-                if (grammar != null && grammar.IsCompiling)
+                if (grammar is { IsCompiling: true })
                 {
                     // Re-queue the line so it is tokenized once the compilation ends.
                     model.InvalidateLine(lineIndex);
@@ -559,16 +552,17 @@ public class TMModel : ITMModel
                 }
 
                 var endStateIndex = lineIndex + 1;
-                LineTokens r;
+                TokenizationResult<ScopeToken> result;
                 LineText text;
                 ModelLine? modelLine;
-                TMState? startingState;
-                var lineVersion = 0;
+                IStateStack? startingState;
+                int lineVersion;
+                
                 try
                 {
                     lock (model._lock)
                     {
-                        // If the model was disposed/stopped or grammar swapped while we were preparing work,
+                        // If the model was disposed/stopped or grammarBase swapped while we were preparing work,
                         // do not use a potentially stale ModelLine state.
                         if (model._thread != this ||
                             model._grammarEpoch != expectedGrammarEpoch ||
@@ -596,7 +590,7 @@ public class TMModel : ITMModel
                     text = lines.GetLineTextIncludingTerminators(lineIndex);
 
                     // Tokenize only the first X characters
-                    r = tokenizer.Tokenize(text, startingState, 0, MAX_LEN_TO_TOKENIZE, stopLineTokenizationAfter);
+                    result = tokenizer.Tokenize(text, startingState, 0, MAX_LEN_TO_TOKENIZE, stopLineTokenizationAfter);
                 }
                 catch (Exception e)
                 {
@@ -604,20 +598,22 @@ public class TMModel : ITMModel
                     lineIndex++;
                     continue;
                 }
-
-                if (r.Tokens.Count != 0)
+                
+                int stopOffset = (int)result.StopOffset!;
+                var scopeToken = result.Tokens[^1];
+                
+                if (result.Tokens.Count != 0)
                 {
-                    var tmToken = r.Tokens[^1];
                     // Cannot have a stop offset before the last token
-                    r.ActualStopOffset = Math.Max(r.ActualStopOffset, tmToken.Start.Value + 1);
+                    result = result with { StopOffset = Math.Max(stopOffset, scopeToken.Start + 1) };
                 }
 
-                if (r.ActualStopOffset < text.Length)
+                if (result.StopOffset < text.Length)
                 {
                     // Treat the rest of the line (if above limit) as one default token
-                    r.Tokens.Add(new TMToken(r.ActualStopOffset, []));
-                    // Use as end state the starting state
-                    r.EndState = startingState;
+                    result.Tokens.Add(new ScopeToken(stopOffset, scopeToken.Start,[]));
+                    // Use starting state as EnState
+                    result = result with { EndState = startingState! };
                 }
 
                 // Hold _lock across both the epoch check AND all state writes so
@@ -629,7 +625,7 @@ public class TMModel : ITMModel
                 {
                     if (model._thread != this || model._grammarEpoch != expectedGrammarEpoch || !ReferenceEquals(model._tokenizer, tokenizer))
                     {
-                        // Stale result (grammar/tokenizer/thread changed). Re-queue under the new epoch.
+                        // Stale result (grammarBase/tokenizer/thread changed). Re-queue under the new epoch.
                         // InvalidateLine re-acquires _lock, which is safe because Monitor is reentrant.
                         model.InvalidateLine(lineIndex);
                         return nextInvalidLineIndex;
@@ -638,22 +634,20 @@ public class TMModel : ITMModel
                     // The line was invalidated after this run started, so these tokens may be for older text
                     var isOutdated = modelLine.Version != lineVersion;
 
-                    if (isOutdated && !modelLine.IsInvalid)
+                    switch (isOutdated)
                     {
-                        // A run that started after that invalidation has already stored its result
-                        lineIndex++;
-                        continue;
+                        case true when !modelLine.IsInvalid:
+                            // A run that started after that invalidation has already stored its result
+                            lineIndex++;
+                            continue;
+                        case false when !Equals(modelLine.State, startingState):
+                            // Another run moved this line's start state, so these tokens answer the old one
+                            model.InvalidateLine(lineIndex);
+                            lineIndex++;
+                            continue;
                     }
 
-                    if (!isOutdated && !Equals(modelLine.State, startingState))
-                    {
-                        // Another run moved this line's start state, so these tokens answer the old one
-                        model.InvalidateLine(lineIndex);
-                        lineIndex++;
-                        continue;
-                    }
-
-                    modelLine.Tokens = r.Tokens;
+                    modelLine.Tokens = result.Tokens;
                     eventBuilder.registerChangedTokens(lineIndex + 1);
 
                     // An outdated line stays invalid, so the entry its invalidation queued is not dropped
@@ -663,11 +657,11 @@ public class TMModel : ITMModel
                     if (endStateIndex < lines.NumberOfLines)
                     {
                         var endStateLine = lines.Get(endStateIndex);
-                        if (endStateLine?.State != null && r.EndState != null && r.EndState.Equals(endStateLine.State))
+                        if (endStateLine?.State != null && result.EndState != null && result.EndState.Equals(endStateLine.State))
                         {
                             // The end state of this line remains the same
                             nextInvalidLineIndex = lineIndex + 1;
-                            // A forced range discards the returned index, so its walk stops at the end of the range
+                            // A forced range discards the returned Index, so its walk stops at the end of the range
                             while (nextInvalidLineIndex < lines.NumberOfLines
                                    && (!isForced || nextInvalidLineIndex <= endLineIndex))
                             {
@@ -688,7 +682,7 @@ public class TMModel : ITMModel
                         }
                         else if (endStateLine != null)
                         {
-                            endStateLine.State = r.EndState;
+                            endStateLine.State = result.EndState;
 
                             // This thread walks on to that line, but a forced range can end here with nothing queued for it.
                             // A line without tokens is left to the walk that has not reached it yet.
@@ -704,7 +698,7 @@ public class TMModel : ITMModel
                     }
                     else
                     {
-                        lastState = r.EndState;
+                        lastState = result.EndState;
                         lineIndex++;
                     }
                 }
@@ -714,7 +708,7 @@ public class TMModel : ITMModel
         }
     }
 
-    public Grammar? Grammar
+    public GrammarBase? Grammar
     {
         get
         {
@@ -736,7 +730,7 @@ public class TMModel : ITMModel
             var shouldInvalidate = false;
             var endLineIndex = 0;
 
-            // Single lock: snapshot old thread, bump epoch, apply new grammar
+            // Single lock: snapshot old thread, bump epoch, apply new grammarBase
             // state, and install new thread - all atomically.
             lock (_lock)
             {
@@ -751,14 +745,14 @@ public class TMModel : ITMModel
                 _thread = null;
 
                 _grammar = value;
-                _lines.ForEach(line => line.ResetTokenizationState());
+                Lines.ForEach(line => line.ResetTokenizationState());
                 _invalidLines.Clear();
                 _walkResumeLines.Clear();
 
                 if (value != null)
                 {
                     _tokenizer = new Tokenizer(value);
-                    var firstLine = _lines.Get(0);
+                    var firstLine = Lines.Get(0);
                     firstLine?.State = _tokenizer.GetInitialState();
 
                     _thread = new TokenizerThread("TMModelThread", this);
@@ -768,7 +762,7 @@ public class TMModel : ITMModel
                 else
                 {
                     _tokenizer = null;
-                    endLineIndex = _lines.NumberOfLines - 1;
+                    endLineIndex = Lines.NumberOfLines - 1;
                 }
             }
 
@@ -818,7 +812,7 @@ public class TMModel : ITMModel
                 }
             }
 
-            // If grammar is set, ensure the tokenizer thread is running now that someone is listening.
+            // If grammarBase is set, ensure the tokenizer thread is running now that someone is listening.
             if (_grammar != null)
             {
                 oldThreadToDispose = StartInternal();
@@ -880,17 +874,17 @@ public class TMModel : ITMModel
 
     /// <summary>
     /// Releases the resources used by the object, enforcing a one-time dispose guard and optionally
-    /// disposing managed resources based on the <paramref name="isDisposing"/> flag.
+    /// disposing managed resources based on the <paramref Name="isDisposing"/> flag.
     /// </summary>
     /// <remarks>
     /// This method ensures that the dispose logic runs only once, regardless of the value of
-    /// <paramref name="isDisposing"/>, preventing potential issues with multiple calls. When
-    /// <paramref name="isDisposing"/> is <see langword="true"/>, it disposes of managed resources in
+    /// <paramref Name="isDisposing"/>, preventing potential issues with multiple calls. When
+    /// <paramref Name="isDisposing"/> is <see langword="true"/>, it disposes of managed resources in
     /// addition to any unmanaged resources. When <see langword="false"/>, only unmanaged cleanup would be
     /// performed (although this implementation currently has no unmanaged resources to release). It is intended
     /// to be overridden in derived classes to provide custom disposal logic following the same pattern.
     /// </remarks>
-    /// <param name="isDisposing">
+    /// <param Name="isDisposing">
     /// Indicates whether the method was invoked via an explicit call to <see cref="Dispose()"/> or from a
     /// finalizer/indirect path. If <see langword="true"/>, the method may dispose of both managed and unmanaged
     /// resources; if <see langword="false"/>, it should only dispose of unmanaged resources.
@@ -1007,9 +1001,9 @@ public class TMModel : ITMModel
         if (IsDisposed)
             return;
 
-        // Re-check after the callback, because Stop()/Dispose()/the Grammar setter can run concurrently.
-        // If the tokenizer thread or grammar epoch changed, the event we're about to emit may no longer
-        // match the model's current grammar context (stale publish), so drop it.
+        // Re-check after the callback, because Stop()/Dispose()/the GrammarBase setter can run concurrently.
+        // If the tokenizer thread or grammarBase epoch changed, the event we're about to emit may no longer
+        // match the model's current grammarBase context (stale publish), so drop it.
         lock (_lock)
         {
             // If Disposed, or Stop/SetGrammar swapped out the thread while callback ran, drop the event
@@ -1126,7 +1120,7 @@ public class TMModel : ITMModel
             if (tokenizerThread == null || tokenizerThread.IsStopped)
                 return;
 
-            var lineCount = _lines.NumberOfLines;
+            var lineCount = Lines.NumberOfLines;
             if (lineCount <= 0)
                 return;
 
@@ -1145,14 +1139,14 @@ public class TMModel : ITMModel
     /// <summary>
     /// Gets the tokens for the specified line, if available.
     /// </summary>
-    /// <param name="lineIndex">Zero-based line index.</param>
+    /// <param Name="lineIndex">Zero-based line Index.</param>
     /// <returns>
-    /// The current token list for the line, or <c>null</c> if the model is disposed, the index is out of range,
+    /// The current token list for the line, or <c>null</c> if the model is disposed, the Index is out of range,
     /// or the line has not been tokenized yet.
     /// </returns>
     /// <remarks>
     /// <para>
-    /// <b>Ownership:</b> The returned <see cref="List{TMToken}"/> is owned by the model and must be treated as read-only.
+    /// <b>Ownership:</b> The returned <see cref="List{ScopeToken}"/> is owned by the model and must be treated as read-only.
     /// Do not add, remove, or modify items in the returned list.
     /// </para>
     /// <para>
@@ -1163,7 +1157,7 @@ public class TMModel : ITMModel
     /// <b>Threading:</b> This method synchronizes access to the underlying line state.
     /// </para>
     /// </remarks>
-    public List<TMToken>? GetLineTokens(int lineIndex)
+    public IList<ScopeToken>? GetLineTokens(int lineIndex)
     {
         if (IsDisposed)
             return null;
@@ -1173,7 +1167,7 @@ public class TMModel : ITMModel
             if (IsDisposed)
                 return null;
 
-            var line = _lines.Get(lineIndex);
+            var line = Lines.Get(lineIndex);
 
             return line?.Tokens;
         }
@@ -1182,10 +1176,10 @@ public class TMModel : ITMModel
     /// <summary>
     /// Returns whether the specified line is currently marked as needing (re)tokenization.
     /// </summary>
-    /// <param name="lineIndex">Zero-based line index.</param>
+    /// <param Name="lineIndex">Zero-based line Index.</param>
     /// <returns>
     /// <c>true</c> if the line is invalid; otherwise <c>false</c>. Returns <c>false</c> if the model is disposed
-    /// or the index is out of range.
+    /// or the Index is out of range.
     /// </returns>
     /// <remarks>
     /// <para>
@@ -1202,7 +1196,7 @@ public class TMModel : ITMModel
             if (IsDisposed)
                 return false;
 
-            var line = _lines.Get(lineIndex);
+            var line = Lines.Get(lineIndex);
             if (line == null)
                 return false;
 
@@ -1226,7 +1220,7 @@ public class TMModel : ITMModel
             if (IsDisposed)
                 return;
 
-            var line = _lines.Get(lineIndex);
+            var line = Lines.Get(lineIndex);
             if (line == null)
                 return;
 
@@ -1242,13 +1236,13 @@ public class TMModel : ITMModel
     }
 
     // The first line from lineIndex on that is invalid or has no tokens, or -1. Call under _lock.
-    // A grammar change leaves lines without tokens but not marked invalid.
+    // A grammarBase change leaves lines without tokens but not marked invalid.
     private int FindLineToTokenize(int lineIndex)
     {
-        var lineCount = _lines.NumberOfLines;
+        var lineCount = Lines.NumberOfLines;
         for (var i = lineIndex; i < lineCount; i++)
         {
-            var line = _lines.Get(i);
+            var line = Lines.Get(i);
             if (line != null && (line.IsInvalid || line.Tokens == null))
                 return i;
         }
@@ -1264,7 +1258,7 @@ public class TMModel : ITMModel
         TokenizerThread? thread;
         lock (_lock)
         {
-            var lineCount = _lines.NumberOfLines;
+            var lineCount = Lines.NumberOfLines;
             if (lineCount != 0)
             {
                 // clamp to valid range
@@ -1273,7 +1267,7 @@ public class TMModel : ITMModel
 
                 for (var i = clampedStart; i <= clampedEnd; i++)
                 {
-                    var line = _lines.Get(i);
+                    var line = Lines.Get(i);
                     if (line != null)
                     {
                         line.IsInvalid = true;
@@ -1289,5 +1283,5 @@ public class TMModel : ITMModel
         thread?.Signal();
     }
 
-    public IModelLines Lines => _lines;
+    public IModelLines Lines { get; }
 }

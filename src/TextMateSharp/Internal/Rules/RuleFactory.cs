@@ -152,7 +152,7 @@ public static class RuleFactory
                         }
                         // console.warn('CANNOT find rule for scopeName: ' +
                         // pattern.include + ', I am: ',
-                        // repository['$base'].name);
+                        // repository['$base'].Name);
                     }
                     else if (include.Equals("$base") || include.Equals("$self"))
                     {
@@ -179,7 +179,7 @@ public static class RuleFactory
 
                         if (externalGrammar != null)
                         {
-                            // A grammar has its repository and self rule once the registry returns it
+                            // A grammarBase has its repository and self rule once the registry returns it
                             var externalRepository = externalGrammar.Repository!;
                             if (externalGrammarInclude != null)
                             {
@@ -192,7 +192,7 @@ public static class RuleFactory
                                 }
                                 // console.warn('CANNOT find rule for
                                 // scopeName: ' + pattern.include + ', I am:
-                                // ', repository['$base'].name);
+                                // ', repository['$base'].Name);
                             }
                             else
                             {
@@ -200,9 +200,9 @@ public static class RuleFactory
                                     helper, externalRepository);
                             }
                         }
-                        // console.warn('CANNOT find grammar for scopeName:
+                        // console.warn('CANNOT find grammarBase for scopeName:
                         // ' + pattern.include + ', I am: ',
-                        // repository['$base'].name);
+                        // repository['$base'].Name);
                     }
                 }
                 else

@@ -8,7 +8,7 @@ namespace TextMateSharp.Internal.Parser.reader;
 public static class GrammarReader
 {
     /// <summary>
-    /// Reads a grammar in JSON (.tmLanguage.json).
+    /// Reads a grammarBase in JSON (.tmLanguage.json).
     /// </summary>
     /// <exception cref="InvalidDataException">
     /// The contents hold no JSON object at their root, or are an XML property list.
@@ -20,7 +20,7 @@ public static class GrammarReader
     }
 
     /// <summary>
-    /// Reads a grammar in JSON (.tmLanguage.json) from the stream's position.
+    /// Reads a grammarBase in JSON (.tmLanguage.json) from the stream's position.
     /// The stream is left open.
     /// </summary>
     /// <inheritdoc cref="ReadGrammarSync(StreamReader)" path="/exception"/>
@@ -50,11 +50,11 @@ public static class GrammarReader
         if (utf8.StartsWith("<"u8))
         {
             throw new InvalidDataException(
-                "XML property list grammars (.tmLanguage, .plist) are not supported. Convert the grammar to JSON (.tmLanguage.json).");
+                "XML property list grammars (.tmLanguage, .plist) are not supported. Convert the grammarBase to JSON (.tmLanguage.json).");
         }
 
         var root = utf8.IsEmpty ? null : RawReader<Raw>.ReadJson(utf8);
         return root as IRawGrammar
-            ?? throw new InvalidDataException("The grammar holds no JSON object at its root.");
+            ?? throw new InvalidDataException("The grammarBase holds no JSON object at its root.");
     }
 }

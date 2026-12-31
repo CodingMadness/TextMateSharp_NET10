@@ -29,7 +29,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
     private const string MATCH = "match";
     private const string BEGIN_CAPTURES = "beginCaptures";
     private const string CONTENT_NAME = "contentName";
-    private const string NAME = "name";
+    private const string NAME = "Name";
     private const string ID = "id";
     private const string DOLLAR_SELF = "$self";
     private const string DOLLAR_BASE = "$base";

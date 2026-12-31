@@ -23,10 +23,10 @@ public sealed class RegExpSourceList
     {
     }
 
-    // A list whose scanners share the patterns parsed by the grammar's other lists.
+    // A list whose scanners share the patterns parsed by the grammarBase's other lists.
     internal RegExpSourceList(IRuleRegistry grammar)
     {
-        _patternCache = (grammar as TextMateSharp.Grammars.Grammar)?.PatternCache;
+        _patternCache = (grammar as TextMateSharp.Grammars.GrammarBase)?.PatternCache;
     }
 
     internal void Push(RegExpSource item)

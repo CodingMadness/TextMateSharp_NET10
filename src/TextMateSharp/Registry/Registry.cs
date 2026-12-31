@@ -27,7 +27,7 @@ public class Registry(IRegistryOptions locator)
 
     public ICollection<string> ColorMap => syncRegistry.ColorMap;
 
-    public Grammar? LoadGrammar(string initialScopeName)
+    public GrammarBase? LoadGrammar(string initialScopeName)
     {
         if (string.IsNullOrEmpty(initialScopeName))
             return null;
@@ -37,13 +37,13 @@ public class Registry(IRegistryOptions locator)
     }
 
     /// <summary>
-    /// Adds a grammar of your own kind, made by <paramref name="factory"/>, and loads the grammars it includes.
+    /// Adds a grammarBase of your own kind, made by <paramref Name="factory"/>, and loads the grammars it includes.
     /// </summary>
     /// <exception cref="ArgumentException">
-    /// A grammar with this scope name is already loaded, or the grammar's definition has another scope name.
+    /// A grammarBase with this Scope Name is already loaded, or the grammarBase's definition has another Scope Name.
     /// </exception>
-    public Grammar AddGrammar(
-        Func<GrammarContext, Grammar> factory,
+    public GrammarBase AddGrammar(
+        Func<GrammarContext, GrammarBase> factory,
         int initialLanguage = 0,
         Dictionary<string, int>? embeddedLanguages = null)
     {
@@ -99,13 +99,13 @@ public class Registry(IRegistryOptions locator)
             {
                 if (scopeName.Equals(requiredScopeName))
                 {
-                    throw new TMException("Unknown location for grammar <" + requiredScopeName + ">", e);
+                    throw new TMException("Unknown location for grammarBase <" + requiredScopeName + ">", e);
                 }
             }
         }
     }
 
-    public Grammar? LoadGrammarFromPathSync(
+    public GrammarBase? LoadGrammarFromPathSync(
         string path,
         int initialLanguage,
         Dictionary<string, int>? embeddedLanguages)
@@ -116,18 +116,18 @@ public class Registry(IRegistryOptions locator)
             rawGrammar = GrammarReader.ReadGrammarSync(stream);
         }
         var scopeName = rawGrammar.ScopeName
-            ?? throw new InvalidDataException("The grammar has no scopeName.");
+            ?? throw new InvalidDataException("The grammarBase has no scopeName.");
         var injections = locator.GetInjections(scopeName);
         syncRegistry.AddGrammar(rawGrammar, injections);
         return GrammarForScopeName(scopeName, initialLanguage, embeddedLanguages);
     }
 
-    public Grammar? GrammarForScopeName(string scopeName)
+    public GrammarBase? GrammarForScopeName(string scopeName)
     {
         return GrammarForScopeName(scopeName, 0, null);
     }
 
-    public Grammar? GrammarForScopeName(string scopeName, int initialLanguage, Dictionary<string, int>? embeddedLanguages)
+    public GrammarBase? GrammarForScopeName(string scopeName, int initialLanguage, Dictionary<string, int>? embeddedLanguages)
     {
         return syncRegistry.GrammarForScopeName(
             scopeName,

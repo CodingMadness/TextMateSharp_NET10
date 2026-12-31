@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
-using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Themes;
 
@@ -21,10 +19,10 @@ public readonly record struct BinaryToken(int Start, int End, long Metadata) : I
 
 public readonly record struct TokenizationResult<TToken>(
     int? StopOffset,
-    IStateStack EndStateStack,
+    IStateStack EndState,
     IList<TToken> Tokens,
-    IStateStack RuleStack,
-    bool StoppedEarly) where TToken: IToken;
+    IStateStack? RuleStack,
+    bool? StoppedEarly) where TToken: IToken;
 
 
 public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) where TToken : struct, IToken
@@ -126,10 +124,6 @@ public static class TokenBuilderFactory
         {
             BinaryTokenBuilder tokenBuilder = new BinaryTokenBuilder(lineLength, matchers!, balancedBracketSelectors);
             tmp = tokenBuilder as LineTokenBuilder<TToken>;
-            // LineTokenBuilder<TToken>? tokenBuilder =
-            //     emitBinaryTokens
-            //         ? new BinaryTokenBuilder(lineLength, _tokenTypeMatchers, _context.BalancedBracketSelectors)
-            //         : new ScopeTokenBuilder(lineLength);
         }
         else
         {

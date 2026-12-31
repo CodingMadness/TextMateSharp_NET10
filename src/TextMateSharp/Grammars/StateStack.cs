@@ -11,25 +11,27 @@ public interface IStateStack
     int Depth { get; }
     RuleId RuleId { get; }
     string? EndRule { get; }
+    IStateStack? RuleStack { get; set; }
 }
 
 public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityOperators<StateStack, StateStack, bool>
 {
-    // Has no rule and no Scopes: an empty scope stack stands for the latter, so that every StateStack has its Scopes lists
-    public static readonly StateStack NULL = new(
+    // Has no rule and no Scopes: an empty Scope stack stands for the latter, so that every StateStack has its Scopes lists
+    public static readonly StateStack EMPTY = new(
         null,
         RuleId.NO_RULE,
         0,
         0,
         false,
         null,
-        new AttributedScopeStack(null, string.Empty, 0),
-        new AttributedScopeStack(null, string.Empty, 0));
+        new AttributedScopeStack(null, "", 0),
+        new AttributedScopeStack(null, "", 0));
 
     public StateStack? Parent { get; }
     public int Depth { get; }
     public RuleId RuleId { get; }
     public string? EndRule { get; }
+    public IStateStack? RuleStack { get; set; }
     internal AttributedScopeStack NameScopesList { get; }
     internal AttributedScopeStack ContentNameScopesList { get; }
     internal bool BeginRuleCapturedEOL { get; }
@@ -96,15 +98,15 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     }
 
     /// <summary>
-    /// Determines whether two StateStack instances are equal by comparing their structure and associated scope
+    /// Determines whether two StateStack instances are equal by comparing their structure and associated Scope
     /// lists.
     /// </summary>
     /// <remarks>This method first checks for reference equality and null values before comparing
     /// precomputed hash codes for efficiency. If necessary, it performs a structural comparison of the StateStack
-    /// instances and their associated scope lists. This method is intended for internal use to support equality
+    /// instances and their associated Scope lists. This method is intended for internal use to support equality
     /// operations.</remarks>
-    /// <param name="a">The first StateStack instance to compare, or null.</param>
-    /// <param name="b">The second StateStack instance to compare, or null.</param>
+    /// <param Name="a">The first StateStack instance to compare, or null.</param>
+    /// <param Name="b">The second StateStack instance to compare, or null.</param>
     /// <returns>true if both StateStack instances are equal; otherwise, false.</returns>
     private static bool Equals(StateStack? a, StateStack? b)
     {
@@ -133,7 +135,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     /// <summary>
     /// Determines whether the specified StateStack instance is equal to the current instance.
     /// </summary>
-    /// <param name="other">The StateStack instance to compare with the current instance.</param>
+    /// <param Name="other">The StateStack instance to compare with the current instance.</param>
     /// <returns>true if the specified StateStack instance is equal to the current instance; otherwise, false.</returns>
     public bool Equals(StateStack? other)
     {
@@ -146,7 +148,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     /// <remarks>This method overrides Object.Equals to provide value equality specific to StateStack
     /// instances. Use this method to compare StateStack objects for logical equivalence rather than reference
     /// equality.</remarks>
-    /// <param name="other">The object to compare with the current StateStack. Must be of type StateStack to be considered for equality.</param>
+    /// <param Name="other">The object to compare with the current StateStack. Must be of type StateStack to be considered for equality.</param>
     /// <returns>true if the specified object is a StateStack and is equal to the current instance; otherwise, false.</returns>
     public override bool Equals(object? other)
     {
@@ -175,8 +177,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     /// <remarks>This operator uses the Equals method to determine equality. When implementing
     /// equality operators, it is recommended to also override the Equals(object) and GetHashCode() methods to
     /// ensure consistent behavior.</remarks>
-    /// <param name="left">The first StateStack instance to compare.</param>
-    /// <param name="right">The second StateStack instance to compare.</param>
+    /// <param Name="left">The first StateStack instance to compare.</param>
+    /// <param Name="right">The second StateStack instance to compare.</param>
     /// <returns>true if the specified StateStack instances are equal; otherwise, false.</returns>
     public static bool operator ==(StateStack? left, StateStack? right)
     {
@@ -187,8 +189,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     /// Determines whether two instances of the StateStack class are not equal.
     /// </summary>
     /// <remarks>This operator uses the Equals method to compare the specified instances.</remarks>
-    /// <param name="left">The first StateStack instance to compare.</param>
-    /// <param name="right">The second StateStack instance to compare.</param>
+    /// <param Name="left">The first StateStack instance to compare.</param>
+    /// <param Name="right">The second StateStack instance to compare.</param>
     /// <returns>true if the two StateStack instances are not equal; otherwise, false.</returns>
     public static bool operator !=(StateStack? left, StateStack? right)
     {
@@ -342,8 +344,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     /// </summary>
     /// <remarks>The comparison traverses the parent state stacks of both instances and checks for a
     /// matching rule identifier and entry position. This method can be used to determine if two state stacks are
-    /// associated with the same parsing rule in a grammar.</remarks>
-    /// <param name="other">The state stack to compare with the current instance. This parameter cannot be null.</param>
+    /// associated with the same parsing rule in a grammarBase.</remarks>
+    /// <param Name="other">The state stack to compare with the current instance. This parameter cannot be null.</param>
     /// <returns>true if the current state stack and the specified state stack share the same rule; otherwise, false.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the other parameter is null.</exception>
     public bool HasSameRuleAs(StateStack other)

@@ -19,7 +19,7 @@ public readonly struct OnigCaptureIndex(int index, int start, int end)
 
     public bool IsDefined { get; } = true;
 
-    public override string ToString() => $"{{\"index\": {Index}, \"start\": {Start}, \"end\": {End}, \"length\": {Length}}}";
+    public override string ToString() => $"{{\"Index\": {Index}, \"start\": {Start}, \"end\": {End}, \"length\": {Length}}}";
 }
 
 // Capture arrays reused across the searches of one tokenizer: Rent hands out exact-length arrays, Reset makes them

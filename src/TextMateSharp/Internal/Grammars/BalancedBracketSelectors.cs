@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 
+using PooledDelegates = DotNext.Buffers.PoolingArrayBufferWriter<System.Func<System.Collections.Generic.IList<string>, bool>>;
+
 namespace TextMateSharp.Internal.Grammars;
 
 public sealed class BalancedBracketSelectors(List<string> balancedBracketScopes, List<string> unbalancedBracketScopes)
@@ -11,7 +13,7 @@ public sealed class BalancedBracketSelectors(List<string> balancedBracketScopes,
 
     private static PooledDelegates CreateBalancedBracketScopes(List<string> balancedBracketScopes)
     {
-        PooledDelegates result = new();
+        PooledDelegates predicateBuffer = new();
 
         foreach (var selector in balancedBracketScopes)
         {
@@ -21,15 +23,15 @@ public sealed class BalancedBracketSelectors(List<string> balancedBracketScopes,
             }
 
             var matcher = Matcher.Matcher.CreateMatchers(selector);
-            result = new() { Capacity = matcher.Count };
+            predicateBuffer = new() { Capacity = matcher.Count };
 
             foreach (var matches in matcher)
             {
-                result.Add(matches.Matcher);
+                predicateBuffer.Add(matches.Matcher);
             }
         }
 
-        return result;
+        return predicateBuffer;
     }
 
     private static PooledDelegates CreateUnbalancedBracketScopes(List<string> unbalancedBracketScopes)

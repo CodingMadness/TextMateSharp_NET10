@@ -11,10 +11,10 @@ using TextMateSharp.Internal.Types;
 namespace TextMateSharp.Grammars;
 
 /// <summary>
-/// A grammar that tokenizes text. The TextMate engine is sealed inside this class; a derived class only says how the
-/// grammar is defined. Register a custom grammar with <see cref="Registry.Registry.AddGrammar"/>.
+/// A grammarBase that tokenizes text. The TextMate engine is sealed inside this class; a derived class only says how the
+/// grammarBase is defined. Register a custom grammarBase with <see cref="Registry.Registry.AddGrammar"/>.
 /// </summary>
-public abstract class Grammar : IRuleFactoryHelper
+public abstract class GrammarBase : IRuleFactoryHelper
 {
     private readonly GrammarContext _context;
     private readonly Lazy<IRawGrammar> _definition;
@@ -32,7 +32,7 @@ public abstract class Grammar : IRuleFactoryHelper
     private RuleId? _rootId;
     private AttributedScopeStack? _rootScopes;
 
-    protected Grammar(string scopeName, GrammarContext context)
+    protected GrammarBase(string scopeName, GrammarContext context)
     {
         ArgumentException.ThrowIfNullOrEmpty(scopeName);
         ArgumentNullException.ThrowIfNull(context);
@@ -46,19 +46,19 @@ public abstract class Grammar : IRuleFactoryHelper
     }
 
     /// <summary>
-    /// Produces the definition of this grammar. Called once, when the definition is first needed.
+    /// Produces the definition of this grammarBase. Called once, when the definition is first needed.
     /// The engine needs a <see cref="Raw"/> whose scopeName equals <see cref="ScopeName"/>.
     /// </summary>
     protected abstract IRawGrammar CreateDefinition();
 
     /// <summary>
-    /// Finds a grammar that this one includes, or null if there is none.
+    /// Finds a grammarBase that this one includes, or null if there is none.
     /// Can be called while tokenizing, so it must not tokenize.
     /// </summary>
     protected virtual IRawGrammar? ResolveExternalGrammar(string scopeName) => _context.Repository.Lookup(scopeName);
 
     /// <summary>
-    /// The scope names of the grammars to inject into this one, or null if there are none.
+    /// The Scope names of the grammars to inject into this one, or null if there are none.
     /// Called once, while tokenizing, so it must not tokenize.
     /// </summary>
     protected virtual ICollection<string>? ResolveInjections() => _context.Repository.Injections(ScopeName);
@@ -76,7 +76,7 @@ public abstract class Grammar : IRuleFactoryHelper
 
         Raw self = [];
 
-        // A grammar file may leave either out: the self rule then has none, too
+        // A grammarBase file may leave either out: the self rule then has none, too
         if (grammar.Patterns is { } patterns)
             self.Patterns = patterns;
         if (grammar.ScopeName is { } name)
@@ -123,7 +123,7 @@ public abstract class Grammar : IRuleFactoryHelper
         _isCompiling = true;
         try
         {
-            // InitGrammar gave the grammar its repository and self rule
+            // InitGrammar gave the grammarBase its repository and self rule
             var repository = _initializedDefinition.Value.Repository!;
             return RuleFactory.GetCompiledRuleId(repository.Self!, this, repository);
         }
@@ -133,10 +133,10 @@ public abstract class Grammar : IRuleFactoryHelper
         }
     }
 
-    /// <summary>Tokenizes a line into tokens that carry their scope names.</summary>
-    /// <param name="lineText">The line, with or without its line break.</param>
-    /// <param name="prevState">The state the previous line ended with, or null for the first line.</param>
-    /// <param name="timeLimit">When to stop early, or null for no limit.</param>
+    /// <summary>Tokenizes a line into tokens that carry their Scope names.</summary>
+    /// <param Name="lineText">The line, with or without its line break.</param>
+    /// <param Name="prevState">The state the previous line ended with, or null for the first line.</param>
+    /// <param Name="timeLimit">When to stop early, or null for no limit.</param>
     public TokenizationResult<ScopeToken> TokenizeScopeTokens(
         LineText lineText, IStateStack? prevState = null, TimeSpan? timeLimit = null)
     {
@@ -169,7 +169,7 @@ public abstract class Grammar : IRuleFactoryHelper
 
         bool isFirstLine;
 
-        if (prevState == null || prevState.Equals(StateStack.NULL))
+        if (prevState == null || prevState.Equals(StateStack.EMPTY))
         {
             isFirstLine = true;
             BasicScopeAttributes rawDefaultMetadata = _basicScopeAttributesProvider.DefaultAttributes;
@@ -180,13 +180,13 @@ public abstract class Grammar : IRuleFactoryHelper
                 rawDefaultMetadata.TokenType, null, defaultTheme.fontStyle, defaultTheme.foreground,
                 defaultTheme.background);
 
-            // The root rule has no name when the grammar file has no scopeName
+            // The root rule has no Name when the grammarBase file has no scopeName
             string rootScopeName = GetRule(rootId)?.GetName(ReadOnlyMemory<char>.Empty, null) ?? ScopeName;
 
             BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes(rootScopeName);
             int rootMetadata = AttributedScopeStack.MergeAttributes(defaultMetadata, null, rawRootMetadata);
 
-            // One root scope node per grammar and attributes: the scope nodes pushed under it are reused across
+            // One root Scope node per grammarBase and attributes: the Scope nodes pushed under it are reused across
             // documents (AttributedScopeStack caches its children).
             var scopeList = _rootScopes;
 
@@ -234,7 +234,7 @@ public abstract class Grammar : IRuleFactoryHelper
     // The definition as created, before the engine adds its $self and $base rules to a copy of it
     internal IRawGrammar Definition => _definition.Value;
 
-    // The regex patterns this grammar's scanners have parsed, shared by its rules.
+    // The regex patterns this grammarBase's scanners have parsed, shared by its rules.
     internal OnigPatternCache PatternCache { get; } = new();
 
     internal BasicScopeAttributes GetMetadataForScope(string scope)
@@ -252,7 +252,7 @@ public abstract class Grammar : IRuleFactoryHelper
 
                 var grammar = _initializedDefinition.Value;
 
-                // add injections from the current grammar
+                // add injections from the current grammarBase
                 var rawInjections = grammar.Injections;
 
                 if (rawInjections != null)
@@ -264,7 +264,7 @@ public abstract class Grammar : IRuleFactoryHelper
                     }
                 }
 
-                // add injection grammars contributed for the current scope
+                // add injection grammars contributed for the current Scope
                 var injectionScopeNames = ResolveInjections();
 
                 if (injectionScopeNames != null)
@@ -285,7 +285,7 @@ public abstract class Grammar : IRuleFactoryHelper
                     }
                 }
 
-                // sort by priority
+                // sort by Priority
                 field.Sort((i1, i2) => i1.Priority - i2.Priority);
             }
 

@@ -30,7 +30,7 @@ public class Theme
             colorMap);
 
         // Follow the whole include chain, as VS Code does: the theme includes B, which
-        // includes C, and so on. Each name is followed once, so a chain that comes back
+        // includes C, and so on. Each Name is followed once, so a chain that comes back
         // to a theme already included ends there.
         var includes = new List<ParsedTheme>();
         var themeIncludes = new List<IRawTheme>();
@@ -136,15 +136,15 @@ internal class ParsedTheme
     // Static sort comparison to avoid delegate allocation per sort call
     private static readonly Comparison<ParsedThemeRule> _themeRuleComparison = (a, b) =>
     {
-        var r = StringUtils.StrCmp(a.scope, b.scope);
+        var r = StringUtils.StrCmp(a.Scope, b.Scope);
         if (r != 0)
             return r;
 
-        r = StringUtils.StrArrCmp(a.parentScopes, b.parentScopes);
+        r = StringUtils.StrArrCmp(a.ParentScopes, b.ParentScopes);
         if (r != 0)
             return r;
 
-        return a.index.CompareTo(b.index);
+        return a.Index.CompareTo(b.Index);
     };
 
     internal static List<ParsedThemeRule> ParseTheme(IRawTheme source)
@@ -310,7 +310,7 @@ internal class ParsedTheme
             {
                 var _scope = scopes[j].Trim();
 
-                // Extract scope (last segment) and parentScopes (all segments reversed)
+                // Extract Scope (last segment) and ParentScopes (all segments reversed)
                 // in a single method call, eliminating redundant string scans from the
                 // previous LastIndexOf + Substring + BuildReversedSegments approach.
                 ExtractScopeAndParents(_scope, out var scope, out var parentScopes);
@@ -363,12 +363,12 @@ internal class ParsedTheme
     }
 
     /// <summary>
-    /// Extracts the scope (last segment) and parentScopes (all segments in reverse order)
-    /// from a space-delimited scope string using two linear passes over the input.
+    /// Extracts the Scope (last segment) and ParentScopes (all segments in reverse order)
+    /// from a space-delimited Scope string using two linear passes over the input.
     /// The first pass counts segments and enables a fast path for single-segment Scopes;
-    /// the second pass walks backward once to extract the scope and parent Scopes in reverse order.
+    /// the second pass walks backward once to extract the Scope and parent Scopes in reverse order.
     /// This replaces the previous three-step approach (LastIndexOf + Substring + BuildReversedSegments),
-    /// which scanned the string 3 times and allocated an extra Substring for the scope.
+    /// which scanned the string 3 times and allocated an extra Substring for the Scope.
     /// 
     /// Note: Substring allocations are necessary here because ParsedThemeRule and ThemeTrieElement
     /// store and operate on string fields. While ReadOnlySpan is used for parsing efficiency,
@@ -376,9 +376,9 @@ internal class ParsedTheme
     /// Further allocation reduction would require architectural changes to use ReadOnlyMemory&lt;char&gt;
     /// or string pooling throughout the theme infrastructure.
     /// </summary>
-    /// <param name="value">The space-delimited scope string (e.g. "text.html.basic source.js").</param>
-    /// <param name="scope">The last segment (e.g. "source.js").</param>
-    /// <param name="parentScopes">All segments in reverse order, or null if single-segment.</param>
+    /// <param Name="value">The space-delimited Scope string (e.g. "text.html.basic source.js").</param>
+    /// <param Name="Scope">The last segment (e.g. "source.js").</param>
+    /// <param Name="ParentScopes">All segments in reverse order, or null if single-segment.</param>
     private static void ExtractScopeAndParents(string value, out string scope, out List<string>? parentScopes)
     {
         var span = value.AsSpan();
@@ -391,7 +391,7 @@ internal class ParsedTheme
                 segmentCount++;
         }
 
-        // Fast path: single-segment scope (most common case) avoids all further work
+        // Fast path: single-segment Scope (most common case) avoids all further work
         if (segmentCount == 1)
         {
             scope = value;
@@ -402,7 +402,7 @@ internal class ParsedTheme
         parentScopes = new List<string>(segmentCount);
 
         // Walk backwards through the span to build the reversed segment list.
-        // The first segment encountered (rightmost in original string) is the scope.
+        // The first segment encountered (rightmost in original string) is the Scope.
         var end = span.Length;
         string? lastSegment = null;
 
@@ -439,7 +439,7 @@ internal class ParsedTheme
         List<ParsedThemeRule> parsedThemeRules,
         ColorMap colorMap)
     {
-        // Sort rules lexicographically, and then by index if necessary
+        // Sort rules lexicographically, and then by Index if necessary
         parsedThemeRules.Sort(_themeRuleComparison);
 
         // Determine defaults
@@ -447,24 +447,24 @@ internal class ParsedTheme
         var defaultForeground = "#000000";
         var defaultBackground = "#ffffff";
 
-        // Use an index cursor instead of RemoveAt(0) which is O(n) due to array shifting
+        // Use an Index cursor instead of RemoveAt(0) which is O(n) due to array shifting
         var startIndex = 0;
-        while (startIndex < parsedThemeRules.Count && string.IsNullOrEmpty(parsedThemeRules[startIndex].scope))
+        while (startIndex < parsedThemeRules.Count && string.IsNullOrEmpty(parsedThemeRules[startIndex].Scope))
         {
             var incomingDefaults = parsedThemeRules[startIndex];
             startIndex++;
 
-            if (incomingDefaults.fontStyle != FontStyle.NotSet)
+            if (incomingDefaults.FontStyle != FontStyle.NotSet)
             {
-                defaultFontStyle = incomingDefaults.fontStyle;
+                defaultFontStyle = incomingDefaults.FontStyle;
             }
-            if (incomingDefaults.foreground != null)
+            if (incomingDefaults.Foreground != null)
             {
-                defaultForeground = incomingDefaults.foreground;
+                defaultForeground = incomingDefaults.Foreground;
             }
-            if (incomingDefaults.background != null)
+            if (incomingDefaults.Background != null)
             {
-                defaultBackground = incomingDefaults.background;
+                defaultBackground = incomingDefaults.Background;
             }
         }
         var defaults = new ThemeTrieElementRule(string.Empty, 0, null, defaultFontStyle,
@@ -477,8 +477,8 @@ internal class ParsedTheme
         for (var i = startIndex; i < parsedThemeRules.Count; i++)
         {
             var rule = parsedThemeRules[i];
-            root.Insert(rule.name, 0, rule.scope, rule.parentScopes, rule.fontStyle, colorMap.GetId(rule.foreground),
-                colorMap.GetId(rule.background));
+            root.Insert(rule.Name, 0, rule.Scope, rule.ParentScopes, rule.FontStyle, colorMap.GetId(rule.Foreground),
+                colorMap.GetId(rule.Background));
         }
         return new ParsedTheme(defaults, root);
     }

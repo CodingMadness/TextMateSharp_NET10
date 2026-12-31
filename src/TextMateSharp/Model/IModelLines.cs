@@ -9,21 +9,21 @@ namespace TextMateSharp.Model;
 public interface IModelLines
 {
     /// <summary>
-    /// Notifies that a new line has been added at the specified index.
+    /// Notifies that a new line has been added at the specified Index.
     /// </summary>
-    /// <param name="lineIndex">The zero-based index where the line was added.</param>
+    /// <param Name="lineIndex">The zero-based Index where the line was added.</param>
     void AddLine(int lineIndex);
 
     /// <summary>
-    /// Notifies that a line has been removed at the specified index.
+    /// Notifies that a line has been removed at the specified Index.
     /// </summary>
-    /// <param name="lineIndex">The zero-based index of the removed line.</param>
+    /// <param Name="lineIndex">The zero-based Index of the removed line.</param>
     void RemoveLine(int lineIndex);
 
     /// <summary>
     /// Notifies that the content of a line has changed.
     /// </summary>
-    /// <param name="lineIndex">The zero-based index of the updated line.</param>
+    /// <param Name="lineIndex">The zero-based Index of the updated line.</param>
     void UpdateLine(int lineIndex);
 
     /// <summary>
@@ -32,16 +32,16 @@ public interface IModelLines
     int Size { get; }
 
     /// <summary>
-    /// Gets the model line at the specified index.
+    /// Gets the model line at the specified Index.
     /// </summary>
-    /// <param name="lineIndex">The zero-based index of the line.</param>
-    /// <returns>The model line, or null if the index is out of range.</returns>
+    /// <param Name="lineIndex">The zero-based Index of the line.</param>
+    /// <returns>The model line, or null if the Index is out of range.</returns>
     ModelLine? Get(int lineIndex);
 
     /// <summary>
     /// Executes an action for each model line.
     /// </summary>
-    /// <param name="action">The action to execute on each line.</param>
+    /// <param Name="action">The action to execute on each line.</param>
     void ForEach(Action<ModelLine> action);
 
     /// <summary>
@@ -50,9 +50,9 @@ public interface IModelLines
     int NumberOfLines { get; }
 
     /// <summary>
-    /// Gets the text content of the line at the specified index.
+    /// Gets the text content of the line at the specified Index.
     /// </summary>
-    /// <param name="lineIndex">The zero-based index of the line.</param>
+    /// <param Name="lineIndex">The zero-based Index of the line.</param>
     /// <returns>The line text wrapped in a <see cref="LineText"/> structure.</returns>
     /// <remarks>
     /// For optimal performance, the returned text should include the line terminator
@@ -63,9 +63,9 @@ public interface IModelLines
     LineText GetLineTextIncludingTerminators(int lineIndex);
 
     /// <summary>
-    /// Gets the length of the line at the specified index.
+    /// Gets the length of the line at the specified Index.
     /// </summary>
-    /// <param name="lineIndex">The zero-based index of the line.</param>
+    /// <param Name="lineIndex">The zero-based Index of the line.</param>
     int GetLineLength(int lineIndex);
 
     /// <summary>

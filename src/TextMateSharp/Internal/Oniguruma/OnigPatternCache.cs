@@ -3,7 +3,7 @@ using GregsEx;
 
 namespace TextMateSharp.Internal.Oniguruma;
 
-// The patterns one grammar's scanners have parsed, by regex source. A grammar's rule lists repeat the same sources
+// The patterns one grammarBase's scanners have parsed, by regex source. A grammarBase's rule lists repeat the same sources
 // (a rule included in many lists, the \A and \G variants of a list), and parsing is most of the cost of creating a
 // scanner. Parsed patterns are immutable, so scanners can share them. Sources from resolved back-references are not
 // kept: they change with the text.

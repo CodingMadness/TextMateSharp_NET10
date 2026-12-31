@@ -193,7 +193,7 @@ public readonly ref struct SpanSwapInfo<T>
 ///    It is a one-time init Pool, meaning you define an initial size as precisely as needed
 ///    and the Pool will allocate a <example>maximumPushCount *</example> more than that
 ///  </summary>
-///  <typeparam name="T"></typeparam>
+///  <typeparam Name="T"></typeparam>
 public sealed class SpanPool<T> : IDisposable where T : unmanaged, IEquatable<T>
 {
     private readonly int _capacity;
@@ -202,7 +202,7 @@ public sealed class SpanPool<T> : IDisposable where T : unmanaged, IEquatable<T>
     private int _length, _count;
     private bool _disposed;
 
-    /// <param name="capacity">the total length of the span, if 'maximumPushCount' is set,
+    /// <param Name="capacity">the total length of the span, if 'maximumPushCount' is set,
     ///  it will allocate: (approxCount * length) * sizeof(T) elements</param>
     public SpanPool(int capacity)
     {

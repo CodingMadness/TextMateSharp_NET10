@@ -6,45 +6,42 @@ using TextMateSharp.Internal.Grammars;
 
 namespace TextMateSharp.Model;
 
-public class Tokenizer(Grammar grammar) : ITokenizationSupport
+public class Tokenizer(GrammarBase grammarBase) : ITokenizationSupport<ScopeToken>
 {
     private readonly DecodeMap _decodeMap = new();
 
-    public TMState GetInitialState()
+    public IStateStack GetInitialState()
     {
-        return new TMState(null, null);
+        return StateStack.EMPTY;  
     }
 
-    public AllLineTokenBuilder<> Tokenize(LineText line, TMState? state, TimeSpan timeLimit)
+    public TokenizationResult<ScopeToken> Tokenize(LineText line, IStateStack? state, TimeSpan timeLimit)
     {
         return Tokenize(line, state, 0, 0, timeLimit);
     }
-
-    public AllLineTokenBuilder<> Tokenize(LineText line, TMState? state, int offsetDelta, int maxLen, TimeSpan timeLimit)
+    
+    public TokenizationResult<ScopeToken> Tokenize(LineText line, IStateStack? state, int offsetDelta, int maxLen, TimeSpan timeLimit)
     {
-        var freshState = state != null ? state.Clone() : GetInitialState();
+        var freshState = state ?? GetInitialState();
 
         var effectiveLine = line.Memory;
         
         if (maxLen > 0 && effectiveLine.Length > maxLen)
-            effectiveLine = effectiveLine.Slice(0, maxLen);
+            effectiveLine = effectiveLine[..maxLen];
 
-        var textMateResult = grammar.TokenizeScopeTokens(effectiveLine, freshState.RuleStack, timeLimit);
-        freshState.RuleStack = textMateResult.RuleStack;
+        var (_, _, tmResultTokens, stateStack, _) = grammarBase.TokenizeScopeTokens(effectiveLine, freshState.RuleStack, timeLimit);
+        freshState.RuleStack = stateStack;
 
         // Create the result early and fill in the tokens later
-        var tokens = new List<TMToken>();
+        IList<ScopeToken> tokens = new List<ScopeToken>(tmResultTokens.Count);
         string? lastTokenType = null;
-        var tmResultTokens = textMateResult.ITokens;
 
-        for (int tokenIndex = 0, len = tmResultTokens.WrittenCount; tokenIndex < len; tokenIndex++)
+        for (int tokenIndex = 0, len = tmResultTokens.Count; tokenIndex < len; tokenIndex++)
         {
-            var token = (tmResultTokens[tokenIndex] as ScopeToken)!;
-            var tokenStartIndex = token.Start.Value;
+            var (tokenStart, _, scopes) = tmResultTokens[tokenIndex];
             // Read outside the lock: IToken is an interface, so its getter may take locks of its own
-            var scopes = token.Scopes;
 
-            // Grammar locks TokenizeScopeTokens but not this decode, and TMModel's thread and
+            // GrammarBase locks TokenizeScopeTokens but not this decode, and TMModel's thread and
             // ForceTokenization share one Tokenizer
             string tokenType;
             
@@ -57,24 +54,25 @@ public class Tokenizer(Grammar grammar) : ITokenizationSupport
             // helps with ligatures)
             if (!tokenType.Equals(lastTokenType))
             {
-                tokens.Add(new TMToken(tokenStartIndex + offsetDelta, scopes));
+                tokens.Add(new ScopeToken(tokenStart + offsetDelta, tokenStart, scopes)); //DANGEROUS! I AM NOT SURE IF THIS LINE IS LOGICALLY CORRECT!
                 lastTokenType = tokenType;
             }
         }
-        return new AllLineTokenBuilder<>(tokens, offsetDelta + effectiveLine.Length, freshState);
+        // public LineTokens(List<TMToken> tokens, int actualStopOffset, TMState endState)
+        return new TokenizationResult<ScopeToken>(offsetDelta + effectiveLine.Length,freshState,tokens, null, null);
     }
 
     private string DecodeTextMateToken(DecodeMap decodeMap, IList<string> scopes)
     {
         var prevTokenScopes = decodeMap.PrevToken.Scopes;
-        var prevTokenScopesLength = prevTokenScopes.Length;
+        var prevTokenScopesLength = prevTokenScopes.Count;
         var prevTokenScopeTokensMaps = decodeMap.PrevToken.ScopeTokensMaps;
 
         var scopeTokensMaps = new Dictionary<int, Dictionary<int, bool>>();
         var prevScopeTokensMaps = new Dictionary<int, bool>();
         var sameAsPrev = true;
         
-        for (var level = 1/* deliberately skip scope 0 */; level < scopes.Count; level++)
+        for (int level = 1/* deliberately skip Scope 0 */; level < scopes.Count; level++)
         {
             var scope = scopes[level];
 
@@ -99,7 +97,7 @@ public class Tokenizer(Grammar grammar) : ITokenizationSupport
             scopeTokensMaps[level] = prevScopeTokensMaps;
         }
 
-        decodeMap.PrevToken = new TMTokenDecodeData(scopes.ToArray(), scopeTokensMaps);
+        decodeMap.PrevToken = new TMTokenDecodeData(scopes, scopeTokensMaps);
         return decodeMap.GetToken(prevScopeTokensMaps);
     }
 }

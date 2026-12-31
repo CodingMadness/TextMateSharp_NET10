@@ -5,7 +5,7 @@ namespace TextMateSharp.Internal.Types;
 
 public interface IRawRepository
 {
-    // IRawRule GetRule(string name);
+    // IRawRule GetRule(string Name);
     IRawRepository Merge(params IRawRepository[] sources);
 
     IRawRule? GetProp(string name);

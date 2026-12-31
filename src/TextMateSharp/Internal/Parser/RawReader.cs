@@ -10,7 +10,7 @@ namespace TextMateSharp.Internal.Parser;
 /// Reads JSON into nested dictionaries, <see cref="List{T}"/>s and plain
 /// values: string, bool, int, and float for any other number.
 /// </summary>
-/// <typeparam name="TMap">The dictionary to create for each object: Raw or ThemeRaw.</typeparam>
+/// <typeparam Name="TMap">The dictionary to create for each object: Raw or ThemeRaw.</typeparam>
 internal static class RawReader<TMap> where TMap : Dictionary<string, object?>, new()
 {
     // VS Code's files hold comments and trailing commas

@@ -6,7 +6,7 @@ using TextMateSharp.Themes;
 namespace TextMateSharp.Grammars;
 
 /// <summary>
-/// What a <see cref="Grammar"/> needs from its surroundings: other grammars, the theme and the token settings.
+/// What a <see cref="GrammarBase"/> needs from its surroundings: other grammars, the theme and the token settings.
 /// </summary>
 public sealed class GrammarContext
 {

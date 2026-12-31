@@ -18,8 +18,8 @@ namespace TextMateSharp.Internal.Grammars;
  *  - T = StandardTokenType (2 bits)
  *  - B = Balanced bracket (1 bit)
  *  - F = FontStyle (4 bits)
- *  - f = foreground color (9 bits)
- *  - b = background color (9 bits)
+ *  - f = Foreground color (9 bits)
+ *  - b = Background color (9 bits)
  */
 public static class MetadataConsts
 {

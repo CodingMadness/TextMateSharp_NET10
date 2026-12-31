@@ -82,7 +82,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// Determines whether the specified <see cref="AttributedScopeStack"/> instance is equal to the current
     /// instance.
     /// </summary>
-    /// <param name="other">The <see cref="AttributedScopeStack"/> instance to compare with the current instance.</param>
+    /// <param Name="other">The <see cref="AttributedScopeStack"/> instance to compare with the current instance.</param>
     /// <returns>true if the specified <see cref="AttributedScopeStack"/> is equal to the current instance; otherwise, false.</returns>
     public bool Equals(AttributedScopeStack? other)
     {
@@ -94,7 +94,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// </summary>
     /// <remarks>This method overrides the base Object.Equals implementation to provide value equality
     /// specific to AttributedScopeStack? instances.</remarks>
-    /// <param name="other">The object to compare with the current instance.</param>
+    /// <param Name="other">The object to compare with the current instance.</param>
     /// <returns>true if the specified object is equal to the current instance; otherwise, false.</returns>
     public override bool Equals(object? other)
     {
@@ -121,8 +121,8 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// </summary>
     /// <remarks>This operator uses the <see cref="Equals(AttributedScopeStack?, AttributedScopeStack?)"/> method to determine
     /// equality.</remarks>
-    /// <param name="left">The first <see cref="AttributedScopeStack"/> instance to compare.</param>
-    /// <param name="right">The second <see cref="AttributedScopeStack"/> instance to compare.</param>
+    /// <param Name="left">The first <see cref="AttributedScopeStack"/> instance to compare.</param>
+    /// <param Name="right">The second <see cref="AttributedScopeStack"/> instance to compare.</param>
     /// <returns>true if the specified instances are equal; otherwise, false.</returns>
     public static bool operator ==(AttributedScopeStack? left, AttributedScopeStack? right)
     {
@@ -134,8 +134,8 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// </summary>
     /// <remarks>This operator uses the <see cref="Equals(AttributedScopeStack?, AttributedScopeStack?)"/>
     /// method to evaluate equality.</remarks>
-    /// <param name="left">The first <see cref="AttributedScopeStack"/> to compare.</param>
-    /// <param name="right">The second <see cref="AttributedScopeStack"/> to compare.</param>
+    /// <param Name="left">The first <see cref="AttributedScopeStack"/> to compare.</param>
+    /// <param Name="right">The second <see cref="AttributedScopeStack"/> to compare.</param>
     /// <returns>true if the specified instances are not equal; otherwise, false.</returns>
     public static bool operator !=(AttributedScopeStack? left, AttributedScopeStack? right)
     {
@@ -164,7 +164,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         if (scopeLen == selectorLen)
             return string.Equals(scope, selector, StringComparison.Ordinal);
 
-        // scope must be longer than selector and have a '.' immediately after the selector prefix
+        // Scope must be longer than selector and have a '.' immediately after the selector prefix
         if (scopeLen > selectorLen && scope[selectorLen] == '.')
             return string.CompareOrdinal(scope, 0, selector, 0, selectorLen) == 0;
 
@@ -230,7 +230,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
             background);
     }
 
-    private static AttributedScopeStack Push(AttributedScopeStack target, Grammar grammar, string scopePath)
+    private static AttributedScopeStack Push(AttributedScopeStack target, GrammarBase grammarBase, string scopePath)
     {
         var remaining = scopePath.AsSpan();
 
@@ -243,11 +243,11 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
             var spaceIndex = remaining.IndexOf(' ');
             if (spaceIndex < 0)
             {
-                target = PushSingleScope(target, grammar, GetScopeSlice(scopePath, remaining));
+                target = PushSingleScope(target, grammarBase, GetScopeSlice(scopePath, remaining));
                 break;
             }
 
-            target = PushSingleScope(target, grammar, GetScopeSlice(scopePath, remaining.Slice(0, spaceIndex)));
+            target = PushSingleScope(target, grammarBase, GetScopeSlice(scopePath, remaining.Slice(0, spaceIndex)));
             remaining = remaining.Slice(spaceIndex + 1);
         }
         return target;
@@ -268,13 +268,13 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         return slice.ToString();
     }
 
-    private static AttributedScopeStack PushSingleScope(AttributedScopeStack target, Grammar grammar, string scope)
+    private static AttributedScopeStack PushSingleScope(AttributedScopeStack target, GrammarBase grammarBase, string scope)
     {
-        var rawMetadata = grammar.GetMetadataForScope(scope);
+        var rawMetadata = grammarBase.GetMetadataForScope(scope);
         
-        // The child for a scope depends only on this node and the scope's attributes, which the grammar caches
+        // The child for a Scope depends only on this node and the Scope's attributes, which the grammarBase caches
         // until a theme change replaces them: reuse it while they are the same object. Nodes are pushed under the
-        // tokenizing grammar's lock.
+        // tokenizing grammarBase's lock.
         var children = target._children;
         if (children != null && children.TryGetValue(scope, out var cached) && ReferenceEquals(cached.Raw, rawMetadata))
         {
@@ -287,27 +287,27 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         return child;
     }
 
-    public AttributedScopeStack PushAttributed(string? scopePath, Grammar grammar)
+    public AttributedScopeStack PushAttributed(string? scopePath, GrammarBase grammarBase)
     {
         if (scopePath == null)
         {
             return this;
         }
-        ArgumentNullException.ThrowIfNull(grammar);
+        ArgumentNullException.ThrowIfNull(grammarBase);
 
         return scopePath.Contains(' ') ?
             // there are multiple Scopes to push
-            Push(this, grammar, scopePath) :
-            // there is a single scope to push - avoid List allocation
-            PushSingleScope(this, grammar, scopePath);
+            Push(this, grammarBase, scopePath) :
+            // there is a single Scope to push - avoid List allocation
+            PushSingleScope(this, grammarBase, scopePath);
     }
 
     public List<string> ScopeNames => field ??= GenerateScopes(this);
 
     /// <summary>
-    /// Returns a string representation of this scope stack, with scope names separated by spaces.
+    /// Returns a string representation of this Scope stack, with Scope names separated by spaces.
     /// </summary>
-    /// <returns>A space-separated string of scope names from root to leaf.</returns>
+    /// <returns>A space-separated string of Scope names from root to leaf.</returns>
     public override string ToString()
     {
         return string.Join(" ", ScopeNames);

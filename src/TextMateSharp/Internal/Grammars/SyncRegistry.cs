@@ -10,7 +10,7 @@ namespace TextMateSharp.Internal.Grammars;
 
 public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
 {
-    private readonly Dictionary<string, Grammar> _grammars = [];
+    private readonly Dictionary<string, GrammarBase> _grammars = [];
     private readonly Dictionary<string, IRawGrammar> _rawGrammars = [];
     private readonly Dictionary<string, ICollection<string>> _injectionGrammars = [];
 
@@ -31,7 +31,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
     public ICollection<string> AddGrammar(IRawGrammar grammar, ICollection<string>? injectionScopeNames)
     {
         var grammarScopeName = grammar.ScopeName
-            ?? throw new ArgumentException("The grammar has no scopeName.", nameof(grammar));
+            ?? throw new ArgumentException("The grammarBase has no scopeName.", nameof(grammar));
 
         _rawGrammars.Add(grammarScopeName, grammar);
         ICollection<string> includedScopes = [];
@@ -48,19 +48,19 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         return includedScopes;
     }
 
-    // Registers a grammar that is not made from a file. Returns the scopes that it includes.
-    internal ICollection<string> AddGrammar(Grammar grammar, ICollection<string>? injectionScopeNames)
+    // Registers a grammarBase that is not made from a file. Returns the scopes that it includes.
+    internal ICollection<string> AddGrammar(GrammarBase grammarBase, ICollection<string>? injectionScopeNames)
     {
-        var definition = grammar.Definition;
+        var definition = grammarBase.Definition;
 
-        if (definition.ScopeName != grammar.ScopeName)
+        if (definition.ScopeName != grammarBase.ScopeName)
         {
             throw new ArgumentException(
-                $"The definition's scopeName '{definition.ScopeName}' is not the grammar's '{grammar.ScopeName}'.", nameof(grammar));
+                $"The definition's scopeName '{definition.ScopeName}' is not the grammarBase's '{grammarBase.ScopeName}'.", nameof(grammarBase));
         }
 
         var includedScopes = AddGrammar(definition, injectionScopeNames);
-        _grammars.Add(grammar.ScopeName, grammar);
+        _grammars.Add(grammarBase.ScopeName, grammarBase);
         return includedScopes;
     }
 
@@ -83,7 +83,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         return Theme.Match(scopeNames);
     }
 
-    public Grammar? GrammarForScopeName(
+    public GrammarBase? GrammarForScopeName(
         string scopeName,
         int initialLanguage,
         Dictionary<string, int>? embeddedLanguages,
@@ -99,7 +99,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
                 return null;
             }
 
-            value = new TextMateGrammar(scopeName, rawGrammar, new GrammarContext(this, this)
+            value = new TextMateGrammarBase(scopeName, rawGrammar, new GrammarContext(this, this)
             {
                 InitialLanguage = initialLanguage,
                 EmbeddedLanguages = embeddedLanguages,
@@ -115,7 +115,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
     private static void CollectIncludedScopes(ICollection<string> result, string ownScopeName, IRawGrammar grammar)
     {
         var patterns = grammar.Patterns;
-        if (patterns != null /* && Array.isArray(grammar.patterns) */)
+        if (patterns != null /* && Array.isArray(grammarBase.patterns) */)
         {
             ExtractIncludedScopesInPatterns(result, patterns);
         }
@@ -126,7 +126,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
             ExtractIncludedScopesInRepository(result, repository);
         }
 
-        // remove references to own scope (avoid recursion)
+        // remove references to own Scope (avoid recursion)
         result.Remove(ownScopeName);
     }
 
@@ -148,13 +148,13 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
 
             if (include.Equals("$base") || include.Equals("$self"))
             {
-                // Special includes that can be resolved locally in this grammar
+                // Special includes that can be resolved locally in this grammarBase
                 continue;
             }
 
             if (include[0] == '#')
             {
-                // Local include from this grammar
+                // Local include from this grammarBase
                 continue;
             }
 

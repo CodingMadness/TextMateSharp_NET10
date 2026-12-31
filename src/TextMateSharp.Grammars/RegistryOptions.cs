@@ -26,8 +26,8 @@ public class RegistryOptions : IRegistryOptions
     /// <summary>
     /// load from local folder like structure in project
     /// </summary>
-    /// <param name="dirPath"></param>
-    /// <param name="overwrite"></param>
+    /// <param Name="dirPath"></param>
+    /// <param Name="overwrite"></param>
     public void LoadFromLocalDir(string dirPath, bool overwrite = false)
     {
         var directories = new DirectoryInfo(dirPath).GetDirectories();
@@ -45,9 +45,9 @@ public class RegistryOptions : IRegistryOptions
     /// <summary>
     /// load from local file
     /// </summary>
-    /// <param name="grammarName"></param>
-    /// <param name="packageJsonFileInfo"></param>
-    /// <param name="overwrite"></param>
+    /// <param Name="grammarName"></param>
+    /// <param Name="packageJsonFileInfo"></param>
+    /// <param Name="overwrite"></param>
     public void LoadFromLocalFile(string grammarName, string packageJsonFileInfo, bool overwrite = false)
     {
         LoadFromLocalFile(grammarName, new FileInfo(packageJsonFileInfo), overwrite);
@@ -56,9 +56,9 @@ public class RegistryOptions : IRegistryOptions
     /// <summary>
     /// load from local file
     /// </summary>
-    /// <param name="grammarName"></param>
-    /// <param name="packageJsonFileInfo"></param>
-    /// <param name="overwrite"></param>
+    /// <param Name="grammarName"></param>
+    /// <param Name="packageJsonFileInfo"></param>
+    /// <param Name="overwrite"></param>
     public void LoadFromLocalFile(string grammarName, FileInfo packageJsonFileInfo, bool overwrite = false)
     {
         if (_availableGrammars.ContainsKey(grammarName) && !overwrite)
@@ -228,8 +228,8 @@ public class RegistryOptions : IRegistryOptions
     }
 
     /// <summary>
-    /// Returns the scope names of the grammars to inject into <paramref name="scopeName"/>:
-    /// those whose package.json lists the scope, or a prefix of it, in injectTo, as VS Code
+    /// Returns the Scope names of the grammars to inject into <paramref Name="scopeName"/>:
+    /// those whose package.json lists the Scope, or a prefix of it, in injectTo, as VS Code
     /// does (source.js also injects into source.js.jsx). Returns null when there are none.
     /// </summary>
     public ICollection<string>? GetInjections(string scopeName)

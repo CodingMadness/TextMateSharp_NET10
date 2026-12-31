@@ -13,15 +13,16 @@ namespace TextMateSharp.Model;
 
 internal class DecodeMap
 {
-    public TMTokenDecodeData PrevToken { get; set; } = new(default, []);
+    public TMTokenDecodeData PrevToken { get; set; } = new([], []);
 
     private int lastAssignedId;
+    private const char ScopeSeparator = '.';
+    
     private readonly Dictionary<ReadOnlyMemory<char>, ReadOnlyMemory<int>> _scopeToTokenIds = [];
     private readonly Dictionary<ReadOnlyMemory<char>, int> _tokenToTokenId = [];
-    private readonly List<ReadOnlyMemory<char>> _tokenIdToToken = ["".AsMemory()]; // placeholder for index 0
-    private const char ScopeSeparator = '.';
-    // Index 0 is unused so tokenId can be used directly as the index
-    // placeholder for index 0
+    private readonly List<ReadOnlyMemory<char>> _tokenIdToToken = ["".AsMemory()]; // placeholder for Index 0
+    // Index 0 is unused so tokenId can be used directly as the Index
+    // placeholder for Index 0
 
     public ReadOnlySpan<int> GetTokenIds(string scope)
     {

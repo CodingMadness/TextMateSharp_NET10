@@ -1,11 +1,12 @@
 using System;
 using TextMateSharp.Grammars;
+using TextMateSharp.Internal.Grammars;
 
 namespace TextMateSharp.Model;
 
-public interface ITokenizationSupport<TTokenizeLineResult> where TTokenizeLineResult : ITokenizeLineResult<TTokenizeLineResult>
+public interface ITokenizationSupport<TToken> where TToken : IToken
 {
-    TTokenizeLineResult GetInitialState();
-    TTokenizeLineResult Tokenize(LineText line, TTokenizeLineResult? state, TimeSpan timeLimit);
-    TTokenizeLineResult TokenizeLineText(LineText line, TTokenizeLineResult? state, int offsetDelta, int maxLen, TimeSpan timeLimit);
+    IStateStack? GetInitialState();
+    TokenizationResult<TToken> Tokenize(LineText line, IStateStack? state, TimeSpan timeLimit);
+    TokenizationResult<TToken> Tokenize(LineText line, IStateStack? state, int offsetDelta, int maxLen, TimeSpan timeLimit);
 }

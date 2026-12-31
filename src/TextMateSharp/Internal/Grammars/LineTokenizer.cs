@@ -13,9 +13,9 @@ public union MyUnion(string, int, bool);
 
 internal sealed class LineTokenizer
 {
-    // A grammar keeps one tokenizer per nesting depth (capture retokenization nests) and reuses it for every line,
-    // with its buffers and capture pool: tokenizing is serialized per grammar.
-    private Grammar _grammar = null!;
+    // A grammarBase keeps one tokenizer per nesting depth (capture retokenization nests) and reuses it for every line,
+    // with its buffers and capture pool: tokenizing is serialized per grammarBase.
+    private GrammarBase _grammarBase = null!;
     private ReadOnlyMemory<char> _lineText;
     private bool _isFirstLine;
     private int _linePos;
@@ -29,11 +29,11 @@ internal sealed class LineTokenizer
     private readonly OnigCapturePool _capturePool = new();
 
     
-    private void Init(Grammar grammar, ReadOnlyMemory<char> lineText,
+    private void Init(GrammarBase grammarBase, ReadOnlyMemory<char> lineText,
                        bool isFirstLine, int linePos, StateStack stack,
                        LineTokenBuilder<> LineTokenBuilder)
     {
-        _grammar = grammar;
+        _grammarBase = grammarBase;
         _lineText = lineText;
         _lineLength = lineText.Length;
         _isFirstLine = isFirstLine;
@@ -59,7 +59,7 @@ internal sealed class LineTokenizer
 
         if (checkWhileConditions)
         {
-            var whileCheckResult = CheckWhileConditions(_grammar, _lineText, _isFirstLine, _linePos, _stack, _allLineTokenBuilder);
+            var whileCheckResult = CheckWhileConditions(_grammarBase, _lineText, _isFirstLine, _linePos, _stack, _allLineTokenBuilder);
             
             _stack = whileCheckResult.Stack;
             _linePos = whileCheckResult.LinePos;
@@ -87,7 +87,7 @@ internal sealed class LineTokenizer
     private void ScanNext()
     {
         _capturePool.Reset();
-        var r = MatchRuleOrInjections(_grammar, _lineText, _isFirstLine, _linePos, _stack, _anchorPosition);
+        var r = MatchRuleOrInjections(_grammarBase, _lineText, _isFirstLine, _linePos, _stack, _anchorPosition);
 
         if (r == null)
         {
@@ -106,7 +106,7 @@ internal sealed class LineTokenizer
         if (matchedRuleId.Equals(RuleId.END_RULE))
         {
             // We matched the `end` for this rule => pop it
-            var poppedRule = (BeginEndRule)_stack.GetRule(_grammar)!;
+            var poppedRule = (BeginEndRule)_stack.GetRule(_grammarBase)!;
 
             /*
              * if (logger.isEnabled()) { logger.log("  popping " + poppedRule.debugName +
@@ -115,7 +115,7 @@ internal sealed class LineTokenizer
 
             _allLineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].Start);
             _stack = _stack.WithContentNameScopesList(_stack.NameScopesList);
-            HandleCaptures(_grammar, _lineText, _isFirstLine, _stack, _allLineTokenBuilder, poppedRule.EndCaptures, captureIndices);
+            HandleCaptures(_grammarBase, _lineText, _isFirstLine, _stack, _allLineTokenBuilder, poppedRule.EndCaptures, captureIndices);
             _allLineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].End);
 
             // pop
@@ -125,10 +125,10 @@ internal sealed class LineTokenizer
 
             if (!hasAdvanced && popped.EnterPos == _linePos)
             {
-                // Grammar pushed & popped a rule without advancing
-                Debug.WriteLine("[1] - Grammar is in an endless loop - Grammar pushed & popped a rule without advancing");
+                // GrammarBase pushed & popped a rule without advancing
+                Debug.WriteLine("[1] - GrammarBase is in an endless loop - GrammarBase pushed & popped a rule without advancing");
                 // See https://github.com/Microsoft/vscode-textmate/issues/12
-                // Let's assume this was a mistake by the grammar author and the
+                // Let's assume this was a mistake by the grammarBase author and the
                 // intent was to continue in this state
                 _stack = popped;
 
@@ -140,14 +140,14 @@ internal sealed class LineTokenizer
         else if (captureIndices.Length > 0)
         {
             // We matched a rule!
-            var rule = _grammar.GetRule(matchedRuleId)!;
+            var rule = _grammarBase.GetRule(matchedRuleId)!;
 
             _allLineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].Start);
 
             StateStack beforePush = _stack;
             // push it on the stack rule
             var scopeName = rule.GetName(_lineText, captureIndices);
-            AttributedScopeStack nameScopesList = _stack.ContentNameScopesList.PushAttributed(scopeName, _grammar);
+            AttributedScopeStack nameScopesList = _stack.ContentNameScopesList.PushAttributed(scopeName, _grammarBase);
 
             _stack = _stack.Push(
                 matchedRuleId,
@@ -161,7 +161,7 @@ internal sealed class LineTokenizer
             if (rule is BeginEndRule beginEndRule)
             {
                 HandleCaptures(
-                    _grammar,
+                    _grammarBase,
                     _lineText,
                     _isFirstLine,
                     _stack,
@@ -177,7 +177,7 @@ internal sealed class LineTokenizer
 
                 var contentNameScopesList = nameScopesList.PushAttributed(
                     contentName,
-                    _grammar);
+                    _grammarBase);
 
                 _stack = _stack.WithContentNameScopesList(contentNameScopesList);
 
@@ -191,8 +191,8 @@ internal sealed class LineTokenizer
 
                 if (!hasAdvanced && beforePush.HasSameRuleAs(_stack))
                 {
-                    // Grammar pushed the same rule without advancing
-                    Debug.WriteLine("[2] - Grammar is in an endless loop - Grammar pushed the same rule without advancing");
+                    // GrammarBase pushed the same rule without advancing
+                    Debug.WriteLine("[2] - GrammarBase is in an endless loop - GrammarBase pushed the same rule without advancing");
                     _stack = _stack.Pop()!;
                     _allLineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, _lineLength);
                     _stop = true;
@@ -206,7 +206,7 @@ internal sealed class LineTokenizer
                 // }
 
                 HandleCaptures(
-                    _grammar,
+                    _grammarBase,
                     _lineText,
                     _isFirstLine,
                     _stack,
@@ -217,7 +217,7 @@ internal sealed class LineTokenizer
                 _anchorPosition = captureIndices[0].End;
 
                 var contentName = beginWhileRule.GetContentName(_lineText, captureIndices);
-                var contentNameScopesList = nameScopesList.PushAttributed(contentName, _grammar);
+                var contentNameScopesList = nameScopesList.PushAttributed(contentName, _grammarBase);
                 _stack = _stack.WithContentNameScopesList(contentNameScopesList);
 
                 if (beginWhileRule.WhileHasBackReferences)
@@ -228,8 +228,8 @@ internal sealed class LineTokenizer
 
                 if (!hasAdvanced && beforePush.HasSameRuleAs(_stack))
                 {
-                    // Grammar pushed the same rule without advancing
-                    Debug.WriteLine("[3] - Grammar is in an endless loop - Grammar pushed the same rule without advancing");
+                    // GrammarBase pushed the same rule without advancing
+                    Debug.WriteLine("[3] - GrammarBase is in an endless loop - GrammarBase pushed the same rule without advancing");
                     _stack = _stack.Pop()!;
                     _allLineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, _lineLength);
                     _stop = true;
@@ -244,7 +244,7 @@ internal sealed class LineTokenizer
                 // matchingRule.debugMatchRegExp);
                 // }
 
-                HandleCaptures(_grammar, _lineText, _isFirstLine, _stack, _allLineTokenBuilder, matchingRule.Captures,
+                HandleCaptures(_grammarBase, _lineText, _isFirstLine, _stack, _allLineTokenBuilder, matchingRule.Captures,
                     captureIndices);
                 _allLineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].End);
 
@@ -253,8 +253,8 @@ internal sealed class LineTokenizer
 
                 if (!hasAdvanced)
                 {
-                    // Grammar is not advancing, nor is it pushing/popping
-                    Debug.WriteLine("[4] - Grammar is in an endless loop - Grammar is not advancing, nor is it pushing/popping");
+                    // GrammarBase is not advancing, nor is it pushing/popping
+                    Debug.WriteLine("[4] - GrammarBase is in an endless loop - GrammarBase is not advancing, nor is it pushing/popping");
                     _stack = _stack.SafePop();
                     _allLineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, _lineLength);
                     _stop = true;
@@ -271,11 +271,11 @@ internal sealed class LineTokenizer
         }
     }
 
-    private MatchResult? MatchRule(Grammar grammar, ReadOnlyMemory<char> lineText, in bool isFirstLine, in int linePos, StateStack stack, in int anchorPosition)
+    private MatchResult? MatchRule(GrammarBase grammarBase, ReadOnlyMemory<char> lineText, in bool isFirstLine, in int linePos, StateStack stack, in int anchorPosition)
     {
-        var rule = stack.GetRule(grammar);
+        var rule = stack.GetRule(grammarBase);
 
-        var ruleScanner = rule?.Compile(grammar, stack.EndRule, isFirstLine, linePos == anchorPosition);
+        var ruleScanner = rule?.Compile(grammarBase, stack.EndRule, isFirstLine, linePos == anchorPosition);
 
         if (ruleScanner == null)
             return null;
@@ -287,14 +287,14 @@ internal sealed class LineTokenizer
         return null;
     }
 
-    private MatchResult? MatchRuleOrInjections(Grammar grammar, ReadOnlyMemory<char> lineText, bool isFirstLine,
+    private MatchResult? MatchRuleOrInjections(GrammarBase grammarBase, ReadOnlyMemory<char> lineText, bool isFirstLine,
         in int linePos, StateStack stack, in int anchorPosition)
     {
-        // Look for normal grammar rule
-        var matchResult = MatchRule(grammar, lineText, isFirstLine, linePos, stack, anchorPosition);
+        // Look for normal grammarBase rule
+        var matchResult = MatchRule(grammarBase, lineText, isFirstLine, linePos, stack, anchorPosition);
 
         // Look for injected rules
-        List<Injection> injections = grammar.Injections;
+        List<Injection> injections = grammarBase.Injections;
 
         if (injections.Count == 0)
         {
@@ -302,7 +302,7 @@ internal sealed class LineTokenizer
             return matchResult;
         }
 
-        var injectionResult = MatchInjections(injections, grammar, lineText, isFirstLine, linePos, stack, anchorPosition);
+        var injectionResult = MatchInjections(injections, grammarBase, lineText, isFirstLine, linePos, stack, anchorPosition);
 
         if (injectionResult == null)
         {
@@ -329,7 +329,7 @@ internal sealed class LineTokenizer
         return matchResult;
     }
 
-    private MatchInjectionsResult? MatchInjections(List<Injection> injections, Grammar grammar,
+    private MatchInjectionsResult? MatchInjections(List<Injection> injections, GrammarBase grammarBase,
                                                   ReadOnlyMemory<char> lineText, bool isFirstLine,
                                                   in int linePos, StateStack stack, in int anchorPosition)
     {
@@ -349,7 +349,7 @@ internal sealed class LineTokenizer
                 continue;
             }
 
-            var ruleScanner = grammar.GetRule(injection.RuleId)?.Compile(grammar, null, isFirstLine, linePos == anchorPosition);
+            var ruleScanner = grammarBase.GetRule(injection.RuleId)?.Compile(grammarBase, null, isFirstLine, linePos == anchorPosition);
             if (ruleScanner is null || !ruleScanner.Scanner.FindNextMatch(lineText, linePos, _capturePool, out var matchIndex, out var matchCaptures))
             {
                 continue;
@@ -359,8 +359,8 @@ internal sealed class LineTokenizer
 
             if (matchRating > bestMatchRating)
             {
-                // Injections are sorted by priority, so the previous injection had a better or
-                // equal priority
+                // Injections are sorted by Priority, so the previous injection had a better or
+                // equal Priority
                 continue;
             }
 
@@ -389,7 +389,7 @@ internal sealed class LineTokenizer
         return null;
     }
 
-    private void HandleCaptures(Grammar grammar, ReadOnlyMemory<char> lineText, bool isFirstLine, StateStack stack,
+    private void HandleCaptures(GrammarBase grammarBase, ReadOnlyMemory<char> lineText, bool isFirstLine, StateStack stack,
         LineTokenBuilder<> LineTokenBuilder, List<CaptureRule?> captures, OnigCaptureIndex[] captureIndices)
     {
         if (captures.Count == 0)
@@ -448,9 +448,9 @@ internal sealed class LineTokenizer
             {
                 // the capture requires additional matching
                 var scopeName = captureRule.GetName(lineText, captureIndices);
-                AttributedScopeStack nameScopesList = stack.ContentNameScopesList.PushAttributed(scopeName, grammar);
+                AttributedScopeStack nameScopesList = stack.ContentNameScopesList.PushAttributed(scopeName, grammarBase);
                 var contentName = captureRule.GetContentName(lineText, captureIndices);
-                var contentNameScopesList = nameScopesList.PushAttributed(contentName, grammar);
+                var contentNameScopesList = nameScopesList.PushAttributed(contentName, grammarBase);
 
                 // the capture requires additional matching
                 StateStack stackClone = stack.Push(
@@ -462,7 +462,7 @@ internal sealed class LineTokenizer
                     nameScopesList,
                     contentNameScopesList);
 
-                TokenizeLine(grammar,
+                TokenizeLine(grammarBase,
                     lineText.SliceAtIndexes(0, captureIndex.End),
                     isFirstLine && captureIndex.Start == 0, captureIndex.Start, stackClone, LineTokenBuilder, false, TimeSpan.MaxValue);
                 continue;
@@ -477,7 +477,7 @@ internal sealed class LineTokenizer
                     ? stack.ContentNameScopesList
                     : _localStackBuffer[^1].Scopes;
 
-                var captureRuleScopesList = baseElement.PushAttributed(captureRuleScopeName, grammar);
+                var captureRuleScopesList = baseElement.PushAttributed(captureRuleScopeName, grammarBase);
                 _localStackBuffer.Add(new LocalStackElement(captureRuleScopesList, captureIndex.End));
             }
         }
@@ -496,7 +496,7 @@ internal sealed class LineTokenizer
      * order. If any fails, cut off the entire stack above the failed while
      * condition. While conditions may also advance the linePosition.
      */
-    private WhileCheckResult CheckWhileConditions(Grammar grammar, ReadOnlyMemory<char> lineText,
+    private WhileCheckResult CheckWhileConditions(GrammarBase grammarBase, ReadOnlyMemory<char> lineText,
                                                   bool isFirstLine, int linePos,
                                                   StateStack stack, LineTokenBuilder<> LineTokenBuilder)
     {
@@ -505,7 +505,7 @@ internal sealed class LineTokenizer
 
         for (StateStack? node = stack; node != null; node = node.Pop())
         {
-            Rule? nodeRule = node.GetRule(grammar);
+            Rule? nodeRule = node.GetRule(grammarBase);
 
             if (nodeRule is BeginWhileRule beginWhileRule)
             {
@@ -532,7 +532,7 @@ internal sealed class LineTokenizer
                 if (whileCaptures.Length > 0)
                 {
                     LineTokenBuilder.BuildTokensFromScopes(whileRule.Stack.ContentNameScopesList, whileCaptures[0].Start);
-                    HandleCaptures(grammar, lineText, isFirstLine, whileRule.Stack, LineTokenBuilder, whileRule.Rule.WhileCaptures, whileCaptures);
+                    HandleCaptures(grammarBase, lineText, isFirstLine, whileRule.Stack, LineTokenBuilder, whileRule.Rule.WhileCaptures, whileCaptures);
                     LineTokenBuilder.BuildTokensFromScopes(whileRule.Stack.ContentNameScopesList, whileCaptures[0].End);
                     anchorPosition = whileCaptures[0].End;
 
@@ -553,12 +553,12 @@ internal sealed class LineTokenizer
         return new WhileCheckResult(stack, linePos, anchorPosition, isFirstLine);
     }
     
-    internal static TokenizeStringResult TokenizeLine(Grammar grammar, ReadOnlyMemory<char> lineText, bool isFirstLine,
+    internal static TokenizeStringResult TokenizeLine(GrammarBase grammarBase, ReadOnlyMemory<char> lineText, bool isFirstLine,
                                                       int linePos, StateStack stack, LineTokenBuilder<> LineTokenBuilder,
                                                       bool checkWhileConditions, TimeSpan timeLimit)
     {
-        var tokenizer = grammar.EnterTokenizer();
-        tokenizer.Init(grammar, lineText, isFirstLine, linePos, stack, LineTokenBuilder);
+        var tokenizer = grammarBase.EnterTokenizer();
+        tokenizer.Init(grammarBase, lineText, isFirstLine, linePos, stack, LineTokenBuilder);
 
         try
         {
@@ -567,7 +567,7 @@ internal sealed class LineTokenizer
         finally
         {
             tokenizer.Finish();
-            grammar.ExitTokenizer();
+            grammarBase.ExitTokenizer();
         }
     }
 

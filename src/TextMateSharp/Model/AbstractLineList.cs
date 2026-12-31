@@ -42,8 +42,8 @@ public abstract class AbstractLineList : IModelLines
     /// <remarks>This method atomically assigns the model and invalidates all existing lines in the
     /// list. It is intended to be invoked only once per instance; subsequent calls will result in an
     /// exception.</remarks>
-    /// <param name="model">The model to associate with this instance. Cannot be null.</param>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="model"/> is null.</exception>
+    /// <param Name="model">The model to associate with this instance. Cannot be null.</param>
+    /// <exception cref="ArgumentNullException">Thrown if <paramref Name="model"/> is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown if <see langword="SetModel"/>
     /// is called more than once on the same instance.</exception>
     public void SetModel(TMModel model)
@@ -137,7 +137,7 @@ public abstract class AbstractLineList : IModelLines
     /// </list>
     /// </para>
     /// </remarks>
-    /// <param name="lineIndex">Zero-based line index to invalidate.</param>
+    /// <param Name="lineIndex">Zero-based line Index to invalidate.</param>
     /// <exception cref="InvalidOperationException">
     /// Thrown if <see cref="SetModel(TMModel)"/> has started but has not yet completed publishing the model.
     /// </exception>
@@ -153,8 +153,8 @@ public abstract class AbstractLineList : IModelLines
     /// <remarks>
     /// <inheritdoc cref="InvalidateLine(int)"/>
     /// </remarks>
-    /// <param name="iniLineIndex">Zero-based start line index (inclusive).</param>
-    /// <param name="endLineIndex">Zero-based end line index (inclusive).</param>
+    /// <param Name="iniLineIndex">Zero-based start line Index (inclusive).</param>
+    /// <param Name="endLineIndex">Zero-based end line Index (inclusive).</param>
     /// <exception cref="InvalidOperationException">
     /// Thrown if <see cref="SetModel(TMModel)"/> has started but has not yet completed publishing the model.
     /// </exception>
@@ -170,8 +170,8 @@ public abstract class AbstractLineList : IModelLines
     /// <remarks>
     /// <inheritdoc cref="InvalidateLine(int)"/>
     /// </remarks>
-    /// <param name="startLineIndex">Zero-based start line index (inclusive).</param>
-    /// <param name="endLineIndex">Zero-based end line index (inclusive).</param>
+    /// <param Name="startLineIndex">Zero-based start line Index (inclusive).</param>
+    /// <param Name="endLineIndex">Zero-based end line Index (inclusive).</param>
     /// <exception cref="InvalidOperationException">
     /// Thrown if <see cref="SetModel(TMModel)"/> has started but has not yet completed publishing the model.
     /// </exception>

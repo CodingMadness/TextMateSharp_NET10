@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace TextMateSharp.Internal.Matcher;
 
-internal sealed partial class MatcherBuilder<T> where T : IList<string>
+internal sealed partial class MatcherBuilder<T>
 {
     internal List<PriorityBasedMatcher<T>> Results { get; }
     private readonly Tokenizer _tokenizer;
@@ -203,7 +203,7 @@ internal sealed partial class MatcherBuilder<T> where T : IList<string>
 
         /* Aprox. 2-3 times faster than:
          * static final Pattern IDENTIFIER_REGEXP = Pattern.compile("[\\w\\.:]+");
-         * IDENTIFIER_REGEXP.matcher(token).matches();
+         * IDENTIFIER_REGEXP.Matcher(token).matches();
          *
          * Aprox. 10% faster than:
          * token.chars().allMatch(ch -> ... )

@@ -31,7 +31,7 @@ public class Language
     }
 }
 
-// A grammar as a package.json lists it, not to be confused with the Grammar that tokenizes
+// A grammar as a package.json lists it, not to be confused with the GrammarBase that tokenizes
 public class GrammarContribution
 {
     // Null for a grammar that serves no language, such as one that is only injected or included
@@ -90,7 +90,7 @@ public class GrammarDefinition
 
         var definition = new GrammarDefinition
         {
-            Name = json.Get("name").Text,
+            Name = json.Get("Name").Text,
             DisplayName = json.Get("displayName").Text,
             Description = json.Get("description").Text,
             Version = json.Get("version").Text,

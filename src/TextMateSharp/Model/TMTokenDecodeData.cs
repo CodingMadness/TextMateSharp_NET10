@@ -3,5 +3,5 @@ using System.Collections.Generic;
 
 namespace TextMateSharp.Model;
 
-public readonly record struct TMTokenDecodeData(ReadOnlyMemory<char> Scopes, Dictionary<int, Dictionary<int, bool>> ScopeTokensMaps);
+public readonly record struct TMTokenDecodeData(IList<string> Scopes, Dictionary<int, Dictionary<int, bool>> ScopeTokensMaps);
 
