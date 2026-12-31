@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Buffers;
+using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using DotNext;
 using DotNext.Buffers;
 
@@ -283,4 +285,63 @@ public sealed class SpanPool<T> : IDisposable where T : unmanaged, IEquatable<T>
         _buffer.Dispose(); // called on the field, not a copy
         _slices.Dispose(); // fine on default too
     }
+}
+
+public sealed class PooledList<T> : IDisposable
+{
+    private readonly PoolingArrayBufferWriter<T> _writer;
+
+    public PooledList(int count, ArrayPool<T>? pool = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        
+        _writer = new PoolingArrayBufferWriter<T>(pool ?? ArrayPool<T>.Shared) {Capacity = count}; 
+    }
+
+    public int Count => _writer.WrittenCount;
+    public ReadOnlySpan<T> Span => _writer.WrittenMemory.Span;   // invalid after the next Add
+    public ReadOnlyMemory<T> Memory => _writer.WrittenMemory;
+
+    public T this[int index]
+    {
+        get => _writer[index];
+        set => _writer[index] = value;
+    }
+
+    public void Add(T item) => _writer.Add(item);
+
+    public void Add(ReadOnlySpan<T> items)
+    {
+        if (items.IsEmpty) 
+            return;
+        
+        items.CopyTo(_writer.GetSpan(items.Length));    // grows if needed
+        _writer.Advance(items.Length);                              // internal only
+    }
+
+    public void Add(ReadOnlyMemory<T> items) => Add(items.Span);
+
+    public void Add(IEnumerable<T> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        switch (items)
+        {
+            case T[] a:      Add(a); break;
+            case List<T> l:  Add(CollectionsMarshal.AsSpan(l)); break;
+            case ICollection<T> c:
+                int n = c.Count;
+                if (n == 0) break;
+                Span<T> dst = _writer.GetSpan(n);
+                int i = 0;
+                foreach (T x in c) dst[i++] = x;        // no CopyTo(T[]): target is pooled
+                _writer.Advance(i);
+                break;
+            default:
+                foreach (T x in items) _writer.Add(x);
+                break;
+        }
+    }
+
+    public void Clear() => _writer.Clear(reuseBuffer: true);   // keeps the buffer
+    public void Dispose() => _writer.Dispose();
 }

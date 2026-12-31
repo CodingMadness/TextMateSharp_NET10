@@ -12,21 +12,14 @@ public class ParsedThemeRule(
     string? foreground,
     string? background)
 {
-    public string scope = scope;
-    public string? name = name;
     // Null when the scope selector has a single segment
-    public List<string>? parentScopes = parentScopes;
-    public int index = index;
-
     // -1 if not set.An or mask of `FontStyle` otherwise.
-    public FontStyle fontStyle = fontStyle;
-    public string? foreground = foreground;
-    public string? background = background;
-
+    
     public override int GetHashCode()
     {
         var prime = 31;
         var result = 1;
+        
         result = prime * result + (background == null ? 0 : background.GetHashCode());
         result = prime * result + (int)fontStyle;
         result = prime * result + (foreground == null ? 0 : foreground.GetHashCode());
