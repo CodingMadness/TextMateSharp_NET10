@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Internal.Utils;
+using System;
 
 namespace TextMateSharp.Internal.Rules;
 
@@ -124,16 +125,17 @@ public static class RuleFactory
         return result;
     }
 
-    private static CompilePatternsResult CompilePatterns(ICollection<IRawRule>? patterns, IRuleFactoryHelper helper, IRawRepository repository)
+    private static CompilePatternsResult CompilePatterns(IList<IRawRule>? patterns, IRuleFactoryHelper helper, IRawRepository repository)
     {
         var patternCount = patterns?.Count ?? 0;
-        var r = new List<RuleId>(patternCount);
+        var ruleIds = new List<RuleId>(patternCount);
 
         if (patterns != null)
         {
             foreach (var pattern in patterns)
             {
-                RuleId? patternId = null;
+                RuleId patternId = RuleId.NO_RULE;
+                
                 var include = pattern.Include;
 
                 if (include != null)
@@ -141,10 +143,11 @@ public static class RuleFactory
                     if (include[0] == '#')
                     {
                         // Local include found in `repository`
-                        var localIncludedRule = repository.GetProp(include.Substring(1));
+                        var localIncludedRule = repository.GetProp(include.AsSpan(1));
+                        
                         if (localIncludedRule != null)
                         {
-                            patternId = GetCompiledRuleId(localIncludedRule, helper, repository);
+                            patternId = (RuleId)GetCompiledRuleId(localIncludedRule, helper, repository);
                         }
                         // console.warn('CANNOT find rule for scopeName: ' +
                         // pattern.include + ', I am: ',
@@ -153,18 +156,19 @@ public static class RuleFactory
                     else if (include.Equals("$base") || include.Equals("$self"))
                     {
                         // Special include also found in `repository`
-                        patternId = GetCompiledRuleId(repository.GetProp(include), helper,
-                            repository);
+                        patternId = (RuleId)GetCompiledRuleId(repository.GetProp(include), helper, repository);
                     }
                     else
                     {
                         string externalGrammarName;
-                        string? externalGrammarInclude = null;
+                        ReadOnlySpan<char> externalGrammarInclude = [];
+                        
                         var sharpIndex = include.IndexOf('#');
+                        
                         if (sharpIndex >= 0)
                         {
                             externalGrammarName = include.SubstringAtIndexes(0, sharpIndex);
-                            externalGrammarInclude = include.Substring(sharpIndex + 1);
+                            externalGrammarInclude = include.AsSpan(sharpIndex + 1);
                         }
                         else
                         {
@@ -177,14 +181,14 @@ public static class RuleFactory
                         {
                             // A grammarBase has its repository and self rule once the registry returns it
                             var externalRepository = externalGrammar.Repository!;
-                            if (externalGrammarInclude != null)
+                            
+                            if (!externalGrammarInclude.IsEmpty)
                             {
-                                var externalIncludedRule = externalRepository
-                                    .GetProp(externalGrammarInclude);
+                                var externalIncludedRule = externalRepository.GetProp(externalGrammarInclude);
+                                
                                 if (externalIncludedRule != null)
                                 {
-                                    patternId = GetCompiledRuleId(externalIncludedRule, helper,
-                                        externalRepository);
+                                    patternId = (RuleId)GetCompiledRuleId(externalIncludedRule, helper, externalRepository);
                                 }
                                 // console.warn('CANNOT find rule for
                                 // scopeName: ' + pattern.include + ', I am:
@@ -192,8 +196,7 @@ public static class RuleFactory
                             }
                             else
                             {
-                                patternId = GetCompiledRuleId(externalRepository.Self!,
-                                    helper, externalRepository);
+                                patternId = (RuleId)GetCompiledRuleId(externalRepository.Self!, helper, externalRepository);
                             }
                         }
                         // console.warn('CANNOT find grammarBase for scopeName:
@@ -203,7 +206,7 @@ public static class RuleFactory
                 }
                 else
                 {
-                    patternId = GetCompiledRuleId(pattern, helper, repository);
+                    patternId = (RuleId)GetCompiledRuleId(pattern, helper, repository);
                 }
 
                 if (patternId != null)
@@ -250,11 +253,11 @@ public static class RuleFactory
                         continue;
                     }
 
-                    r.Add(patternId);
+                    ruleIds.Add(patternId);
                 }
             }
         }
 
-        return new CompilePatternsResult(r, patternCount != r.Count);
+        return new CompilePatternsResult(ruleIds, patternCount != ruleIds.Count);
     }
 }

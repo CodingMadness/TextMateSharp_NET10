@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
@@ -8,7 +9,7 @@ public interface IRawRepository
     // IRawRule GetRule(string Name);
     IRawRepository Merge(params IRawRepository[] sources);
 
-    IRawRule? GetProp(string name);
+    IRawRule? GetProp(ReadOnlySpan<char> name);
 
     [DisallowNull]
     IRawRule? Base { get; set; }
