@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Grammars;
 
@@ -88,7 +89,7 @@ public class Tokenizer(Grammar grammar) : ITokenizationSupport
                 sameAsPrev = false;
             }
 
-            var tokenIDs = decodeMap.getTokenIds(scope);
+            var tokenIDs = decodeMap.GetTokenIds(scope);
             prevScopeTokensMaps = new Dictionary<int, bool>(prevScopeTokensMaps);
             
             foreach (var tokenId in tokenIDs)

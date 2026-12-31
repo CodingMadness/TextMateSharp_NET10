@@ -9,6 +9,8 @@ using TextMateSharp.Internal.Utils;
 
 namespace TextMateSharp.Internal.Grammars;
 
+public union MyUnion(string, int, bool);
+
 internal sealed class LineTokenizer
 {
     // A grammar keeps one tokenizer per nesting depth (capture retokenization nests) and reuses it for every line,
@@ -26,6 +28,7 @@ internal sealed class LineTokenizer
     private readonly List<WhileStack> _whileRulesBuffer = [];
     private readonly OnigCapturePool _capturePool = new();
 
+    
     private void Init(Grammar grammar, ReadOnlyMemory<char> lineText,
                        bool isFirstLine, int linePos, StateStack stack,
                        LineTokenBuilder<> LineTokenBuilder)
@@ -459,7 +462,7 @@ internal sealed class LineTokenizer
                     nameScopesList,
                     contentNameScopesList);
 
-                TokenizeString(grammar,
+                TokenizeLine(grammar,
                     lineText.SliceAtIndexes(0, captureIndex.End),
                     isFirstLine && captureIndex.Start == 0, captureIndex.Start, stackClone, LineTokenBuilder, false, TimeSpan.MaxValue);
                 continue;
@@ -549,10 +552,10 @@ internal sealed class LineTokenizer
 
         return new WhileCheckResult(stack, linePos, anchorPosition, isFirstLine);
     }
-
-    internal static TokenizeStringResult TokenizeString(Grammar grammar, ReadOnlyMemory<char> lineText, bool isFirstLine,
-                                                        int linePos, StateStack stack, LineTokenBuilder<> LineTokenBuilder,
-                                                        bool checkWhileConditions, TimeSpan timeLimit)
+    
+    internal static TokenizeStringResult TokenizeLine(Grammar grammar, ReadOnlyMemory<char> lineText, bool isFirstLine,
+                                                      int linePos, StateStack stack, LineTokenBuilder<> LineTokenBuilder,
+                                                      bool checkWhileConditions, TimeSpan timeLimit)
     {
         var tokenizer = grammar.EnterTokenizer();
         tokenizer.Init(grammar, lineText, isFirstLine, linePos, stack, LineTokenBuilder);

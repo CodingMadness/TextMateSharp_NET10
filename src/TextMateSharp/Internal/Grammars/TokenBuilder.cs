@@ -19,12 +19,20 @@ public readonly record struct ScopeToken(int Start, int End, IList<string> Scope
 
 public readonly record struct BinaryToken(int Start, int End, long Metadata) : IToken;
 
+public readonly record struct TokenizationResult<TToken>(
+    int? StopOffset,
+    IStateStack EndStateStack,
+    IList<TToken> Tokens,
+    IStateStack RuleStack,
+    bool StoppedEarly) where TToken: IToken;
+
+
 public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) where TToken : struct, IToken
 {
     protected int LastTokenEnd { get; set; }
     protected IList<TToken> Tokens { get; } = tokenCapacity is not null ? new List<TToken>((int)tokenCapacity) : new();
     public abstract void BuildTokensFromScopes(AttributedScopeStack scopesList, int endIndex);
-    public IList<TToken> GetResult(StateStack stack, int lineLength)
+    public IList<TToken> GetTokens(StateStack stack, int lineLength)
     {
         if (Tokens.Count > 0 && Tokens[^1].Start == lineLength - 1)
         {

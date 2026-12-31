@@ -25,11 +25,12 @@ public abstract class Grammar : IRuleFactoryHelper
     private readonly Dictionary<RuleId, Rule> _ruleId2desc = [];
     private readonly Dictionary<string, IRawGrammar> _includedGrammars = [];
     private readonly List<LineTokenizer> _tokenizers = [];
-    private RuleId? _rootId;
+    
+    private volatile bool _isCompiling;
     private int _lastRuleId;
     private int _tokenizerDepth;
+    private RuleId? _rootId;
     private AttributedScopeStack? _rootScopes;
-    private volatile bool _isCompiling;
 
     protected Grammar(string scopeName, GrammarContext context)
     {
@@ -206,25 +207,28 @@ public abstract class Grammar : IRuleFactoryHelper
 
         // The rules need a line break at the end. The copy is a string, not an array: the scanners
         // reuse each regex's last result only for immutable (string-backed) text.
-        var data = lineText.Memory.Span;
-        bool hasLineBreak = data.Contains('\n');
-        ReadOnlySpan<char> effectiveLineText = !hasLineBreak ? string.Concat(data, "\n") : data;
+        var data = lineText.Memory;
+        bool hasLineBreak = data.Span.Contains('\n');
+        var effectiveLineText = !hasLineBreak ? string.Concat(data, "\n").AsMemory() : data;
         int lineLength = effectiveLineText.Length;
 
         LineTokenBuilder<TToken> tokenBuilder 
             = TokenBuilderFactory.CreateTokenBuilder<TToken>(lineLength, emitBinaryTokens, _tokenTypeMatchers, _context.BalancedBracketSelectors);
 
-        var tokenizeResult = LineTokenizer.TokenizeString(
+        var tokenizeResult = LineTokenizer.TokenizeLine(
             this, 
             effectiveLineText, isFirstLine,
             0, prevState, tokenBuilder,
             true, timeLimit);
+        
+        /*
+         *  LineTokens lineTokens = new LineTokens(emitBinaryTokens, _tokenTypeMatchers, _balancedBracketSelectors);
+            TokenizeStringResult tokenizeResult = LineTokenizer.TokenizeString(this, effectiveLineText, isFirstLine, 0,  prevState, lineTokens, true, timeLimit);         
+         */
+        
+        var tokens = tokenBuilder.GetTokens(tokenizeResult.Stack, lineLength);
 
-        var built = tokenBuilder.GetResult(tokenizeResult.Stack, lineLength);
-
-        //tokens, tokenizeResult.Stack, tokenizeResult.StoppedEarly
-        return new TokenizationResult<TToken>(null, tokenizeResult.Stack, built, prevState,
-            tokenizeResult.StoppedEarly);
+        return new TokenizationResult<TToken>(null, tokenizeResult.Stack, tokens, prevState, tokenizeResult.StoppedEarly);
     }
 
     // The definition as created, before the engine adds its $self and $base rules to a copy of it

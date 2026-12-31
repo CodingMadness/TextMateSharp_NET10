@@ -1,7 +1,10 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using DotNext.Buffers;
 using TextMateSharp.Helpers;
@@ -10,44 +13,38 @@ namespace TextMateSharp.Model;
 
 internal class DecodeMap
 {
-    public TMTokenDecodeData PrevToken { get; set; } = new([], []);
+    public TMTokenDecodeData PrevToken { get; set; } = new(default, []);
 
-    private int lastAssignedId = 0;
-    private readonly Dictionary<CharSpan, IntSpan> _scopeToTokenIds = [];
-    private readonly Dictionary<CharSpan, int > _tokenToTokenId = [];
-    private readonly List<CharSpan> _tokenIdToToken = ["".AsSpan().AsValueRef()]; // placeholder for index 0
+    private int lastAssignedId;
+    private readonly Dictionary<ReadOnlyMemory<char>, ReadOnlyMemory<int>> _scopeToTokenIds = [];
+    private readonly Dictionary<ReadOnlyMemory<char>, int> _tokenToTokenId = [];
+    private readonly List<ReadOnlyMemory<char>> _tokenIdToToken = ["".AsMemory()]; // placeholder for index 0
     private const char ScopeSeparator = '.';
     // Index 0 is unused so tokenId can be used directly as the index
     // placeholder for index 0
 
-    public ReadOnlySpan<int> getTokenIds(string scope)
+    public ReadOnlySpan<int> GetTokenIds(string scope)
     {
-        var localReadOnlyCharRef = scope.AsSpan().AsValueRef();
-        _scopeToTokenIds.TryGetValue(localReadOnlyCharRef, out var tokenIdSpan);
+        _scopeToTokenIds.TryGetValue(scope.AsMemory(), out var tokenIdMemory);
         
-        if (Unsafe.IsNullRef(in tokenIdSpan.Value))
+        if (Unsafe.IsNullRef(in MemoryMarshal.GetReference(tokenIdMemory.Span)))
         {
-            return tokenIdSpan;
+            return [];
         }
         
-        var scopeSpan = scope.AsSpan();
+        var scopeMemory = scope.AsMemory();
+        int tokenCount = scope.Count(x => x == ScopeSeparator);
+        MemoryOwner<int> tokenIDBuffer = new(ArrayPool<int>.Shared, tokenCount); //see for more info: DotNext.Buffers.MemoryOwner<T>
 
-        var tokenCount = scope.Count(x => x == ScopeSeparator);
-
-        const int threshHold = 512 / sizeof(int);
-        using SpanOwner<int> tokenIDBuffer = tokenCount <= threshHold
-            ? new(stackalloc int[threshHold], tokenCount)
-            : new(tokenCount);
-
-        var tokenIndex = 0;
-        var start = 0;
+        int tokenIndex = 0;
+        int start = 0;
         
-        for (var i = 0; i <= scopeSpan.Length; i++)
+        for (var i = 0; i <= scope.Length; i++)
         {
-            if (i == scopeSpan.Length || scopeSpan[i] == ScopeSeparator)
+            if (i == scope.Length || scope[i] == ScopeSeparator)
             {
                 var length = i - start;
-                var token = scopeSpan.Slice(start, length).AsValueRef();
+                var token = scopeMemory.Slice(start, length);
                 
                 if (!_tokenToTokenId.TryGetValue(token, out var tokenId))
                 {
@@ -60,9 +57,9 @@ internal class DecodeMap
                 start = i + 1;
             }
         }
-        tokenIdSpan = tokenIDBuffer.Span.AsValueRef();
-        _scopeToTokenIds[localReadOnlyCharRef] = tokenIdSpan;
-        return tokenIdSpan;
+        
+        _scopeToTokenIds[scopeMemory] = tokenIDBuffer.Memory;
+        return tokenIDBuffer.Span;
     }
 
     public string GetToken(Dictionary<int, bool> tokenMap)
@@ -83,7 +80,7 @@ internal class DecodeMap
                     isFirst = false;
                 }
 
-                result.Append((ReadOnlySpan<char>)_tokenIdToToken[i]);
+                result.Append(_tokenIdToToken[i]);
             }
         }
         return result.ToString();
