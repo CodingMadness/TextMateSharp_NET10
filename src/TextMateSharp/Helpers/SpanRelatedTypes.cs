@@ -299,9 +299,9 @@ public sealed class PooledList<T> : IDisposable
     }
 
     public int Count => _writer.WrittenCount;
+    
     public ReadOnlySpan<T> Span => _writer.WrittenMemory.Span;   // invalid after the next Add
-    public ReadOnlyMemory<T> Memory => _writer.WrittenMemory;
-
+    
     public T this[int index]
     {
         get => _writer[index];
@@ -343,5 +343,6 @@ public sealed class PooledList<T> : IDisposable
     }
 
     public void Clear() => _writer.Clear(reuseBuffer: true);   // keeps the buffer
+   
     public void Dispose() => _writer.Dispose();
 }
