@@ -8,7 +8,7 @@ namespace TextMateSharp.Internal.Grammars;
 public readonly record struct TokenizationResult<TToken>(
     int? StopOffset,
     IStateStack EndStateStack,
-    ReadOnlyMemory<TToken> Tokens,
+    IList<TToken> Tokens,
     IStateStack RuleStack,
     bool StoppedEarly);
 

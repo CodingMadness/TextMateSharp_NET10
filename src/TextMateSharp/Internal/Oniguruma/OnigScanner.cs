@@ -92,7 +92,6 @@ public class OnigScanner
     private readonly int _invalidIndex = -1;
     private readonly string? _invalidSource;
 
-
     public OnigScanner(string[] regexps) : this(regexps, null, null)
     {
     }

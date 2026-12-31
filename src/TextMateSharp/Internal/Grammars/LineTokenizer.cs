@@ -26,7 +26,7 @@ internal sealed class LineTokenizer
     private readonly List<WhileStack> _whileRulesBuffer = [];
     private readonly OnigCapturePool _capturePool = new();
 
-    private void Start(Grammar grammar, ReadOnlyMemory<char> lineText,
+    private void Init(Grammar grammar, ReadOnlyMemory<char> lineText,
                        bool isFirstLine, int linePos, StateStack stack,
                        LineTokenBuilder<> LineTokenBuilder)
     {
@@ -509,6 +509,7 @@ internal sealed class LineTokenizer
                 _whileRulesBuffer.Add(new WhileStack(node, beginWhileRule));
             }
         }
+       
         for (var i = _whileRulesBuffer.Count - 1; i >= 0; i--)
         {
             var whileRule = _whileRulesBuffer[i];
@@ -517,12 +518,14 @@ internal sealed class LineTokenizer
             if (ruleScanner.Scanner.FindNextMatch(lineText, linePos, _capturePool, out var whileIndex, out var whileCaptures))
             {
                 var matchedRuleId = ruleScanner.Rules[whileIndex];
+                
                 if (!RuleId.WHILE_RULE.Equals(matchedRuleId))
                 {
                     // we shouldn't end up here
                     stack = whileRule.Stack.Pop()!;
                     break;
                 }
+                
                 if (whileCaptures.Length > 0)
                 {
                     LineTokenBuilder.BuildTokensFromScopes(whileRule.Stack.ContentNameScopesList, whileCaptures[0].Start);
@@ -552,7 +555,7 @@ internal sealed class LineTokenizer
                                                         bool checkWhileConditions, TimeSpan timeLimit)
     {
         var tokenizer = grammar.EnterTokenizer();
-        tokenizer.Start(grammar, lineText, isFirstLine, linePos, stack, LineTokenBuilder);
+        tokenizer.Init(grammar, lineText, isFirstLine, linePos, stack, LineTokenBuilder);
 
         try
         {

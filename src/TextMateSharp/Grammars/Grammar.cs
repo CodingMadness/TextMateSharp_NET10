@@ -207,15 +207,9 @@ public abstract class Grammar : IRuleFactoryHelper
         // The rules need a line break at the end. The copy is a string, not an array: the scanners
         // reuse each regex's last result only for immutable (string-backed) text.
         var data = lineText.Memory.Span;
-        bool hasLineBreak = data is [.., '\n'];
-        
-        ReadOnlyMemory<char> effectiveLineText =
-            !hasLineBreak ? string.Concat(data, "\n").AsMemory()
-            : lineText.IsEmpty ? data.ToString().AsMemory() // a line made from a span has no memory
-            : lineText.Memory;
-
+        bool hasLineBreak = data.Contains('\n');
+        ReadOnlySpan<char> effectiveLineText = !hasLineBreak ? string.Concat(data, "\n") : data;
         int lineLength = effectiveLineText.Length;
-        //ScopeTokenBuilder lineTokenBuilder = new(emitBinaryTokens, _tokenTypeMatchers, _context.BalancedBracketSelectors);
 
         LineTokenBuilder<TToken> tokenBuilder 
             = TokenBuilderFactory.CreateTokenBuilder<TToken>(lineLength, emitBinaryTokens, _tokenTypeMatchers, _context.BalancedBracketSelectors);
@@ -229,7 +223,7 @@ public abstract class Grammar : IRuleFactoryHelper
         var built = tokenBuilder.GetResult(tokenizeResult.Stack, lineLength);
 
         //tokens, tokenizeResult.Stack, tokenizeResult.StoppedEarly
-        return new TokenizationResult<TToken>(null, tokenizeResult.Stack, built.asm, prevState,
+        return new TokenizationResult<TToken>(null, tokenizeResult.Stack, built, prevState,
             tokenizeResult.StoppedEarly);
     }
 
