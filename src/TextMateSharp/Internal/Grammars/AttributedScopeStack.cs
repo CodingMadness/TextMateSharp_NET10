@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using System.Text;
+using DotNext;
+using DotNext.Buffers;
 using TextMateSharp.Grammars;
 using TextMateSharp.Themes;
 
@@ -9,14 +13,14 @@ namespace TextMateSharp.Internal.Grammars;
 public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEqualityOperators<AttributedScopeStack, AttributedScopeStack, bool>
 {
     internal AttributedScopeStack? Parent { get; }
-    internal string ScopePath { get; }
+    internal ReadOnlyMemory<char> ScopePath { get; }
     internal int TokenAttributes { get; }
-    private Dictionary<string, (BasicScopeAttributes Raw, AttributedScopeStack Child)>? _children;
+    private Dictionary<ReadOnlyMemory<char>, (BasicScopeAttributes Raw, AttributedScopeStack Child)>? _children;
 
     // Precomputed, per-node hash code (persistent structure => safe as long as instances are immutable)
     private readonly int _hashCode;
 
-    internal AttributedScopeStack(AttributedScopeStack? parent, string scopePath, int tokenAttributes)
+    internal AttributedScopeStack(AttributedScopeStack? parent, ReadOnlyMemory<char> scopePath, int tokenAttributes)
     {
         Parent = parent;
         ScopePath = scopePath;
@@ -40,7 +44,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
                 return false;
             }
 
-            if (!string.Equals(a.ScopePath, b.ScopePath, StringComparison.Ordinal) ||
+            if (a.ScopePath.Equals(b.ScopePath) ||
                 a.TokenAttributes != b.TokenAttributes)
             {
                 return false;
@@ -83,6 +87,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// instance.
     /// </summary>
     /// <param Name="other">The <see cref="AttributedScopeStack"/> instance to compare with the current instance.</param>
+    /// <param name="other"></param>
     /// <returns>true if the specified <see cref="AttributedScopeStack"/> is equal to the current instance; otherwise, false.</returns>
     public bool Equals(AttributedScopeStack? other)
     {
@@ -95,6 +100,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// <remarks>This method overrides the base Object.Equals implementation to provide value equality
     /// specific to AttributedScopeStack? instances.</remarks>
     /// <param Name="other">The object to compare with the current instance.</param>
+    /// <param name="other"></param>
     /// <returns>true if the specified object is equal to the current instance; otherwise, false.</returns>
     public override bool Equals(object? other)
     {
@@ -123,6 +129,8 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// equality.</remarks>
     /// <param Name="left">The first <see cref="AttributedScopeStack"/> instance to compare.</param>
     /// <param Name="right">The second <see cref="AttributedScopeStack"/> instance to compare.</param>
+    /// <param name="left"></param>
+    /// <param name="right"></param>
     /// <returns>true if the specified instances are equal; otherwise, false.</returns>
     public static bool operator ==(AttributedScopeStack? left, AttributedScopeStack? right)
     {
@@ -136,13 +144,15 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// method to evaluate equality.</remarks>
     /// <param Name="left">The first <see cref="AttributedScopeStack"/> to compare.</param>
     /// <param Name="right">The second <see cref="AttributedScopeStack"/> to compare.</param>
+    /// <param name="left"></param>
+    /// <param name="right"></param>
     /// <returns>true if the specified instances are not equal; otherwise, false.</returns>
     public static bool operator !=(AttributedScopeStack? left, AttributedScopeStack? right)
     {
         return !Equals(left, right);
     }
 
-    private static int ComputeHashCode(AttributedScopeStack? parent, string scopePath, int tokenAttributes)
+    private static int ComputeHashCode(AttributedScopeStack? parent, ReadOnlyMemory<char> scopePath, int tokenAttributes)
     {
         const int primeFactor = 31; // Common prime factor for multiply-accumulate hash code
         const int seed = 17; // Common seed for hash code computation (different from primeFactor to reduce collisions)
@@ -156,22 +166,22 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         }
     }
 
-    private static bool MatchesScope(string scope, string selector)
+    private static bool MatchesScope(ReadOnlyMemory<char> scope, ReadOnlyMemory<char> selector)
     {
         var selectorLen = selector.Length;
         var scopeLen = scope.Length;
 
         if (scopeLen == selectorLen)
-            return string.Equals(scope, selector, StringComparison.Ordinal);
+            return ReadOnlyMemory<char>.Equals(scope, selector, StringComparison.Ordinal);
 
         // Scope must be longer than selector and have a '.' immediately after the selector prefix
         if (scopeLen > selectorLen && scope[selectorLen] == '.')
-            return string.CompareOrdinal(scope, 0, selector, 0, selectorLen) == 0;
+            return ReadOnlyMemory<char>.CompareOrdinal(scope, 0, selector, 0, selectorLen) == 0;
 
         return false;
     }
 
-    private static bool Matches(AttributedScopeStack? target, List<string>? parentScopes)
+    private static bool Matches(AttributedScopeStack? target, IList<ReadOnlyMemory<char>>? parentScopes)
     {
         if (parentScopes is null || parentScopes.Count == 0)
         {
@@ -230,17 +240,18 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
             background);
     }
 
-    private static AttributedScopeStack Push(AttributedScopeStack target, GrammarBase grammarBase, string scopePath)
+    private static AttributedScopeStack Push(AttributedScopeStack target, GrammarBase grammarBase, ReadOnlyMemory<char> scopePath)
     {
-        var remaining = scopePath.AsSpan();
+        var remaining = scopePath.Span;
 
         // Use while(true) instead of while(remaining.Width > 0) to match
-        // StringSplitOptions.None behavior: if the string ends with a space, the final
+        // StringSplitOptions.None behavior: if the ReadOnlyMemory<char> ends with a space, the final
         // slice produces an empty span, and we must still push that empty segment
         // (e.g. "a b " => push "a", "b", "")
         while (true)
         {
             var spaceIndex = remaining.IndexOf(' ');
+            
             if (spaceIndex < 0)
             {
                 target = PushSingleScope(target, grammarBase, GetScopeSlice(scopePath, remaining));
@@ -253,22 +264,17 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         return target;
     }
 
-    private static string GetScopeSlice(string scopePath, ReadOnlySpan<char> slice)
+    private static ReadOnlyMemory<char> GetScopeSlice(ReadOnlyMemory<char> scopePath, ReadOnlyMemory<char> slice)
     {
         if (slice.IsEmpty)
         {
-            return string.Empty;
+            return ReadOnlyMemory<char>.Empty;
         }
 
-        if (slice.Length == scopePath.Length)
-        {
-            return scopePath;
-        }
-
-        return slice.ToString();
+        return slice.Length == scopePath.Length ? scopePath : slice;
     }
 
-    private static AttributedScopeStack PushSingleScope(AttributedScopeStack target, GrammarBase grammarBase, string scope)
+    private static AttributedScopeStack PushSingleScope(AttributedScopeStack target, GrammarBase grammarBase, ReadOnlyMemory<char> scope)
     {
         var rawMetadata = grammarBase.GetMetadataForScope(scope);
         
@@ -287,22 +293,23 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         return child;
     }
 
-    public AttributedScopeStack PushAttributed(string? scopePath, GrammarBase grammarBase)
+    public AttributedScopeStack PushAttributed(ReadOnlyMemory<char> scopePath, GrammarBase grammarBase)
     {
-        if (scopePath == null)
+        if (scopePath.IsEmpty)
         {
             return this;
         }
+        
         ArgumentNullException.ThrowIfNull(grammarBase);
 
-        return scopePath.Contains(' ') ?
+        return scopePath.Span.Contains(' ') ?
             // there are multiple Scopes to push
             Push(this, grammarBase, scopePath) :
             // there is a single Scope to push - avoid List allocation
             PushSingleScope(this, grammarBase, scopePath);
     }
 
-    public List<string> ScopeNames => field ??= GenerateScopes(this);
+    public IList<ReadOnlyMemory<char>> ScopeNames => field ??= GenerateScopes(this);
 
     /// <summary>
     /// Returns a string representation of this Scope stack, with Scope names separated by spaces.
@@ -310,10 +317,13 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     /// <returns>A space-separated string of Scope names from root to leaf.</returns>
     public override string ToString()
     {
-        return string.Join(" ", ScopeNames);
+        // return ReadOnlyMemory<char>.Join(" ", ScopeNames);
+        int lengthOfAllScopeNames = ScopeNames.CountBy(x => x.Length).Count();
+        StringBuilder scopeNameChain = new(lengthOfAllScopeNames);
+        return scopeNameChain.AppendJoin(' ', ScopeNames).ToString();
     }
 
-    private static List<string> GenerateScopes(AttributedScopeStack scopesList)
+    private static IList<ReadOnlyMemory<char>> GenerateScopes(AttributedScopeStack scopesList)
     {
         // First pass: count depth to pre-size the list
         var depth = 0;
@@ -327,7 +337,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         }
 
         // initialize exact capacity to avoid resizing
-        var result = new List<string>(depth);
+        var result = new List<ReadOnlyMemory<char>>(depth);
         current = scopesList;
 
         // Use ReferenceEquals to bypass overloaded != operator for performance

@@ -1,16 +1,7 @@
+using System.Collections.Generic;
 using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Rules;
 
 namespace TextMateSharp.Internal.Matcher;
 
-internal class MatchResult
-{
-    internal OnigCaptureIndex[] CaptureIndexes { get; private set; }
-    internal RuleId MatchedRuleId { get; private set; }
-
-    internal MatchResult(OnigCaptureIndex[] captureIndexes, RuleId matchedRuleId)
-    {
-        CaptureIndexes = captureIndexes;
-        MatchedRuleId = matchedRuleId;
-    }
-}
+internal record MatchResult(IList<OnigCaptureIndex> CaptureIndexes, RuleId MatchedRuleId);

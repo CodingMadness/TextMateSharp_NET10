@@ -14,13 +14,13 @@ public interface IRawGrammar
 
     ICollection<IRawRule>? Patterns { get; }
     
-    Dictionary<string, IRawRule>? Injections { get; }
+    Dictionary<ReadOnlyMemory<char>, IRawRule>? Injections { get; }
 
-    string? InjectionSelector { get; }
+    ReadOnlyMemory<char>? InjectionSelector { get; }
 
     Lazy<StringBuilder>? FileTypes { get; }
 
-    string? Name { get; }
+    ReadOnlyMemory<char>? Name { get; }
 
-    string? FirstLineMatch { get; }
+    ReadOnlyMemory<char>? FirstLineMatch { get; }
 }

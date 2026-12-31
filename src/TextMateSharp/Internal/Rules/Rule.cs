@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Utils;
 
@@ -9,24 +10,23 @@ public abstract class Rule
     internal RuleId Id { get; private set; }
 
     private readonly bool _nameIsCapturing;
-    private readonly string? _name;
-
+    private readonly ReadOnlyMemory<char> _name;
     private readonly bool _contentNameIsCapturing;
-    private readonly string? _contentName;
+    private readonly ReadOnlyMemory<char> _contentName;
 
-    protected Rule(RuleId id, string? name, string? contentName)
+    protected Rule(RuleId id, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName)
     {
         Id = id;
 
         _name = name;
-        if (_name != null) _nameIsCapturing = RegexSource.HasCaptures(_name);
+        if (!_name.IsEmpty) _nameIsCapturing = RegexSource.HasCaptures(_name);
         _contentName = contentName;
-        if (_contentName != null) _contentNameIsCapturing = RegexSource.HasCaptures(_contentName);
+        if (!_contentName.IsEmpty) _contentNameIsCapturing = RegexSource.HasCaptures(_contentName);
     }
 
-    public string? GetName(ReadOnlyMemory<char> lineText, OnigCaptureIndex[]? captureIndices)
+    public ReadOnlyMemory<char> GetName(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex>? captureIndices)
     {
-        if (_name is null || !_nameIsCapturing)
+        if (lineText.Span.IsWhiteSpace() || !_nameIsCapturing)
         {
             return _name;
         }
@@ -34,9 +34,9 @@ public abstract class Rule
         return RegexSource.ReplaceCaptures(_name, lineText, captureIndices);
     }
 
-    public string? GetContentName(ReadOnlyMemory<char> lineText, OnigCaptureIndex[]? captureIndices)
+    public ReadOnlyMemory<char> GetContentName(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex>? captureIndices)
     {
-        if (_contentName is null || !_contentNameIsCapturing)
+        if (_contentName.Span.IsWhiteSpace() || _contentName.IsEmpty || !_contentNameIsCapturing)
         {
             return _contentName;
         }

@@ -13,12 +13,12 @@ internal sealed class BasicScopeAttributesProvider
 
     private readonly int _initialLanguage;
     private readonly IThemeProvider _themeProvider;
-    private readonly Dictionary<string, BasicScopeAttributes> _cache = [];
-    private readonly Dictionary<string, int> _embeddedLanguages;
+    private readonly Dictionary<ReadOnlyMemory<char>, BasicScopeAttributes> _cache = [];
+    private readonly Dictionary<ReadOnlyMemory<char>, int> _embeddedLanguages;
     private readonly Regex? _embeddedLanguagesRegex;
 
     internal BasicScopeAttributesProvider(int initialLanguage, IThemeProvider themeProvider,
-        Dictionary<string, int>? embeddedLanguages)
+        Dictionary<ReadOnlyMemory<char>, int>? embeddedLanguages)
     {
         _initialLanguage = initialLanguage;
         _themeProvider = themeProvider;
@@ -70,8 +70,10 @@ internal sealed class BasicScopeAttributesProvider
 
     internal BasicScopeAttributes DefaultAttributes { get; private set; }
 
-    internal BasicScopeAttributes GetBasicScopeAttributes(string scopeName)
+    internal BasicScopeAttributes GetBasicScopeAttributes(ReadOnlyMemory<char> scopeName)
     {
+        //ArgumentException.ThrowIfNullOrWhiteSpace(scopeName);
+        
         _cache.TryGetValue(scopeName, out var value);
         if (value != null)
         {
@@ -83,7 +85,7 @@ internal sealed class BasicScopeAttributesProvider
         return value;
     }
 
-    private BasicScopeAttributes DoGetMetadataForScope(string scopeName)
+    private BasicScopeAttributes DoGetMetadataForScope(ReadOnlyMemory<char> scopeName)
     {
         var languageId = ScopeToLanguage(scopeName);
         var standardTokenType = ToStandardTokenType(scopeName);
@@ -92,7 +94,7 @@ internal sealed class BasicScopeAttributesProvider
         return new BasicScopeAttributes(languageId, standardTokenType, themeData);
     }
 
-    private int ScopeToLanguage(string scope)
+    private int ScopeToLanguage(ReadOnlyMemory<char> scope)
     {
         if (_embeddedLanguagesRegex is null)
         {
@@ -111,7 +113,7 @@ internal sealed class BasicScopeAttributesProvider
         return _embeddedLanguages.TryGetValue(scopeName, out var value) ? value : 0;
     }
 
-    private static int ToStandardTokenType(string tokenType)
+    private static int ToStandardTokenType(ReadOnlyMemory<char> tokenType)
     {
         var m = STANDARD_TOKEN_TYPE_REGEXP.Match(tokenType);
 

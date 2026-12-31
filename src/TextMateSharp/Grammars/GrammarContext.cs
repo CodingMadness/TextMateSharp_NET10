@@ -22,7 +22,7 @@ public sealed class GrammarContext
     public IGrammarRepository Repository { get; }
     public IThemeProvider ThemeProvider { get; }
     public int InitialLanguage { get; init; }
-    public Dictionary<string, int>? EmbeddedLanguages { get; init; }
-    public Dictionary<string, int>? TokenTypes { get; init; }
+    public Dictionary<ReadOnlyMemory<char>, int>? EmbeddedLanguages { get; init; }
+    public Dictionary<ReadOnlyMemory<char>, int>? TokenTypes { get; init; }
     public BalancedBracketSelectors? BalancedBracketSelectors { get; init; }
 }

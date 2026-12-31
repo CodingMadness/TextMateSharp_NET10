@@ -8,7 +8,7 @@ internal class ModelTokensChangedEventBuilder(ITMModel model)
 
     public void registerChangedTokens(int lineNumber)
     {
-        var previousRange = _ranges.Count == 0 ? null : _ranges[_ranges.Count - 1];
+        var previousRange = _ranges.Count == 0 ? null : _ranges[^1];
 
         if (previousRange != null && previousRange.ToLineNumber == lineNumber - 1)
         {

@@ -17,11 +17,11 @@ internal static class StringUtils
 
     internal static ReadOnlyMemory<char> SliceAtIndexes(this ReadOnlyMemory<char> memory, int startIndex, int endIndex)
     {
-        if (startIndex < 0) throw new ArgumentOutOfRangeException(nameof(startIndex));
-        if (endIndex > memory.Length) throw new ArgumentOutOfRangeException(nameof(endIndex));
-        if (startIndex > endIndex) throw new ArgumentOutOfRangeException(nameof(startIndex));
-
-        return memory.Slice(startIndex, endIndex - startIndex);
+        ArgumentOutOfRangeException.ThrowIfNegative(startIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(endIndex, memory.Length);
+        return startIndex > endIndex
+            ? throw new ArgumentOutOfRangeException(nameof(startIndex))
+            : memory.Slice(startIndex, endIndex - startIndex);
     }
 
     internal static ReadOnlySpan<char> SliceAtIndexes(this ReadOnlySpan<char> span, int startIndex, int endIndex)
@@ -35,11 +35,9 @@ internal static class StringUtils
 
     internal static string SubstringAtIndexes(this ReadOnlyMemory<char> memory, int startIndex, int endIndex)
     {
-        if (startIndex < 0) throw new ArgumentOutOfRangeException(nameof(startIndex));
-        if (endIndex > memory.Length) throw new ArgumentOutOfRangeException(nameof(endIndex));
-        if (startIndex > endIndex) throw new ArgumentOutOfRangeException(nameof(startIndex));
-
-        return memory.Slice(startIndex, endIndex - startIndex).Span.ToString();
+        ArgumentOutOfRangeException.ThrowIfNegative(startIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(endIndex, memory.Length);
+        return startIndex > endIndex ? throw new ArgumentOutOfRangeException(nameof(startIndex)) : memory.Slice(startIndex, endIndex - startIndex).Span.ToString();
     }
 
     /// <summary>

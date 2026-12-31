@@ -6,9 +6,9 @@ namespace TextMateSharp.Internal.Rules;
 
 public sealed class BeginEndRule : Rule
 {
-    public List<CaptureRule?> BeginCaptures { get; private set; }
+    public IList<CaptureRule?> BeginCaptures { get; private set; }
     public bool EndHasBackReferences { get; private set; }
-    public List<CaptureRule?> EndCaptures { get; private set; }
+    public IList<CaptureRule?> EndCaptures { get; private set; }
     private bool ApplyEndPatternLast { get; }
     internal bool HasMissingPatterns { get; private set; }
     internal IList<RuleId> Patterns { get; }
@@ -17,7 +17,7 @@ public sealed class BeginEndRule : Rule
     private readonly RegExpSource _end;
     private RegExpSourceList? _cachedCompiledPatterns;
 
-    internal BeginEndRule(RuleId id, string? name, string? contentName, string begin, List<CaptureRule?> beginCaptures,
+    internal BeginEndRule(RuleId id, string? name, string? contentName, string begin, IList<CaptureRule?> beginCaptures,
         string end, List<CaptureRule?> endCaptures, bool applyEndPatternLast, CompilePatternsResult patterns)
         : base(id, name, contentName)
     {
@@ -34,7 +34,7 @@ public sealed class BeginEndRule : Rule
         _cachedCompiledPatterns = null;
     }
 
-    public string GetEndWithResolvedBackReferences(ReadOnlyMemory<char> lineText, OnigCaptureIndex[] captureIndices)
+    public string GetEndWithResolvedBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
     {
         return _end.ResolveBackReferences(lineText, captureIndices);
     }

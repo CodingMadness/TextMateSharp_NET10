@@ -12,9 +12,13 @@ internal sealed partial class MatcherBuilder<T>
     private readonly IMatchesName<T> _matchesName;
     private string? _token;
 
-    internal MatcherBuilder(string expression, IMatchesName<T> matchesName)
+    internal MatcherBuilder(ReadOnlyMemory<char>? expression, IMatchesName<T>? matchesName)
     {
-        ArgumentNullException.ThrowIfNull(expression);
+        if (expression is null)
+        {
+            throw new ArgumentNullException(nameof(expression));
+        }
+
         ArgumentNullException.ThrowIfNull(matchesName);
 
         Results = [];
@@ -196,7 +200,7 @@ internal sealed partial class MatcherBuilder<T>
         return null;
     }
 
-    private static bool IsIdentifier([NotNullWhen(true)] string? token)
+    private static bool IsIdentifier([NotNullWhen(true)] ReadOnlyMemory<char>? token)
     {
         if (string.IsNullOrEmpty(token))
             return false;
@@ -221,10 +225,10 @@ internal sealed partial class MatcherBuilder<T>
         return true;
     }
 
-    private partial class Tokenizer(string input)
+    private partial class Tokenizer(ReadOnlyMemory<char>? input)
     {
         private static readonly Regex REGEXP = TokenMatcher();
-        private readonly string _input = input ?? throw new ArgumentNullException(nameof(input));
+        private readonly ReadOnlyMemory<char> _input = input ?? throw new ArgumentNullException(nameof(input));
         private Match? _currentMatch;
 
         public string? Next()

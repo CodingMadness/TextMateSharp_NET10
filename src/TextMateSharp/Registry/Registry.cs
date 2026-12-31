@@ -12,9 +12,7 @@ namespace TextMateSharp.Registry;
 
 public class Registry(IRegistryOptions locator)
 {
-    private readonly SyncRegistry syncRegistry = new(
-        TmTheme.CreateFromRawTheme(
-            locator.GetDefaultTheme(), locator));
+    private readonly SyncRegistry syncRegistry = new(TmTheme.CreateFromRawTheme(locator.GetDefaultTheme(), locator));
 
     public Registry() : this(new DefaultLocator())
     {
