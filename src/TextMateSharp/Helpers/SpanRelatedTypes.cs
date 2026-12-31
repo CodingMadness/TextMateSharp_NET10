@@ -12,7 +12,7 @@ public readonly record struct Distance
     public int End { get; }
     public int SourceLength { get; }
     public int Width => End - Start;
-    
+
     public Distance(Range range, int sourceLength)
     {
         if (sourceLength < 0)
@@ -37,27 +37,30 @@ public readonly record struct Distance
         End = end;
         SourceLength = sourceLength;
     }
-    
-    public Distance GetSlice(int offset, int length)
-    {
-        if (offset < 0)
-            throw new ArgumentOutOfRangeException(nameof(offset));
-        if (length < 0)
-            throw new ArgumentOutOfRangeException(nameof(length));
 
+    public Distance? GetSlice(int offset, int length)
+    {
+        if (offset < 0 || length < 0)
+            return null;
+            
         int start = checked(Start + offset);
         int end = checked(start + length);
-        
+
         if (start > End || end > End)
-            throw new ArgumentOutOfRangeException(nameof(length), "Slice is outside this distance.");
+            return null;
+            //throw new ArgumentOutOfRangeException(nameof(length), "Slice is outside this distance.");
 
         return new Distance(start, end, SourceLength);
     }
 
-    public bool TryIntersect(Distance other, out Distance slice)
+    public bool? TryIntersect(Distance other, out Distance? slice)
     {
         if (SourceLength != other.SourceLength)
-            throw new ArgumentException("Distances are resolved against different sources.", nameof(other));
+        {
+            slice = null;
+            return null;
+        }
+        // throw new ArgumentException("Distances are resolved against different sources.", nameof(other));
 
         int start = Math.Max(Start, other.Start);
         int end = Math.Min(End, other.End);
@@ -71,43 +74,56 @@ public readonly record struct Distance
         return true;
     }
 
-    public bool Overlaps(Distance other)
+    public bool? Overlaps(Distance other)
     {
         if (SourceLength != other.SourceLength)
-            throw new ArgumentException("Distances are resolved against different sources.", nameof(other));
+        {
+            return null;
+            // throw new ArgumentException("Distances are resolved against different sources.", nameof(other));
+        }
 
         return Start < other.End && other.Start < End;
     }
 
-    public int OverlapLength(Distance other)
+    public int? OverlapLength(Distance other)
     {
-        if (!Overlaps(other))
-            return 0;
+        var result = Overlaps(other);
+        if (result is not null && !(bool)result)
+            return null;
 
         return Math.Min(End, other.End) - Math.Max(Start, other.Start);
     }
 
     public bool Contains(int index) => (uint)(index - Start) < (uint)Width;
 
-    public bool Contains(Distance other) =>
-        SourceLength == other.SourceLength && other.Start >= Start && other.End <= End;
+    public bool? Contains(Distance other)
+    {
+        if (SourceLength != other.SourceLength)
+        {
+            return null;
+            // throw new ArgumentException("Distances are resolved against different sources.", nameof(other));
+        }
+
+        var result = other.Start >= Start && other.End <= End;
+        return result;
+    }
 
     public Distance Shift(int delta) =>
         new(checked(Start + delta), checked(End + delta), SourceLength);
 
     public Range ToRange() => Start..End;
 
+    public static Distance FromLength(int start, int length, int sourceLength)
+    {
+        // if (length < 0)
+        //     throw new ArgumentOutOfRangeException(nameof(length));
+        ArgumentOutOfRangeException.ThrowIfLessThan(length, 0);
+        return new Distance(start, checked(start + length), sourceLength);
+    }
+    
     public static Distance operator +(Distance self, int lengthDelta) =>
         new(self.Start, checked(self.End + lengthDelta), self.SourceLength);
 
-    public static Distance FromLength(int start, int length, int sourceLength)
-        {
-            if (length < 0)
-                throw new ArgumentOutOfRangeException(nameof(length));
-    
-            return new Distance(start, checked(start + length), sourceLength);
-        }
-    
     public static Distance operator -(Distance self, int lengthDelta) =>
         new(self.Start, checked(self.End - lengthDelta), self.SourceLength);
 
@@ -115,7 +131,7 @@ public readonly record struct Distance
         $"{{Start: {Start}, End: {End}, SourceLength: {SourceLength}}}";
 }
 
-public readonly ref struct SpanInfo<T>
+public readonly ref struct SpanSwapInfo<T>
 {
     public ReadOnlySpan<T> First { get; }
     public ReadOnlySpan<T> Between { get; }
@@ -137,7 +153,7 @@ public readonly ref struct SpanInfo<T>
     public Distance? Longer => SameLength ? null : FirstIsLonger ? Earlier : Later;
     public Distance? Shorter => SameLength ? null : FirstIsLonger ? Later : Earlier;
 
-    public SpanInfo(ReadOnlySpan<T> source, Range x, Range y)
+    public SpanSwapInfo(ReadOnlySpan<T> source, Range x, Range y)
     {
         var left = new Distance(x, source.Length);
         var right = new Distance(y, source.Length);
@@ -151,7 +167,8 @@ public readonly ref struct SpanInfo<T>
         Last = source.Slice(right.Start, right.Width);
 
         SameSpan = left.Start == right.Start && left.End == right.End;
-        Overlaps = !SameSpan && left.Overlaps(right);
+        var overlapResult = left.Overlaps(right);
+        Overlaps = !SameSpan && overlapResult is not null && (bool)overlapResult;
         Adjacent = right.Start == left.End;
         SeparatedByOne = right.Start == left.End + 1;
         SameLength = left.Width == right.Width;
@@ -178,8 +195,8 @@ public readonly ref struct SpanInfo<T>
 public sealed class SpanPool<T> : IDisposable where T : unmanaged, IEquatable<T>
 {
     private readonly int _capacity;
-    private MemoryOwner<T> _buffer;              
-    private MemoryOwner<Distance> _slices;       
+    private MemoryOwner<T> _buffer;
+    private MemoryOwner<Distance> _slices;
     private int _length, _count;
     private bool _disposed;
 
@@ -188,63 +205,64 @@ public sealed class SpanPool<T> : IDisposable where T : unmanaged, IEquatable<T>
     public SpanPool(int capacity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
-        
+
         _capacity = capacity;
         _buffer = new(ArrayPool<T>.Shared, _capacity);
-        _slices = new(ArrayPool<Distance>.Shared, _capacity); 
+        _slices = new(ArrayPool<Distance>.Shared, _capacity);
     }
 
     public int Length => _length;
-    
+
     public int PushCount => _count;
-    
+
     public ReadOnlySpan<T> Filled
     {
-        get 
+        get
         {
-            ObjectDisposedException.ThrowIf(_disposed, this); 
-            return _buffer.Span[.._length]; 
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _buffer.Span[.._length];
         }
     }
 
     public ReadOnlySpan<T> Push(ReadOnlySpan<T> input, bool reuseExisting = true)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        
+
         if (input.IsEmpty)
             return [];
 
         Span<T> buf = _buffer.Span;
-        
+
         if (reuseExisting)
         {
             int at = buf[.._length].IndexOf(input);
             if (at >= 0) return buf.Slice(at, input.Length);
         }
-        
-        if (input.Length > _capacity - _length) throw new InvalidOperationException("Span pool is full.");
-        if (!_slices.IsEmpty && _count >= _slices.Length) throw new InvalidOperationException("Slice directory is full.");
 
-        input.CopyTo(buf[_length..]);            // memmove: overlap-safe, no temp copy needed
+        if (input.Length > _capacity - _length) throw new InvalidOperationException("Span pool is full.");
+        if (!_slices.IsEmpty && _count >= _slices.Length)
+            throw new InvalidOperationException("Slice directory is full.");
+
+        input.CopyTo(buf[_length..]); // memmove: overlap-safe, no temp copy needed
         int start = _length;
         _length += input.Length;
-        
-        if (!_slices.IsEmpty) 
+
+        if (!_slices.IsEmpty)
             _slices[_count] = new Distance(start, _length, _capacity);
-        
+
         _count++;
-        
+
         return buf.Slice(start, input.Length);
     }
 
     public ReadOnlySpan<T> Peek(int index)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        
+
         if (_slices.IsEmpty) throw new InvalidOperationException("Slices are not tracked.");
-        
+
         if ((uint)index >= (uint)_count) throw new ArgumentOutOfRangeException(nameof(index));
-        
+
         Distance d = _slices[index];
         return _buffer.Span.Slice(d.Start, d.Width);
     }
@@ -259,10 +277,10 @@ public sealed class SpanPool<T> : IDisposable where T : unmanaged, IEquatable<T>
     {
         if (_disposed)
             return;
-        
+
         _disposed = true;
         _length = _count = 0;
-        _buffer.Dispose();                       // called on the field, not a copy
-        _slices.Dispose();                       // fine on default too
+        _buffer.Dispose(); // called on the field, not a copy
+        _slices.Dispose(); // fine on default too
     }
 }
