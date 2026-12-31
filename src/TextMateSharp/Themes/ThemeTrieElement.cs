@@ -104,7 +104,7 @@ public class ThemeTrieElement(
 
     private static bool IsEmpty(ThemeTrieElementRule rule)
     {
-        return rule.foreground == 0 && rule.background == 0 && rule.fontStyle == FontStyle.NotSet;
+        return rule is { foreground: 0, background: 0, fontStyle: FontStyle.NotSet };
     }
 
     public void Insert(string? name, int scopeDepth, string scope, List<string>? parentScopes, FontStyle fontStyle, int foreground,

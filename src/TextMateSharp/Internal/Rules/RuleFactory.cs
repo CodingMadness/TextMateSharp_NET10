@@ -52,6 +52,7 @@ public static class RuleFactory
             var whileCaptures = desc.WhileCaptures ?? captures;
             var endCaptures = desc.EndCaptures ?? captures;
             var patterns = desc.Patterns;
+            
             if (ruleWhile != null)
             {
                 return new BeginWhileRule(
@@ -123,21 +124,16 @@ public static class RuleFactory
         return result;
     }
 
-    private static CompilePatternsResult CompilePatterns(ICollection<IRawRule>? patterns, IRuleFactoryHelper helper,
-        IRawRepository repository)
+    private static CompilePatternsResult CompilePatterns(ICollection<IRawRule>? patterns, IRuleFactoryHelper helper, IRawRepository repository)
     {
-        var patternCount = patterns != null ? patterns.Count : 0;
+        var patternCount = patterns?.Count ?? 0;
         var r = new List<RuleId>(patternCount);
-        RuleId? patternId;
-        IRawGrammar? externalGrammar;
-        Rule? rule;
-        bool skipRule;
 
         if (patterns != null)
         {
             foreach (var pattern in patterns)
             {
-                patternId = null;
+                RuleId? patternId = null;
                 var include = pattern.Include;
 
                 if (include != null)
@@ -175,7 +171,7 @@ public static class RuleFactory
                             externalGrammarName = include;
                         }
                         // External include
-                        externalGrammar = helper.GetExternalGrammar(externalGrammarName, repository);
+                        var externalGrammar = helper.GetExternalGrammar(externalGrammarName, repository);
 
                         if (externalGrammar != null)
                         {
@@ -212,29 +208,38 @@ public static class RuleFactory
 
                 if (patternId != null)
                 {
-                    rule = helper.GetRule(patternId);
+                    var rule = helper.GetRule(patternId);
 
-                    skipRule = false;
+                    var skipRule = false;
 
-                    if (rule is IncludeOnlyRule ior)
+                    switch (rule)
                     {
-                        if (ior.HasMissingPatterns && ior.Patterns.Count == 0)
+                        case IncludeOnlyRule ior:
                         {
-                            skipRule = true;
+                            if (ior is { HasMissingPatterns: true, Patterns.Count: 0 })
+                            {
+                                skipRule = true;
+                            }
+
+                            break;
                         }
-                    }
-                    else if (rule is BeginEndRule br)
-                    {
-                        if (br.HasMissingPatterns && br.Patterns.Count == 0)
+                        case BeginEndRule br:
                         {
-                            skipRule = true;
+                            if (br is { HasMissingPatterns: true, Patterns.Count: 0 })
+                            {
+                                skipRule = true;
+                            }
+
+                            break;
                         }
-                    }
-                    else if (rule is BeginWhileRule bwRule)
-                    {
-                        if (bwRule.HasMissingPatterns && bwRule.Patterns.Count == 0)
+                        case BeginWhileRule bwRule:
                         {
-                            skipRule = true;
+                            if (bwRule is { HasMissingPatterns: true, Patterns.Count: 0 })
+                            {
+                                skipRule = true;
+                            }
+
+                            break;
                         }
                     }
 

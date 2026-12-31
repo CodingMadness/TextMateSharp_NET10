@@ -1,3 +1,5 @@
+global using MatcherPredicate = System.Func<System.Collections.Generic.IList<string>, bool>;
+
 using System;
 using System.Collections.Generic;
 using TextMateSharp.Internal.Rules;
@@ -5,24 +7,21 @@ using TextMateSharp.Internal.Types;
 
 namespace TextMateSharp.Grammars;
 
-internal sealed class Injection
+/// <summary>
+/// -1 | 0 | 1;
+/// 0 is the default. -1 for 'L' and 1 for 'R'
+/// </summary>
+internal enum InjectionPriority
 {
-    internal int Priority { get; private set; } // -1 | 0 | 1; // 0 is the default. -1 for 'L' and 1 for 'R'
-    internal RuleId RuleId { get; private set; }
-    internal IRawGrammar Grammar { get; private set; }
+    L=-1,
+    Default = 0,
+    R = 1
+}
 
-    private readonly Func<List<string>, bool> _matcher;
-
-    internal Injection(Func<List<string>, bool> matcher, RuleId ruleId, IRawGrammar grammar, int priority)
+internal sealed record Injection(InjectionPriority Priority, RuleId? RuleId, IRawGrammar Grammar, MatcherPredicate Matcher)
+{
+    public bool Match(IList<string> states)
     {
-        RuleId = ruleId;
-        Grammar = grammar;
-        Priority = priority;
-        _matcher = matcher;
-    }
-
-    public bool Match(List<string> states)
-    {
-        return _matcher(states);
+        return Matcher(states);
     }
 }

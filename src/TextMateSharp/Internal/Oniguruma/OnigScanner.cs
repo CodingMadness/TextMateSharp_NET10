@@ -229,7 +229,7 @@ public class OnigScanner
         return builder.ToString().Replace("\\x{7fffffff}", "\\x{7ffff}");
     }
 
-    private static bool IsHex(char c) => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    private static bool IsHex(char c) => c is >= '0' and <= '9' || c is >= 'a' and <= 'f' || c is >= 'A' and <= 'F';
 
     private sealed class OnigNextMatchResult : IOnigNextMatchResult
     {

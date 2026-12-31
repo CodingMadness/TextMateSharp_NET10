@@ -212,9 +212,9 @@ internal sealed partial class MatcherBuilder<T>
         {
             var ch = token[i];
             if (ch == '.' || ch == ':' || ch == '_'
-                || ch >= 'a' && ch <= 'z'
-                || ch >= 'A' && ch <= 'Z'
-                || ch >= '0' && ch <= '9')
+                || ch is >= 'a' and <= 'z'
+                || ch is >= 'A' and <= 'Z'
+                || ch is >= '0' and <= '9')
                 continue;
             return false;
         }

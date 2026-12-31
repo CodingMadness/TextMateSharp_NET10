@@ -24,7 +24,7 @@ public class Language
 
     public override string ToString()
     {
-        if (Aliases != null && Aliases.Count > 0)
+        if (Aliases is { Count: > 0 })
             return string.Format("{0} ({1})", Aliases[0], Id);
 
         return Id;

@@ -351,7 +351,7 @@ public class TMModel : ITMModel
                         grammar = model._grammar;
                     }
 
-                    if (grammar != null && grammar.IsCompiling)
+                    if (grammar is { IsCompiling: true })
                     {
                         try
                         {
@@ -397,7 +397,7 @@ public class TMModel : ITMModel
                             break;
 
                         var modelLine = lines.Get(toProcess);
-                        isInvalid = modelLine != null && modelLine.IsInvalid;
+                        isInvalid = modelLine is { IsInvalid: true };
 
                         // A forced range tokenized the line this walk paused on, and the walk owes the lines below it
                         if (model._walkResumeLines.Remove(toProcess) && !isInvalid)
@@ -1070,7 +1070,7 @@ public class TMModel : ITMModel
                     if (!ReferenceEquals(_thread, expectedThread))
                         return;
 
-                    if (expectedThread != null && expectedThread.IsStopped)
+                    if (expectedThread is { IsStopped: true })
                         return;
 
                     if (_grammarEpoch != expectedGrammarEpoch)

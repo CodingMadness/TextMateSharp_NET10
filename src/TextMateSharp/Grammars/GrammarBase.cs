@@ -115,10 +115,10 @@ public abstract class GrammarBase : IRuleFactoryHelper
         var matchers = Internal.Matcher.Matcher.CreateMatchers(selector);
         var ruleId = RuleFactory.GetCompiledRuleId(rule, ruleFactoryHelper, repository);
 
-        result.AddRange(matchers.Select(matcher => new Injection(matcher.Matcher, ruleId, grammar, matcher.Priority)));
+        result.AddRange(matchers.Select(matcher => new Injection(matcher.Priority, ruleId, grammar, matcher.Matcher)));
     }
 
-    private RuleId CompileRootRule()
+    private RuleId? CompileRootRule()
     {
         _isCompiling = true;
         try
@@ -134,10 +134,10 @@ public abstract class GrammarBase : IRuleFactoryHelper
     }
 
     /// <summary>Tokenizes a line into tokens that carry their Scope names.</summary>
-    /// <param Name="lineText">The line, with or without its line break.</param>
-    /// <param Name="prevState">The state the previous line ended with, or null for the first line.</param>
-    /// <param Name="timeLimit">When to stop early, or null for no limit.</param>
-    public TokenizationResult<ScopeToken> TokenizeScopeTokens(
+    /// <param name="lineText">The line, with or without its line break.</param>
+    /// <param name="prevState">The state the previous line ended with, or null for the first line.</param>
+    /// <param name="timeLimit">When to stop early, or null for no limit.</param>
+    public TokenizationResult<ScopeToken>? TokenizeScopeTokens(
         LineText lineText, IStateStack? prevState = null, TimeSpan? timeLimit = null)
     {
         // return Tokenize<ScopeToken>(lineText, prevState, false, timeLimit);
@@ -149,7 +149,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
     /// <summary>Tokenizes a line into tokens that carry their attributes as packed metadata.</summary>
     /// <inheritdoc cref="TokenizeScopeTokens" path="/param"/>
-    public TokenizationResult<BinaryToken> TokenizeBinaryTokens(
+    public TokenizationResult<BinaryToken>? TokenizeBinaryTokens(
         LineText lineText, IStateStack? prevState = null, TimeSpan? timeLimit = null)
     {
         lock (_tokenizeLock)
@@ -159,7 +159,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
     }
 
 
-    private TokenizationResult<TToken> TokenizeCore<TToken>(
+    private TokenizationResult<TToken>? TokenizeCore<TToken>(
         LineText lineText, 
         StateStack? prevState,
         bool emitBinaryTokens, TimeSpan timeLimit)
@@ -181,8 +181,11 @@ public abstract class GrammarBase : IRuleFactoryHelper
                 defaultTheme.background);
 
             // The root rule has no Name when the grammarBase file has no scopeName
-            string rootScopeName = GetRule(rootId)?.GetName(ReadOnlyMemory<char>.Empty, null) ?? ScopeName;
-
+            string? rootScopeName = GetRule(rootId)?.GetName(ReadOnlyMemory<char>.Empty, null);
+            
+            if (rootScopeName is null)
+                return null;
+            
             BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes(rootScopeName);
             int rootMetadata = AttributedScopeStack.MergeAttributes(defaultMetadata, null, rawRootMetadata);
 
@@ -197,7 +200,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
                 _rootScopes = scopeList;
             }
 
-            prevState = new StateStack(null, rootId, -1, -1, false, null, scopeList, scopeList);
+            prevState = new StateStack(null, (RuleId)rootId!, -1, -1, false, null, scopeList, scopeList);
         }
         else
         {
@@ -326,9 +329,12 @@ public abstract class GrammarBase : IRuleFactoryHelper
     IRawGrammar? IGrammarRegistry.GetExternalGrammar(string scopeName, IRawRepository repository) =>
         GetExternalGrammar(scopeName, repository);
 
-    internal Rule? GetRule(RuleId patternId)
+    internal Rule? GetRule(RuleId? patternId)
     {
-        _ruleId2desc.TryGetValue(patternId, out var result);
+        if (patternId is null)
+            return null;
+        
+        _ruleId2desc.TryGetValue((RuleId)patternId, out var result);
         return result;
     }
 
