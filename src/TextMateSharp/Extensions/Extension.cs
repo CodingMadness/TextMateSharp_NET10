@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -51,6 +52,11 @@ public static partial class Extension
         }
 
         public bool ContainsContent(ReadOnlyMemory<char> value) => list.IndexOfContent(value) >= 0;
+
+        public int CompareStringList(StringList? b) =>
+        ReferenceEquals(list, b) ? 0 : list is null ? -1 : b is null ? 1 :
+        CollectionsMarshal.AsSpan((List<string>)list).SequenceCompareTo(CollectionsMarshal.AsSpan((List<string>)b), StringComparer.Ordinal);
+
     }
 
     extension(StringBuilder sb)
@@ -68,3 +74,4 @@ public static partial class Extension
         }
     }
 }
+

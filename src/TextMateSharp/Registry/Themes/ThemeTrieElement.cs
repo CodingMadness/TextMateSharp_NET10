@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using TextMateSharp.Extensions;
-using TextMateSharp.Internal.Utils;
 
 namespace TextMateSharp.Themes;
 
@@ -161,7 +160,7 @@ public class ThemeTrieElement(
         // Try to merge into existing rule
         foreach (var rule in rulesWithParentScopes)
         {
-            if (StringUtils.StrArrCmp(rule.parentScopes, parentScopes) == 0)
+            if (rule.parentScopes?.CompareStringList(parentScopes) == 0)
             {
                 // bingo! => we get to merge this into an existing one
                 rule.AcceptOverwrite(rule.name, scopeDepth, fontStyle, foreground, background);

@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading;
 using TextMateSharp.Extensions;
 using TextMateSharp.Registry;
@@ -45,6 +44,7 @@ public class Theme
 
             var includeRules = ParsedTheme.ParseInclude(
                 current, registryOptions, out var themeInclude);
+
             if (themeInclude == null)
                 break;
 
@@ -135,9 +135,6 @@ internal class ParsedTheme
 
     private const char SpaceChar = ' ';
 
-    static int CompareStringList(StringList? a, StringList? b) =>
-        ReferenceEquals(a, b) ? 0 : a is null ? -1 : b is null ? 1 :
-        CollectionsMarshal.AsSpan((List<string>)a).SequenceCompareTo(CollectionsMarshal.AsSpan((List<string>)b), StringComparer.Ordinal);
 
     // Static sort comparison to avoid delegate allocation per sort call
     private static readonly Comparison<ParsedThemeRule> _themeRuleComparison = (a, b) =>
@@ -147,7 +144,7 @@ internal class ParsedTheme
         if (result != 0)
             return result;
 
-        result = CompareStringList(a.ParentScopes, b.ParentScopes);
+        result = (int)(a.ParentScopes?.CompareStringList(b.ParentScopes));
 
         if (result != 0)
             return result;
@@ -420,7 +417,7 @@ internal class ParsedTheme
     }
 
     public static ParsedTheme CreateFromParsedTheme(
-        List<ParsedThemeRule> source,
+        IList<ParsedThemeRule> source,
         ColorMap colorMap)
     {
         return ResolveParsedThemeRules(source, colorMap);
@@ -430,11 +427,12 @@ internal class ParsedTheme
      * Resolve rules (i.e. inheritance).
      */
     private static ParsedTheme ResolveParsedThemeRules(
-        List<ParsedThemeRule> parsedThemeRules,
+        IList<ParsedThemeRule> parsedThemeRules,
         ColorMap colorMap)
     {
         // Sort rules lexicographically, and then by Index if necessary
-        parsedThemeRules.Sort(_themeRuleComparison);
+
+        ((List<ParsedThemeRule>)parsedThemeRules).Sort(_themeRuleComparison);
 
         // Determine defaults
         var defaultFontStyle = FontStyle.None;
@@ -462,10 +460,14 @@ internal class ParsedTheme
             }
         }
         var defaults = new ThemeTrieElementRule(ReadOnlyMemory<char>.Empty, 0, null, defaultFontStyle,
-            colorMap.GetId(defaultForeground), colorMap.GetId(defaultBackground));
+                                                colorMap.GetId(defaultForeground), colorMap.GetId(defaultBackground));
 
-        var root = new ThemeTrieElement(new ThemeTrieElementRule(ReadOnlyMemory<char>.Empty, 0, null, FontStyle.NotSet, 0, 0),
-            []);
+        var root = new ThemeTrieElement(new ThemeTrieElementRule(ReadOnlyMemory<char>.Empty,
+                                                      0,
+                                                                 null,
+                                                                 FontStyle.NotSet,
+                                                                 0,
+                                                                 0), []);
 
         // Iterate from Start to skip already-processed default rules
         for (var i = startIndex; i < parsedThemeRules.Count; i++)
@@ -484,7 +486,7 @@ internal class ParsedTheme
         _cachedMatchRoot = new ConcurrentDictionary<string, List<ThemeTrieElementRule>>();
     }
 
-    internal List<ThemeTrieElementRule> Match(ReadOnlyMemory<char> scopeName)
+    internal IList<ThemeTrieElementRule> Match(ReadOnlyMemory<char> scopeName)
     {
         // TryGetValue + TryAdd pattern avoids the Func<> delegate allocation that
         // ConcurrentDictionary.GetOrAdd(key, factory) would incur on every call

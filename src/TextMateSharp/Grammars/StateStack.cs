@@ -87,7 +87,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
             }
             // Null-safe text equality on EndRule,
             // matching Java upstreams Objects.equals() semantics
-            if (a.Depth != b.Depth || !a.RuleId.Equals(b.RuleId) || !a.EndRule.ContentEquals(b.EndRule))
+            if (a.Depth != b.Depth || !a.RuleId.Equals(b.RuleId) || (a.EndRule is not null && !a.EndRule.Value.ContentEquals(b.EndRule)))
             {
                 return false;
             }
