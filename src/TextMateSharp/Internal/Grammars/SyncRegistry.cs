@@ -85,15 +85,15 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
     }
 
     public GrammarBase? GrammarForScopeName(
-        ReadOnlyMemory<char> scopeName,
+        string scopeName,
         int initialLanguage,
         Dictionary<string, int>? embeddedLanguages,
         Dictionary<string, int>? tokenTypes,
         BalancedBracketSelectors? balancedBracketSelectors)
     {
-        if (!_grammars.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.Span, out var value))
+        if (!_grammars.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.AsSpan(), out var value))
         {
-            var rawGrammar = Lookup(scopeName);
+            var rawGrammar = Lookup(scopeName.AsMemory());
 
             if (rawGrammar == null)
             {
@@ -108,7 +108,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
                 BalancedBracketSelectors = balancedBracketSelectors
             });
 
-            _grammars.Add(scopeName.ToString(), value);
+            _grammars.Add(scopeName, value);
         }
         return value;
     }

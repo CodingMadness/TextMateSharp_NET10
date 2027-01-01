@@ -33,14 +33,14 @@ public abstract class GrammarBase : IRuleFactoryHelper
     private RuleId? _rootId;
     private AttributedScopeStack? _rootScopes;
 
-    protected GrammarBase(ReadOnlyMemory<char>? scopeName, GrammarContext context)
+    protected GrammarBase(string? scopeName, GrammarContext context)
     {
         if (string.IsNullOrWhiteSpace(scopeName))
             throw new ArgumentNullException(nameof(scopeName));
 
         ArgumentNullException.ThrowIfNull(context);
 
-        ScopeName = scopeName.Value;
+        ScopeName = scopeName;
         _context = context;
         _definition = new(CreateDefinition);
         _initializedDefinition = new(() => InitGrammar(Definition, null));
@@ -64,7 +64,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
     /// The Scope names of the grammars to inject into this one, or null if there are none.
     /// Called once, while tokenizing, so it must not tokenize.
     /// </summary>
-    protected virtual StringList? ResolveInjections() => _context.Repository.Injections(ScopeName);
+    protected virtual StringList? ResolveInjections() => _context.Repository.Injections(ScopeName.AsMemory());
 
     private static IRawGrammar InitGrammar(IRawGrammar grammar, IRawRule? ruleBase)
     {

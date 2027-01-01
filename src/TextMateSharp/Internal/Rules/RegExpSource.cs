@@ -6,7 +6,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Oniguruma;
-using TextMateSharp.Internal.Utils;
 
 namespace TextMateSharp.Internal.Rules;
 
@@ -18,15 +17,15 @@ internal sealed class RegExpSource
     private bool _hasAnchor;
     private readonly bool _hasBackReferences;
     private RegExpSourceAnchorCache? _anchorCache;
-    private ReadOnlyMemory<char> _source;
+    private string _source;
 
-    internal RegExpSource(ReadOnlyMemory<char> regExpSource, RuleId ruleId) :
+    internal RegExpSource(string regExpSource, RuleId ruleId) :
         this(regExpSource, ruleId, true)
     {
-        
+
     }
 
-    internal RegExpSource(ReadOnlyMemory<char> regExpSource, RuleId ruleId, bool handleAnchors)
+    internal RegExpSource(string regExpSource, RuleId ruleId, bool handleAnchors)
     {
         if (handleAnchors)
         {
@@ -53,16 +52,16 @@ internal sealed class RegExpSource
     }
 
     [MemberNotNull(nameof(_source))]
-    private void HandleAnchors(ReadOnlyMemory<char> regExpSource)
+    private void HandleAnchors(string regExpSource)
     {
         var len = regExpSource.Length;
         var span = regExpSource.Span;
-        
+
         var lastPushedPos = 0;
         var output = new StringBuilder();
 
         var hasAnchor = false;
-        
+
         for (var pos = 0; pos < len; pos++)
         {
             char ch = span[pos];
@@ -72,10 +71,10 @@ internal sealed class RegExpSource
                 if (pos + 1 < len)
                 {
                     char nextCh = span[pos + 1];
-                    
+
                     if (nextCh is 'z')
                     {
-                        output.Append(regExpSource.SliceRange(lastPushedPos, pos));
+                        output.Append(regExpSource[lastPushedPos..pos]);
                         output.Append(@"$(?!\n)(?<!\n)");
                         lastPushedPos = pos + 2;
                     }
@@ -89,7 +88,7 @@ internal sealed class RegExpSource
         }
 
         _hasAnchor = hasAnchor;
-        
+
         if (lastPushedPos == 0)
         {
             // No \z hit
@@ -97,7 +96,7 @@ internal sealed class RegExpSource
         }
         else
         {
-            output.Append(regExpSource.SliceRange(lastPushedPos, len));
+            output.Append(regExpSource[lastPushedPos..len]);
             _source = output.ToString().AsMemory();
         }
     }
@@ -111,9 +110,7 @@ internal sealed class RegExpSource
             for (var i = 0; i < captureIndices.Count; i++)
             {
                 var captureIndex = captureIndices[i];
-                capturedValues.Add(lineText.SliceAtIndexes(
-                    captureIndex.Start,
-                    captureIndex.End));
+                capturedValues.Add(lineText[captureIndex.Start..captureIndex.End]);
             }
 
             return BACK_REFERENCING_END.Replace(_source.ToString(), m =>
