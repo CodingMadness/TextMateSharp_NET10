@@ -13,7 +13,7 @@ public interface IToken
     int Length => End - Start;
 }
 
-public readonly record struct ScopeToken(int Start, int End, IList<ReadOnlyMemory<char>> Scopes) : IToken;
+public readonly record struct ScopeToken(int Start, int End, StringList Scopes) : IToken;
 
 public readonly record struct BinaryToken(int Start, int End, long Metadata) : IToken;
 

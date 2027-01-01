@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Matcher;
 using TextMateSharp.Internal.Oniguruma;
@@ -59,7 +60,7 @@ internal sealed class LineTokenizer
 
         if (checkWhileConditions)
         {
-            var whileCheckResult = CheckWhileConditions(_grammarBase, _lineText, _isFirstLine, _linePos, _stack, _lineTokenBuilder);
+            var whileCheckResult = CheckWhileConditions(_grammarBase, _lineText, _isFirstLine, _linePos, _stack, _lineTokenBuilder!);
 
             _stack = whileCheckResult.Stack;
             _linePos = whileCheckResult.LinePos;
@@ -92,7 +93,7 @@ internal sealed class LineTokenizer
         if (r == null)
         {
             // No match
-            _lineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, _lineLength);
+            _lineTokenBuilder!.BuildTokensFromScopes(_stack.ContentNameScopesList, _lineLength);
             _stop = true;
             return;
         }
@@ -113,7 +114,7 @@ internal sealed class LineTokenizer
              * " - " + poppedRule.debugEndRegExp); }
              */
 
-            _lineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].Start);
+            _lineTokenBuilder!.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].Start);
             _stack = _stack.WithContentNameScopesList(_stack.NameScopesList);
             HandleCaptures(_grammarBase, _lineText, _isFirstLine, _stack, _lineTokenBuilder, poppedRule.EndCaptures, captureIndices);
             _lineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].End);
@@ -142,7 +143,7 @@ internal sealed class LineTokenizer
             // We matched a rule!
             var rule = _grammarBase.GetRule(matchedRuleId)!;
 
-            _lineTokenBuilder.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].Start);
+            _lineTokenBuilder!.BuildTokensFromScopes(_stack.ContentNameScopesList, captureIndices[0].Start);
 
             StateStack beforePush = _stack;
             // push it on the stack rule
@@ -387,7 +388,7 @@ internal sealed class LineTokenizer
     }
 
     private void HandleCaptures(GrammarBase grammarBase, ReadOnlyMemory<char> lineText, bool isFirstLine, StateStack stack,
-                                LineTokenBuilder<IToken> LineTokenBuilder, List<CaptureRule?> captures, IList<OnigCaptureIndex> captureIndices)
+                                LineTokenBuilder<IToken> LineTokenBuilder, IList<CaptureRule?> captures, IList<OnigCaptureIndex> captureIndices)
     {
         if (captures.Count == 0)
         {
@@ -450,7 +451,7 @@ internal sealed class LineTokenizer
 
                 // the capture requires additional matching
                 StateStack stackClone = stack.Push(
-                    captureRule.RetokenizeCapturedWithRuleId,
+                    (RuleId)captureRule.RetokenizeCapturedWithRuleId,
                     captureIndex.Start,
                     -1,
                     false,
@@ -466,7 +467,7 @@ internal sealed class LineTokenizer
 
             // push
             var captureRuleScopeName = captureRule.GetName(lineText, captureIndices);
-            if (captureRuleScopeName != null)
+            if (string.IsNullOrWhiteSpace(captureRuleScopeName))
             {
                 // push
                 var baseElement = _localStackBuffer.Count == 0

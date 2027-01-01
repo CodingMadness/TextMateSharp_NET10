@@ -111,7 +111,7 @@ public class Theme
         }
     }
 
-    public ICollection<string> ColorMap => _colorMap.Colors;
+    public StringList ColorMap => _colorMap.Colors;
 
     public int GetColorId(string? color)
     {

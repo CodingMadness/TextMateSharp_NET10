@@ -36,7 +36,7 @@ public class ColorMap
         return null;
     }
 
-    public ICollection<string> Colors => _color2id.Keys;
+    public StringList Colors => _color2id.Keys;
 
     public override int GetHashCode()
     {

@@ -10,11 +10,13 @@ public interface IRawGrammar
 
     IRawRepository? Repository { get; }
 
-    string? ScopeName { get; }
+    ReadOnlyMemory<char>? ScopeName { get; }
 
-    ICollection<IRawRule>? Patterns { get; }
-    
+    IList<IRawRule>? Patterns { get; }
+
     Dictionary<ReadOnlyMemory<char>, IRawRule>? Injections { get; }
+
+    public object TestKeys => Injections.Keys;
 
     ReadOnlyMemory<char>? InjectionSelector { get; }
 

@@ -168,7 +168,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     private static bool MatchesScope(ReadOnlySpan<char> scope, ReadOnlySpan<char> selector) =>
         scope.StartsWith(selector) && (scope.Length == selector.Length || scope[selector.Length] == '.');
 
-    private static bool Matches(AttributedScopeStack? target, IList<ReadOnlyMemory<char>>? parentScopes)
+    private static bool Matches(AttributedScopeStack? target, StringList? parentScopes)
     {
         if (parentScopes is not { Count: > 0 }) return true;
 
@@ -278,7 +278,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
             PushSingleScope(this, grammarBase, scopePath);
     }
 
-    public IList<ReadOnlyMemory<char>> ScopeNames => field ??= GenerateScopes(this);
+    public StringList ScopeNames => field ??= GenerateScopes(this);
 
     /// <summary>
     /// Returns a string representation of this Scope stack, with Scope names separated by spaces.
@@ -292,7 +292,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         return scopeNameChain.AppendJoin(' ', ScopeNames).ToString();
     }
 
-    private static IList<ReadOnlyMemory<char>> GenerateScopes(AttributedScopeStack scopesList)
+    private static StringList GenerateScopes(AttributedScopeStack scopesList)
     {
         // First pass: count depth to pre-size the list
         var depth = 0;

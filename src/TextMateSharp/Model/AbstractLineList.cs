@@ -16,7 +16,7 @@ namespace TextMateSharp.Model;
 /// <b>Important:</b> Do not call back into <see cref="TMModel"/> (e.g. via <see cref="InvalidateLine(int)"/>,
 /// <see cref="InvalidateLineRange(int,int)"/>, or <see cref="ForceTokenization(int,int)"/>) while holding <see cref="mLock"/>.
 /// <see cref="TMModel"/> may hold its own internal lock while calling <see cref="IModelLines.Get(int)"/>
-/// or <see cref="IModelLines.ForEach(System.Action{TextMateSharp.Model.ModelLine}(TextMateSharp.Model.ModelLine)"/>, which can acquire <see cref="mLock"/>;
+/// or <see cref="IModelLines.ForEach(Action{ModelLine}(TextMateSharp.Model.ModelLine)"/>, which can acquire <see cref="mLock"/>;
 /// reversing that order can deadlock.
 /// </para>
 /// </remarks>

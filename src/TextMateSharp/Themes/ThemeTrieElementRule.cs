@@ -6,13 +6,13 @@ namespace TextMateSharp.Themes;
 public class ThemeTrieElementRule(
     string? name,
     int scopeDepth,
-    IList<ReadOnlyMemory<char>>? parentScopes,
+    StringList? parentScopes,
     FontStyle fontStyle,
     int foreground,
     int background)
 {
     public int scopeDepth = scopeDepth;
-    public IList<ReadOnlyMemory<char>>? parentScopes = parentScopes;
+    public StringList? parentScopes = parentScopes;
     public FontStyle fontStyle = fontStyle;
     public int foreground = foreground;
     public int background = background;

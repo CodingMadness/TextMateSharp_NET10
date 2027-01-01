@@ -21,7 +21,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
     private readonly Lazy<IRawGrammar> _definition;
     private readonly Lazy<IRawGrammar> _initializedDefinition;
     private readonly BasicScopeAttributesProvider _basicScopeAttributesProvider;
-    private readonly List<TokenTypeMatcher> _tokenTypeMatchers;
+    private readonly IList<TokenTypeMatcher> _tokenTypeMatchers;
     private readonly System.Threading.Lock _tokenizeLock = new();
     private readonly Dictionary<RuleId, Rule> _ruleId2desc = [];
     private readonly Dictionary<ReadOnlyMemory<char>, IRawGrammar> _includedGrammars = [];
@@ -64,7 +64,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
     /// The Scope names of the grammars to inject into this one, or null if there are none.
     /// Called once, while tokenizing, so it must not tokenize.
     /// </summary>
-    protected virtual IList<ReadOnlyMemory<char>>? ResolveInjections() => _context.Repository.Injections(ScopeName);
+    protected virtual StringList? ResolveInjections() => _context.Repository.Injections(ScopeName);
 
     private static IRawGrammar InitGrammar(IRawGrammar grammar, IRawRule? ruleBase)
     {
@@ -90,7 +90,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
         return grammar;
     }
 
-    private static List<TokenTypeMatcher> GenerateTokenTypeMatchers(IDictionary<ReadOnlyMemory<char>, int>? tokenTypes)
+    private static IList<TokenTypeMatcher> GenerateTokenTypeMatchers(IDictionary<ReadOnlyMemory<char>, int>? tokenTypes)
     {
         if (tokenTypes == null)
             return [];

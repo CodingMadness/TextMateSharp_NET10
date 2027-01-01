@@ -1,5 +1,3 @@
-global using MatcherPredicate = System.Func<System.Collections.Generic.IList<string>, bool>;
-
 using System;
 using System.Collections.Generic;
 using TextMateSharp.Internal.Rules;
@@ -18,9 +16,9 @@ internal enum InjectionPriority
     R = 1
 }
 
-internal sealed record Injection(InjectionPriority Priority, RuleId? RuleId, IRawGrammar Grammar, MatcherPredicate Matcher)
+internal sealed record Injection(InjectionPriority Priority, RuleId? RuleId, IRawGrammar Grammar, MatchDelegate Matcher)
 {
-    public bool Match(IList<string> states)
+    public bool Match(StringList states)
     {
         return Matcher(states);
     }

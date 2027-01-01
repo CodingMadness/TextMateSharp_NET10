@@ -10,9 +10,9 @@ namespace TextMateSharp.Internal.Grammars;
 
 public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
 {
-    private readonly Dictionary<string, GrammarBase> _grammars = [];
-    private readonly Dictionary<string, IRawGrammar> _rawGrammars = [];
-    private readonly Dictionary<string, ICollection<string>> _injectionGrammars = [];
+    private readonly Dictionary<ReadOnlyMemory<char>, GrammarBase> _grammars = [];
+    private readonly Dictionary<ReadOnlyMemory<char>, IRawGrammar> _rawGrammars = [];
+    private readonly Dictionary<ReadOnlyMemory<char>, StringList> _injectionGrammars = [];
 
     public Theme Theme
     {
@@ -26,9 +26,9 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         }
     } = theme;
 
-    public ICollection<string> ColorMap => Theme.ColorMap;
+    public StringList ColorMap => Theme.ColorMap;
 
-    public ICollection<string> AddGrammar(IRawGrammar grammar, ICollection<string>? injectionScopeNames)
+    public StringList AddGrammar(IRawGrammar grammar, StringList? injectionScopeNames)
     {
         var grammarScopeName = grammar.ScopeName
             ?? throw new ArgumentException("The grammarBase has no scopeName.", nameof(grammar));
@@ -49,7 +49,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
     }
 
     // Registers a grammarBase that is not made from a file. Returns the scopes that it includes.
-    internal ICollection<string> AddGrammar(GrammarBase grammarBase, ICollection<string>? injectionScopeNames)
+    internal StringList AddGrammar(GrammarBase grammarBase, StringList? injectionScopeNames)
     {
         var definition = grammarBase.Definition;
 
@@ -170,7 +170,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         }
     }
 
-    private static void AddIncludedScope(string scopeName, ICollection<string> includedScopes)
+    private static void AddIncludedScope(string scopeName, StringList includedScopes)
     {
         if (!includedScopes.Contains(scopeName))
         {
@@ -182,7 +182,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         ICollection<string> result,
         IRawRepository repository)
     {
-        if (!(repository is Raw))
+        if (repository is not Raw)
         {
             return;
         }

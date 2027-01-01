@@ -4,4 +4,4 @@ using TextMateSharp.Grammars;
 
 namespace TextMateSharp.Internal.Matcher;
 
-public sealed record PriorityBasedMatcher<T>(Func<T, bool> Matcher, InjectionPriority Priority);
+internal sealed record PriorityBasedMatcher<T>(Func<T, bool> Matcher, InjectionPriority Priority);

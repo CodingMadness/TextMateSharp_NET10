@@ -135,7 +135,7 @@ public class Registry(IRegistryOptions locator)
             null);
     }
 
-    public Theme Theme => syncRegistry.Theme;
+    public TmTheme Theme => syncRegistry.Theme;
 
     public IRegistryOptions Locator => locator;
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using TextMateSharp.Internal.Rules;
@@ -9,11 +10,9 @@ public interface IRawRule
     [DisallowNull]
     RuleId? Id { get; set; }
 
-    [DisallowNull]
-    string? Include { get; set; }
+    ReadOnlyMemory<char>? Include { get; set; }
 
-    [DisallowNull]
-    string? Name { get; set; }
+    ReadOnlyMemory<char>? Name { get; set; }
 
     string? ContentName { get; }
 

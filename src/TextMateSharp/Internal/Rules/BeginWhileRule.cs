@@ -34,7 +34,7 @@ public sealed class BeginWhileRule : Rule
         _cachedCompiledWhilePatterns = null;
     }
 
-    public string GetWhileWithResolvedBackReferences(ReadOnlyMemory<char> lineText, OnigCaptureIndex[] captureIndices)
+    public string GetWhileWithResolvedBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
     {
         return _while.ResolveBackReferences(lineText, captureIndices);
     }

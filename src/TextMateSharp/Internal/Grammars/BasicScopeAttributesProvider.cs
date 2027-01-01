@@ -7,9 +7,9 @@ using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
 
-internal sealed class BasicScopeAttributesProvider
+internal sealed partial class BasicScopeAttributesProvider
 {
-    private static readonly Regex STANDARD_TOKEN_TYPE_REGEXP = new(@"\b(comment|string|regex|meta\.embedded)\b");
+    private static readonly Regex STANDARD_TOKEN_TYPE_REGEXP = MyRegex();
 
     private readonly int _initialLanguage;
     private readonly IThemeProvider _themeProvider;
@@ -49,8 +49,8 @@ internal sealed class BasicScopeAttributesProvider
         }
         else
         {
-            var reversedScopes = new List<string>(escapedScopes);
-            reversedScopes.Sort(StringComparer.Ordinal);
+            var reversedScopes = new List<ReadOnlyMemory<char>>(escapedScopes);
+            reversedScopes.Sort((IComparer<ReadOnlyMemory<char>>?)StringComparer.Ordinal);
             reversedScopes.Reverse();
             _embeddedLanguagesRegex = new Regex(
                 "^((" +
@@ -73,7 +73,7 @@ internal sealed class BasicScopeAttributesProvider
     internal BasicScopeAttributes GetBasicScopeAttributes(ReadOnlyMemory<char> scopeName)
     {
         //ArgumentException.ThrowIfNullOrWhiteSpace(scopeName);
-        
+
         _cache.TryGetValue(scopeName, out var value);
         if (value != null)
         {
@@ -109,7 +109,7 @@ internal sealed class BasicScopeAttributesProvider
             return 0;
         }
 
-        var scopeName = m.Groups[1].Value;
+        var scopeName = m.Groups[1].Value.AsMemory();
         return _embeddedLanguages.TryGetValue(scopeName, out var value) ? value : 0;
     }
 
@@ -131,4 +131,7 @@ internal sealed class BasicScopeAttributesProvider
             default: throw new TMException("Unexpected match for standard token type!");
         }
     }
+
+    [GeneratedRegex(@"\b(comment|string|regex|meta\.embedded)\b")]
+    private static partial Regex MyRegex();
 }

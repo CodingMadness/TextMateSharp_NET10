@@ -6,13 +6,13 @@ using PooledDelegates = DotNext.Buffers.PoolingArrayBufferWriter<System.Func<Sys
 
 namespace TextMateSharp.Internal.Grammars;
 
-public sealed class BalancedBracketSelectors(IList<ReadOnlyMemory<char>> balancedBracketScopes, IList<ReadOnlyMemory<char>> unbalancedBracketScopes)
+public sealed class BalancedBracketSelectors(StringList balancedBracketScopes, StringList unbalancedBracketScopes)
 {
     private readonly PooledDelegates _balancedBracketScopesDelegates = CreateBalancedBracketScopes(balancedBracketScopes);
     private readonly PooledDelegates _unbalancedBracketScopesDelegates = CreateUnbalancedBracketScopes(unbalancedBracketScopes);
     private bool AllowAny { get; } = balancedBracketScopes.Any(x => x.Equals("*"));
 
-    private static PooledDelegates CreateBalancedBracketScopes(IList<ReadOnlyMemory<char>> balancedBracketScopes)
+    private static PooledDelegates CreateBalancedBracketScopes(StringList balancedBracketScopes)
     {
         PooledDelegates predicateBuffer = new();
 
@@ -35,7 +35,7 @@ public sealed class BalancedBracketSelectors(IList<ReadOnlyMemory<char>> balance
         return predicateBuffer;
     }
 
-    private static PooledDelegates CreateUnbalancedBracketScopes(IList<ReadOnlyMemory<char>> unbalancedBracketScopes)
+    private static PooledDelegates CreateUnbalancedBracketScopes(StringList unbalancedBracketScopes)
     {
         PooledDelegates result = new();
 
@@ -58,7 +58,7 @@ public sealed class BalancedBracketSelectors(IList<ReadOnlyMemory<char>> balance
 
     internal bool MatchesNever => !AllowAny && _balancedBracketScopesDelegates.WrittenCount == 0;
 
-    internal bool Match(IList<ReadOnlyMemory<char>> scopes)
+    internal bool Match(StringList scopes)
     {
         foreach (var excluder in _unbalancedBracketScopesDelegates)
         {
