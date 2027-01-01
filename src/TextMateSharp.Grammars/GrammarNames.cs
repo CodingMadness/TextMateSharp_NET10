@@ -2,7 +2,7 @@
 
 internal static class GrammarNames
 {
-    internal static readonly string[] SupportedGrammars = new[] {
+    internal static readonly string[] SupportedGrammars = [
         "Asciidoc",
         "Bat",
         "Clojure",
@@ -54,5 +54,5 @@ internal static class GrammarNames
         "x86Asm",
         "XML",
         "YAML"
-    };
+    ];
 }

@@ -257,7 +257,7 @@ public class LanguageConfiguration
                 ReadOnlyMemory<char>? close = pairNode.Get("close").Text;
                 if (!string.IsNullOrEmpty(open) && !string.IsNullOrEmpty(close))
                 {
-                    surroundingPairs.Add(new char[] { open.Value.Span[0], close.Value.Span[0] });
+                    surroundingPairs.Add([open.Value.Span[0], close.Value.Span[0]]);
                 }
             }
         }
@@ -402,9 +402,9 @@ public class AutoPair
 
 public class AutoClosingPairs
 {
-    public CharacterPair[] CharPairs { get; set; } = new CharacterPair[] { };
+    public CharacterPair[] CharPairs { get; set; } = [];
 
-    public AutoPair[] AutoPairs { get; set; } = new AutoPair[] { };
+    public AutoPair[] AutoPairs { get; set; } = [];
 }
 
 public class LanguageSnippet

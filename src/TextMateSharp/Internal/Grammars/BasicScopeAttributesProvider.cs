@@ -9,7 +9,7 @@ namespace TextMateSharp.Internal.Grammars;
 
 internal sealed partial class BasicScopeAttributesProvider
 {
-    private static readonly Regex STANDARD_TOKEN_TYPE_REGEXP = MyRegex();
+    private static readonly Regex STANDARD_TOKEN_TYPE_REGEXP = StandardTokenTypeRegex();
 
     private readonly int _initialLanguage;
     private readonly IThemeProvider _themeProvider;
@@ -62,10 +62,7 @@ internal sealed partial class BasicScopeAttributesProvider
     public void OnThemeChanged()
     {
         _cache.Clear();
-        DefaultAttributes = new BasicScopeAttributes(
-            _initialLanguage,
-            OptionalStandardTokenType.NotSet,
-            [_themeProvider.Defaults]);
+        DefaultAttributes = new BasicScopeAttributes(_initialLanguage, OptionalStandardTokenType.NotSet, [_themeProvider.Defaults]);
     }
 
     internal BasicScopeAttributes DefaultAttributes { get; private set; }
@@ -74,14 +71,16 @@ internal sealed partial class BasicScopeAttributesProvider
     {
         //ArgumentException.ThrowIfNullOrWhiteSpace(scopeName);
 
-        _cache.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.Span, out var value);
-        if (value != null)
+        var alternativeDict = _cache.GetAlternateLookup<ReadOnlySpan<char>>();
+        var scopeSpan = scopeName.Span;
+
+        if (alternativeDict.TryGetValue(scopeSpan, out var value) && value != null)
         {
             return value;
         }
 
         value = DoGetMetadataForScope(scopeName);
-        _cache[scopeName.ToString()] = value;
+        alternativeDict[scopeSpan] = value;
         return value;
     }
 
@@ -89,8 +88,7 @@ internal sealed partial class BasicScopeAttributesProvider
     {
         var languageId = ScopeToLanguage(scopeName);
         var standardTokenType = ToStandardTokenType(scopeName);
-        var themeData = _themeProvider.ThemeMatch(new[] { scopeName });
-
+        var themeData = _themeProvider.ThemeMatch([scopeName]);
         return new BasicScopeAttributes(languageId, standardTokenType, themeData);
     }
 
@@ -103,6 +101,7 @@ internal sealed partial class BasicScopeAttributesProvider
         }
 
         var m = _embeddedLanguagesRegex.Match(scope.ToString());
+
         if (!m.Success)
         {
             // no Scopes matched
@@ -131,5 +130,5 @@ internal sealed partial class BasicScopeAttributesProvider
     }
 
     [GeneratedRegex(@"\b(comment|string|regex|meta\.embedded)\b")]
-    private static partial Regex MyRegex();
+    private static partial Regex StandardTokenTypeRegex();
 }
