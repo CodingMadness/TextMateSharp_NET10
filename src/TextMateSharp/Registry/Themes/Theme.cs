@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using TextMateSharp.Extensions;
 using TextMateSharp.Registry;
+using TextMateSharp.Registry.Themes;
 
 namespace TextMateSharp.Themes;
 
@@ -131,7 +132,7 @@ internal class ParsedTheme
 {
     private readonly ThemeTrieElement _root;
 
-    private readonly ConcurrentDictionary<string /* scopeName */, List<ThemeTrieElementRule>> _cachedMatchRoot;
+    private readonly ConcurrentDictionary<string /* scopeName */, IList<ThemeTrieElementRule>> _cachedMatchRoot;
 
     private const char SpaceChar = ' ';
 
@@ -473,8 +474,7 @@ internal class ParsedTheme
         for (var i = startIndex; i < parsedThemeRules.Count; i++)
         {
             var rule = parsedThemeRules[i];
-            root.Insert(rule.Name, 0, rule.Scope, rule.ParentScopes, rule.FontStyle, colorMap.GetId(rule.Foreground),
-                colorMap.GetId(rule.Background));
+            root.Insert(rule.Name, 0, rule.Scope, rule.ParentScopes, rule.FontStyle, colorMap.GetId(rule.Foreground), colorMap.GetId(rule.Background));
         }
         return new ParsedTheme(defaults, root);
     }
@@ -483,7 +483,7 @@ internal class ParsedTheme
     {
         _root = root;
         Defaults = defaults;
-        _cachedMatchRoot = new ConcurrentDictionary<string, List<ThemeTrieElementRule>>();
+        _cachedMatchRoot = [];
     }
 
     internal IList<ThemeTrieElementRule> Match(ReadOnlyMemory<char> scopeName)

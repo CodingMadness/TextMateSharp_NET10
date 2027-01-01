@@ -11,9 +11,9 @@ public record ParsedThemeRule(
     ReadOnlyMemory<char>? Foreground,
     ReadOnlyMemory<char>? Background)
 {
-    // public override string ToString()
-    // {
-    //     return "ParsedThemeRule [Scope=" + Scope + ", ParentScopes=" + string.Join(", ", ParentScopes ?? []) + ", Index=" + Index
-    //            + ", FontStyle=" + FontStyle + ", Foreground=" + Foreground + ", Background=" + Background + "]";
-    // }
+    public override string ToString()
+    {
+        return "ParsedThemeRule [Scope=" + Scope + ", ParentScopes=" + string.Join(", ", ParentScopes ?? []) + ", Index=" + Index
+               + ", FontStyle=" + FontStyle + ", Foreground=" + Foreground + ", Background=" + Background + "]";
+    }
 }

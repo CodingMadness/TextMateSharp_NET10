@@ -1,7 +1,7 @@
 using System;
 using TextMateSharp.Internal.Themes;
 using TextMateSharp.Internal.Types;
-using TextMateSharp.Themes;
+using TextMateSharp.Registry.Themes;
 
 namespace TextMateSharp.Registry;
 

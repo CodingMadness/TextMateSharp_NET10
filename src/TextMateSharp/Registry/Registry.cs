@@ -6,7 +6,7 @@ using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Grammars;
 using TextMateSharp.Internal.Parser.reader;
 using TextMateSharp.Internal.Types;
-using TextMateSharp.Themes;
+using TextMateSharp.Registry.Themes;
 using TmTheme = TextMateSharp.Themes.Theme;
 
 namespace TextMateSharp.Registry;

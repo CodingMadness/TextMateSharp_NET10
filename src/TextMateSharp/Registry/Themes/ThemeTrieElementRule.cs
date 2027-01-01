@@ -87,6 +87,7 @@ public class ThemeTrieElementRule(
             return false;
         }
         var other = (ThemeTrieElementRule)obj;
+        
         return background == other.background && fontStyle == other.fontStyle && foreground == other.foreground &&
                Equals(parentScopes, other.parentScopes) && scopeDepth == other.scopeDepth;
     }

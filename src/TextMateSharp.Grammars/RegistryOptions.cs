@@ -8,7 +8,7 @@ using TextMateSharp.Internal.Parser.reader;
 using TextMateSharp.Internal.Themes.reader;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Registry;
-using TextMateSharp.Themes;
+using TextMateSharp.Registry.Themes;
 
 namespace TextMateSharp.Grammars;
 

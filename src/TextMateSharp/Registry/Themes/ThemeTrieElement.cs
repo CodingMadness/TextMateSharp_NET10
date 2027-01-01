@@ -62,7 +62,7 @@ public class ThemeTrieElement(
         return b.scopeDepth - a.scopeDepth;
     }
 
-    public List<ThemeTrieElementRule> Match(ReadOnlyMemory<char> scope)
+    public IList<ThemeTrieElementRule> Match(ReadOnlyMemory<char> scope)
     {
         List<ThemeTrieElementRule> arr;
         if (scope.IsEmpty)
@@ -120,6 +120,7 @@ public class ThemeTrieElement(
         var dotIndex = scope.Span.IndexOf('.');
         ReadOnlyMemory<char> head;
         ReadOnlyMemory<char> tail;
+        
         if (dotIndex == -1)
         {
             head = scope;
@@ -138,18 +139,15 @@ public class ThemeTrieElement(
         }
         else
         {
-            child = new ThemeTrieElement(mainRule.Clone(),
-                ThemeTrieElementRule.CloneArr(rulesWithParentScopes));
+            child = new ThemeTrieElement(mainRule.Clone(), ThemeTrieElementRule.CloneArr(rulesWithParentScopes));
             children[head.ToString()] = child;
         }
 
         child.Insert(name, scopeDepth + 1, tail, parentScopes, fontStyle, foreground, background);
     }
 
-    private void DoInsertHere(ReadOnlyMemory<char>? name, int scopeDepth, StringList? parentScopes, FontStyle fontStyle, int foreground,
-        int background)
+    private void DoInsertHere(ReadOnlyMemory<char>? name, int scopeDepth, StringList? parentScopes, FontStyle fontStyle, int foreground, int background)
     {
-
         if (parentScopes == null)
         {
             // Merge into the main rule
@@ -169,7 +167,6 @@ public class ThemeTrieElement(
         }
 
         // Must add a new rule
-
         // Inherit from main rule
         if (string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(mainRule.name))
         {

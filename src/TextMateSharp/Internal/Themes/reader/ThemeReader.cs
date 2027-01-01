@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 using TextMateSharp.Internal.Parser;
-using TextMateSharp.Themes;
+using TextMateSharp.Registry.Themes;
 
 namespace TextMateSharp.Internal.Themes.reader;
 

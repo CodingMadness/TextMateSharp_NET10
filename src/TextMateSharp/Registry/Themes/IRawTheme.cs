@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using TextMateSharp.Themes;
 
-namespace TextMateSharp.Themes;
+namespace TextMateSharp.Registry.Themes;
 
 public interface IRawTheme
 {
