@@ -104,9 +104,12 @@ public static class RuleFactory
         // Fill out result
         foreach (var captureId in captures)
         {
+            // Captures can hold something other than a rule, such as the "comment" text in the YAML grammars
+            if (captures.GetCapture(captureId) is not { } rule)
+                continue;
+
             numericCaptureId = ParseInt(captureId);
             RuleId? retokenizeCapturedWithRuleId = null;
-            var rule = captures.GetCapture(captureId)!;
             if (rule.Patterns != null)
             {
                 retokenizeCapturedWithRuleId = GetCompiledRuleId(rule, helper, repository);

@@ -51,7 +51,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
 
     public IRawRule? GetProp(ReadOnlySpan<char> name)
     {
-        return this.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var result) ? (IRawRule?)result : null;
+        return this.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var result) ? result as IRawRule : null;
     }
 
     public IRawRule? Base
