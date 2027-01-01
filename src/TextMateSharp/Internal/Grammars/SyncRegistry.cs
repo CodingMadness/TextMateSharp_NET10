@@ -4,7 +4,6 @@ using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Parser;
 using TextMateSharp.Internal.Types;
-using TextMateSharp.Internal.Utils;
 using TextMateSharp.Themes;
 
 namespace TextMateSharp.Internal.Grammars;
@@ -36,11 +35,12 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
 
         _rawGrammars.Add(grammarScopeName.ToString(), grammar);
         StringList includedScopes = [];
-        CollectIncludedScopes(includedScopes, grammarScopeName, grammar);
+
+        CollectIncludedScopes(includedScopes, grammarScopeName.AsMemory(), grammar);
 
         if (injectionScopeNames != null)
         {
-            _injectionGrammars.Add(grammarScopeName.ToString(), injectionScopeNames);
+            _injectionGrammars.Add(grammarScopeName, injectionScopeNames);
             foreach (var scopeName in injectionScopeNames)
             {
                 AddIncludedScope(scopeName, includedScopes);
@@ -54,14 +54,14 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
     {
         var definition = grammarBase.Definition;
 
-        if (definition.ScopeName is not { } scopeName || !scopeName.ContentEquals(grammarBase.ScopeName))
+        if (definition.ScopeName is not { } scopeName || !scopeName.AsMemory().ContentEquals(grammarBase.ScopeName))
         {
             throw new ArgumentException(
                 $"The definition's scopeName '{definition.ScopeName}' is not the grammarBase's '{grammarBase.ScopeName}'.", nameof(grammarBase));
         }
 
         var includedScopes = AddGrammar(definition, injectionScopeNames);
-        _grammars.Add(grammarBase.ScopeName.ToString(), grammarBase);
+        _grammars.Add(grammarBase.ScopeName, grammarBase);
         return includedScopes;
     }
 
@@ -138,6 +138,7 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         foreach (var pattern in patterns)
         {
             var p = pattern.Patterns;
+
             if (p != null)
             {
                 ExtractIncludedScopesInPatterns(result, p);
@@ -148,26 +149,26 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
                 continue;
             }
 
-            if (include.Span is "$base" or "$self")
+            if (include.AsSpan() is "$base" or "$self")
             {
                 // Special includes that can be resolved locally in this grammarBase
                 continue;
             }
 
-            if (include.Span[0] == '#')
+            if (include.AsSpan()[0] == '#')
             {
                 // Local include from this grammarBase
                 continue;
             }
 
-            var sharpIndex = include.Span.IndexOf('#');
+            var sharpIndex = include.AsSpan().IndexOf('#');
             if (sharpIndex >= 0)
             {
-                AddIncludedScope(include.SliceAtIndexes(0, sharpIndex), result);
+                AddIncludedScope(include.AsMemory(0, sharpIndex), result);
             }
             else
             {
-                AddIncludedScope(include, result);
+                AddIncludedScope(include.AsMemory(), result);
             }
         }
     }

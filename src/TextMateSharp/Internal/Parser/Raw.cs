@@ -73,15 +73,15 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         set => this[ID] = value;
     }
 
-    public ReadOnlyMemory<char>? Name
+    public string? Name
     {
-        get => TryGetObject<string>(NAME)?.AsMemory();
-        set => this[NAME] = value?.ToString();
+        get => TryGetObject<string>(NAME);
+        set => GetAlternateLookup<ReadOnlySpan<char>>()[NAME] = value;
     }
 
-    public ReadOnlyMemory<char>? ContentName => TryGetObject<string>(CONTENT_NAME)?.AsMemory();
+    public string? ContentName => TryGetObject<string>(CONTENT_NAME);
 
-    public ReadOnlyMemory<char>? Match => TryGetObject<string>(MATCH)?.AsMemory();
+    public string? Match => TryGetObject<string>(MATCH);
 
     public IRawCaptures? Captures
     {
@@ -95,12 +95,12 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
     private void UpdateCaptures(string name)
     {
         object? captures = TryGetObject<object>(name);
-        
+
         if (captures is IList capturesList)
         {
             Raw rawCaptures = [];
             int i = 0;
-            
+
             foreach (object? capture in capturesList)
             {
                 i++;
@@ -110,14 +110,14 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         }
     }
 
-    public ReadOnlyMemory<char>? Begin => TryGetObject<string>(BEGIN)?.AsMemory();
+    public string? Begin => TryGetObject<string>(BEGIN);
 
-    public ReadOnlyMemory<char>? While => TryGetObject<string>(WHILE)?.AsMemory();
+    public string? While => TryGetObject<string>(WHILE);
 
-    public ReadOnlyMemory<char>? Include
+    public string? Include
     {
-        get => TryGetObject<string>(INCLUDE)?.AsMemory();
-        set => this[INCLUDE] = value?.ToString();
+        get => TryGetObject<string>(INCLUDE);
+        set => GetAlternateLookup<ReadOnlySpan<char>>()[INCLUDE] = value;
     }
 
     [DisallowNull]
@@ -131,7 +131,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         set => this[BEGIN_CAPTURES] = value;
     }
 
-    public ReadOnlyMemory<char>? End => TryGetObject<string>(END)?.AsMemory();
+    public string? End => TryGetObject<string>(END);
 
     public IRawCaptures? EndCaptures
     {
@@ -179,7 +179,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         }
     }
 
-    public ReadOnlyMemory<char>? InjectionSelector => TryGetObject<string>(INJECTION_SELECTOR)?.AsMemory();
+    public string? InjectionSelector => TryGetObject<string>(INJECTION_SELECTOR);
 
     [DisallowNull]
     public IRawRepository? Repository
@@ -199,7 +199,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         set => this[APPLY_END_PATTERN_LAST] = value;
     }
 
-    public ReadOnlyMemory<char>? ScopeName => TryGetObject<string>(SCOPE_NAME)?.AsMemory();
+    public string? ScopeName => TryGetObject<string>(SCOPE_NAME);
 
     public Lazy<StringBuilder>? FileTypes
     {
@@ -215,7 +215,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
                     int bufferLen = 5; //most filetypes are between 3('.'included) and 5 chars long
 
                     fileTypes = new(rows * bufferLen);
-                 
+
                     foreach (object fileType in unparsedFileTypes)
                     {
                         var extension = fileType.ToString().AsSpan().Trim();
@@ -231,8 +231,8 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
             return new Lazy<StringBuilder>(fileTypes!);
         }
     }
-    
-    public ReadOnlyMemory<char>? FirstLineMatch => TryGetObject<string>(FIRST_LINE_MATCH)?.AsMemory();
+
+    public string? FirstLineMatch => TryGetObject<string>(FIRST_LINE_MATCH);
 
     public IRawRule? GetCapture(ReadOnlyMemory<char> captureId)
     {
@@ -250,24 +250,24 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         switch (value)
         {
             case Raw rawToClone:
-            {
-                Raw raw = [];
+                {
+                    Raw raw = [];
 
-                foreach (string key in rawToClone.Keys)
-                {
-                    raw[key] = Clone(rawToClone[key]);
+                    foreach (string key in rawToClone.Keys)
+                    {
+                        raw[key] = Clone(rawToClone[key]);
+                    }
+                    return raw;
                 }
-                return raw;
-            }
             case IList list:
-            {
-                List<object?> result = new(list.Count);
-                foreach (object? item in list)
                 {
-                    result.Add(Clone(item));
+                    List<object?> result = new(list.Count);
+                    foreach (object? item in list)
+                    {
+                        result.Add(Clone(item));
+                    }
+                    return result;
                 }
-                return result;
-            }
             default:
                 return value;
         }

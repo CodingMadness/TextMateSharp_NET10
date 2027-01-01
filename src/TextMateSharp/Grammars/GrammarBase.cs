@@ -285,7 +285,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
                         {
                             CollectInjections(
                                 field,
-                                selector,
+                                selector.AsMemory(),
                                 (IRawRule)injectionGrammar,
                                 this,
                                 injectionGrammar);
@@ -313,9 +313,9 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
     internal void ExitTokenizer() => _tokenizerDepth--;
 
-    public ReadOnlyMemory<char>? Name => _initializedDefinition.Value.Name;
+    public string? Name => _initializedDefinition.Value.Name;
 
-    public ReadOnlyMemory<char> ScopeName { get; }
+    public string ScopeName { get; }
 
     public Lazy<StringBuilder>? FileTypes => _initializedDefinition.Value.FileTypes;
 

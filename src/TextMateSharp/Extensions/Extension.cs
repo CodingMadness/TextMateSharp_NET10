@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using DotNext;
 
 namespace TextMateSharp.Extensions;
 
@@ -21,9 +21,9 @@ public static class Extension
     // ReadOnlyMemory<char>.Equals compares the reference and the range, not the text: these compare the text, ordinally
     extension(ReadOnlyMemory<char> memory)
     {
-        public bool ContentEquals(ReadOnlyMemory<char> other) => memory.Span.SequenceEqual(other.Span);
-
-        public bool ContentEquals(ReadOnlySpan<char> other) => memory.Span.SequenceEqual(other);
+        // public bool ContentEquals(ReadOnlyMemory<char> other) => memory.Span.SequenceEqual(other.Span);
+        public bool ContentEquals(ReadOnlyMemory<char> other) => memory.Span.BitwiseEquals(other.Span);
+        public bool ContentEquals(ReadOnlySpan<char> other) => memory.Span.BitwiseEquals(other);
     }
 
     extension(ReadOnlyMemory<char>? memory)
@@ -34,7 +34,7 @@ public static class Extension
                 : other is null;
     }
 
-    extension(IList<ReadOnlyMemory<char>> list)
+    extension(StringList list)
     {
         public int IndexOfContent(ReadOnlyMemory<char> value)
         {

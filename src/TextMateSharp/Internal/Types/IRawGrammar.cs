@@ -10,7 +10,7 @@ public interface IRawGrammar
 
     IRawRepository? Repository { get; }
 
-    ReadOnlyMemory<char>? ScopeName { get; }
+    string? ScopeName { get; }
 
     IList<IRawRule>? Patterns { get; }
 
@@ -18,11 +18,11 @@ public interface IRawGrammar
 
     public object? TestKeys => Injections?.Keys;
 
-    ReadOnlyMemory<char>? InjectionSelector { get; }
+    string? InjectionSelector { get; }
 
     Lazy<StringBuilder>? FileTypes { get; }
 
-    ReadOnlyMemory<char>? Name { get; }
+    string? Name { get; }
 
-    ReadOnlyMemory<char>? FirstLineMatch { get; }
+    string? FirstLineMatch { get; }
 }
