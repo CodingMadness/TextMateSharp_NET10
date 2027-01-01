@@ -55,7 +55,7 @@ internal sealed partial class BasicScopeAttributesProvider
             _embeddedLanguagesRegex = new Regex(
                 "^((" +
                 string.Join(")|(", reversedScopes) +
-                "))($|\\.)");
+                "))(?=$|\\.)");
         }
     }
 
@@ -100,16 +100,17 @@ internal sealed partial class BasicScopeAttributesProvider
             return 0;
         }
 
-        var m = _embeddedLanguagesRegex.Match(scope.ToString());
+        // The lookahead keeps the dot after the scope out of the match
+        var matches = _embeddedLanguagesRegex.EnumerateMatches(scope.Span);
 
-        if (!m.Success)
+        if (!matches.MoveNext())
         {
             // no Scopes matched
             return 0;
         }
 
         var languages = _embeddedLanguages.GetAlternateLookup<ReadOnlySpan<char>>();
-        return languages.TryGetValue(m.Groups[1].ValueSpan, out var value) ? value : 0;
+        return languages.TryGetValue(scope.Span.Slice(matches.Current.Index, matches.Current.Length), out var value) ? value : 0;
     }
 
     private static int ToStandardTokenType(ReadOnlyMemory<char> tokenType)

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
 using TextMateSharp.Extensions;
@@ -17,15 +16,15 @@ internal sealed class RegExpSource
     private bool _hasAnchor;
     private readonly bool _hasBackReferences;
     private RegExpSourceAnchorCache? _anchorCache;
-    private string _source;
+    private ReadOnlyMemory<char> _source;
 
-    internal RegExpSource(string regExpSource, RuleId ruleId) :
+    internal RegExpSource(ReadOnlyMemory<char> regExpSource, RuleId ruleId) :
         this(regExpSource, ruleId, true)
     {
 
     }
 
-    internal RegExpSource(string regExpSource, RuleId ruleId, bool handleAnchors)
+    internal RegExpSource(ReadOnlyMemory<char> regExpSource, RuleId ruleId, bool handleAnchors)
     {
         if (handleAnchors)
         {
@@ -51,8 +50,7 @@ internal sealed class RegExpSource
         return new RegExpSource(_source, RuleId, true);
     }
 
-    [MemberNotNull(nameof(_source))]
-    private void HandleAnchors(string regExpSource)
+    private void HandleAnchors(ReadOnlyMemory<char> regExpSource)
     {
         var len = regExpSource.Length;
         var span = regExpSource.Span;
@@ -103,28 +101,26 @@ internal sealed class RegExpSource
 
     internal ReadOnlyMemory<char> ResolveBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
     {
-        var capturedValues = new List<ReadOnlyMemory<char>>(captureIndices.Count);
-
         try
         {
-            for (var i = 0; i < captureIndices.Count; i++)
+            var source = _source.Span;
+            var output = new StringBuilder(source.Length);
+            var lastPos = 0;
+
+            foreach (var match in BACK_REFERENCING_END.EnumerateMatches(source))
             {
-                var captureIndex = captureIndices[i];
-                capturedValues.Add(lineText[captureIndex.Start..captureIndex.End]);
+                output.Append(source[lastPos..match.Index]);
+                lastPos = match.Index + match.Length;
+
+                // A reference to a group that does not exist is left out
+                if (int.TryParse(source[(match.Index + 1)..lastPos], out var index) && index < captureIndices.Count)
+                {
+                    var capture = captureIndices[index];
+                    AppendEscaped(output, lineText.Span[capture.Start..capture.End]);
+                }
             }
 
-            return BACK_REFERENCING_END.Replace(_source.ToString(), m =>
-            {
-                try
-                {
-                    var index = int.Parse(m.ValueSpan[1..]);
-                    return EscapeRegExpCharacters(capturedValues.Count > index ? capturedValues[index].Span : []);
-                }
-                catch (Exception)
-                {
-                    return "";
-                }
-            }).AsMemory();
+            return output.Append(source[lastPos..]).ToString().AsMemory();
         }
         catch (Exception ex)
         {
@@ -134,10 +130,9 @@ internal sealed class RegExpSource
         return lineText;
     }
 
-    private static string EscapeRegExpCharacters(ReadOnlySpan<char> value)
+    private static void AppendEscaped(StringBuilder sb, ReadOnlySpan<char> value)
     {
         var valueLen = value.Length;
-        var sb = new StringBuilder(valueLen);
         for (var i = 0; i < valueLen; i++)
         {
             var ch = value[i];
@@ -189,7 +184,6 @@ internal sealed class RegExpSource
             }
             sb.Append(ch);
         }
-        return sb.ToString();
     }
 
     private RegExpSourceAnchorCache BuildAnchorCache()

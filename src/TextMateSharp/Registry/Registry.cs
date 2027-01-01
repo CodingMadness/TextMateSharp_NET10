@@ -54,7 +54,7 @@ public class Registry(IRegistryOptions locator)
             EmbeddedLanguages = embeddedLanguages
         });
 
-        var includedScopes = syncRegistry.AddGrammar(grammar, locator.GetInjections(grammar.ScopeName));
+        var includedScopes = syncRegistry.AddGrammar(grammar, locator.GetInjections(grammar.ScopeName.AsMemory()));
         LoadRawGrammars(includedScopes, null);
         return grammar;
     }
@@ -116,9 +116,9 @@ public class Registry(IRegistryOptions locator)
         }
         var scopeName = rawGrammar.ScopeName
             ?? throw new InvalidDataException("The grammarBase has no scopeName.");
-        var injections = locator.GetInjections(scopeName);
+        var injections = locator.GetInjections(scopeName.AsMemory());
         syncRegistry.AddGrammar(rawGrammar, injections);
-        return GrammarForScopeName(scopeName, initialLanguage, embeddedLanguages);
+        return GrammarForScopeName(scopeName.AsMemory(), initialLanguage, embeddedLanguages);
     }
 
     public GrammarBase? GrammarForScopeName(ReadOnlyMemory<char> scopeName)
@@ -129,7 +129,7 @@ public class Registry(IRegistryOptions locator)
     public GrammarBase? GrammarForScopeName(ReadOnlyMemory<char> scopeName, int initialLanguage, Dictionary<string, int>? embeddedLanguages)
     {
         return syncRegistry.GrammarForScopeName(
-            scopeName,
+            scopeName.ToString(),
             initialLanguage,
             embeddedLanguages,
             null,

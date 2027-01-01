@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using TextMateSharp.Internal.Types;
-using TextMateSharp.Internal.Utils;
 using System;
 
 namespace TextMateSharp.Internal.Rules;
@@ -27,12 +26,12 @@ public static class RuleFactory
         {
             desc.Id = id;
 
-            var name = desc.Name.GetValueOrDefault();
-            var contentName = desc.ContentName.GetValueOrDefault();
+            var name = desc.Name.AsMemory();
+            var contentName = desc.ContentName.AsMemory();
 
             if (desc.Match is { } match)
             {
-                return new MatchRule(id, name, match,
+                return new MatchRule(id, name, match.AsMemory(),
                     CompileCaptures(desc.Captures, helper, repository));
             }
 
@@ -57,16 +56,16 @@ public static class RuleFactory
             if (desc.While is { } ruleWhile)
             {
                 return new BeginWhileRule(
-                    id, name, contentName, begin,
+                    id, name, contentName, begin.AsMemory(),
                     CompileCaptures(beginCaptures, helper, repository),
-                    ruleWhile,
+                    ruleWhile.AsMemory(),
                     CompileCaptures(whileCaptures, helper, repository),
                     CompilePatterns(patterns, helper, repository));
             }
 
-            return new BeginEndRule(id, name, contentName, begin,
+            return new BeginEndRule(id, name, contentName, begin.AsMemory(),
                 CompileCaptures(beginCaptures, helper, repository),
-                desc.End ?? throw new TMException("A rule has a begin but neither an end nor a while."),
+                desc.End?.AsMemory() ?? throw new TMException("A rule has a begin but neither an end nor a while."),
                 CompileCaptures(endCaptures, helper, repository),
                 desc.ApplyEndPatternLast,
                 CompilePatterns(patterns, helper, repository));
@@ -115,7 +114,7 @@ public static class RuleFactory
                 retokenizeCapturedWithRuleId = GetCompiledRuleId(rule, helper, repository);
             }
             r[numericCaptureId] = CreateCaptureRule(
-                helper, rule.Name.GetValueOrDefault(), rule.ContentName.GetValueOrDefault(),
+                helper, rule.Name.AsMemory(), rule.ContentName.AsMemory(),
                 retokenizeCapturedWithRuleId);
         }
 
@@ -139,8 +138,10 @@ public static class RuleFactory
             {
                 RuleId patternId = RuleId.NO_RULE;
                 
-                if (pattern.Include is { } include)
+                if (pattern.Include is { } includeText)
                 {
+                    var include = includeText.AsMemory();
+
                     if (include.Span[0] == '#')
                     {
                         // Local include found in `repository`
@@ -168,7 +169,7 @@ public static class RuleFactory
                         
                         if (sharpIndex >= 0)
                         {
-                            externalGrammarName = include.SliceAtIndexes(0, sharpIndex);
+                            externalGrammarName = include[..sharpIndex];
                             externalGrammarInclude = include.Span[(sharpIndex + 1)..];
                         }
                         else

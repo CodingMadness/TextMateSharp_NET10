@@ -76,8 +76,17 @@ public static partial class RegexSource
 
     public static ReadOnlyMemory<char> ReplaceCaptures(ReadOnlyMemory<char> regexSource, ReadOnlyMemory<char> captureSource, IList<OnigCaptureIndex>? captureIndices)
     {
-        return CAPTURING_REGEX_SOURCE.Replace(regexSource.ToString(),
-            m => GetReplacement(m.Value.AsMemory(), captureSource, captureIndices).ToString()).AsMemory();
+        var output = new StringBuilder(regexSource.Length);
+        var lastPos = 0;
+
+        foreach (var match in CAPTURING_REGEX_SOURCE.EnumerateMatches(regexSource.Span))
+        {
+            output.Append(regexSource[lastPos..match.Index]);
+            output.Append(GetReplacement(regexSource.Slice(match.Index, match.Length), captureSource, captureIndices));
+            lastPos = match.Index + match.Length;
+        }
+
+        return output.Append(regexSource[lastPos..]).ToString().AsMemory();
     }
 
     private static ReadOnlyMemory<char> GetReplacement(ReadOnlyMemory<char> match, ReadOnlyMemory<char> captureSource, IList<OnigCaptureIndex>? captureIndices)
@@ -102,7 +111,7 @@ public static partial class RegexSource
         if (capture.IsDefined)
         {
             // Remove leading dots that would make the selector invalid
-            var result = captureSource.SliceAtIndexes(capture.Start, capture.End).TrimStart('.');
+            var result = captureSource[capture.Start..capture.End].TrimStart('.');
 
             return commandSpan switch
             {

@@ -7,7 +7,6 @@ using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Matcher;
 using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Rules;
-using TextMateSharp.Internal.Utils;
 
 namespace TextMateSharp.Internal.Grammars;
 
@@ -460,7 +459,7 @@ internal sealed class LineTokenizer
                     contentNameScopesList);
 
                 TokenizeLine(grammarBase,
-                    lineText.SliceAtIndexes(0, captureIndex.End),
+                    lineText[..captureIndex.End],
                     isFirstLine && captureIndex.Start == 0, captureIndex.Start, stackClone, LineTokenBuilder, false, TimeSpan.MaxValue);
                 continue;
             }
