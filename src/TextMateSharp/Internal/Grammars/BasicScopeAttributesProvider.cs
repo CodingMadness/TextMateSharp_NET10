@@ -17,8 +17,7 @@ internal sealed partial class BasicScopeAttributesProvider
     private readonly Dictionary<string, int> _embeddedLanguages;
     private readonly Regex? _embeddedLanguagesRegex;
 
-    internal BasicScopeAttributesProvider(int initialLanguage, IThemeProvider themeProvider,
-        Dictionary<string, int>? embeddedLanguages)
+    internal BasicScopeAttributesProvider(int initialLanguage, IThemeProvider themeProvider, IDictionary<string, int>? embeddedLanguages)
     {
         _initialLanguage = initialLanguage;
         _themeProvider = themeProvider;
@@ -29,6 +28,7 @@ internal sealed partial class BasicScopeAttributesProvider
 
         // embeddedLanguages handling
         _embeddedLanguages = [];
+
         if (embeddedLanguages != null)
         {
             // If embeddedLanguages are configured, fill in `this.embeddedLanguages`
@@ -120,14 +120,17 @@ internal sealed partial class BasicScopeAttributesProvider
         if (!matches.MoveNext())
             return OptionalStandardTokenType.NotSet;
 
-        switch (tokenType.Span.Slice(matches.Current.Index, matches.Current.Length))
+        int index = matches.Current.Index;
+        int length = matches.Current.Length;
+
+        return tokenType.Span.Slice(index, length) switch
         {
-            case "comment": return OptionalStandardTokenType.Comment;
-            case "string": return OptionalStandardTokenType.String;
-            case "regex": return OptionalStandardTokenType.RegEx;
-            case "meta.embedded": return OptionalStandardTokenType.Other;
-            default: throw new TMException("Unexpected match for standard token type!");
-        }
+            "comment" => OptionalStandardTokenType.Comment,
+            "string" => OptionalStandardTokenType.String,
+            "regex" => OptionalStandardTokenType.RegEx,
+            "meta.embedded" => OptionalStandardTokenType.Other,
+            _ => throw new TMException("Unexpected match for standard token type!"),
+        };
     }
 
     [GeneratedRegex(@"\b(comment|string|regex|meta\.embedded)\b")]

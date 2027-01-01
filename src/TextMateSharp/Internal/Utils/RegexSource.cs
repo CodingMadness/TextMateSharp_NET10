@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using DotNext.Buffers;
+using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Oniguruma;
 
 namespace TextMateSharp.Internal.Utils;
@@ -12,16 +13,16 @@ public static partial class RegexSource
 {
     private static readonly Regex CAPTURING_REGEX_SOURCE = CAPTURING_MATCHER();
 
-    public static ReadOnlyMemory<char> EscapeRegExpCharacters(ReadOnlyMemory<char> value)
+    public static StringBuilder EscapeRegExpCharacters(ReadOnlyMemory<char> value)
     {
-        if (value.IsEmpty)
+        if (string.IsNullOrWhiteSpace(value))
             throw new ArgumentNullException(nameof(value));
 
         var valueLen = value.Length;
 
         if (valueLen == 0)
         {
-            return "".AsMemory();
+            return new();
         }
 
         var sb = new StringBuilder(valueLen);
@@ -63,7 +64,7 @@ public static partial class RegexSource
             }
             sb.Append(ch);
         }
-        return sb.ToString().AsMemory();
+        return sb;
     }
 
     public static bool HasCaptures(ReadOnlyMemory<char> regexSource)
