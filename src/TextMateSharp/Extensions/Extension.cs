@@ -12,15 +12,25 @@ public static class Extension
             ArgumentOutOfRangeException.ThrowIfGreaterThan(end, memory.Length);
             return start > end
                 ? throw new ArgumentOutOfRangeException(nameof(start))
-                : memory.Slice(start, end - start);
+                : memory[start..end];
         }
     }
 
-    extension(string src)
+    extension(string)
     {
         public static bool IsNullOrWhiteSpace(ReadOnlyMemory<char>? other)
         {
-            return !(other is not null && !(bool)other?.Span.IsEmpty && !(bool)other?.Span.IsWhiteSpace());
+            bool isNull = other is null;
+
+            if (isNull)
+            {
+                return false;
+            }
+            var obj = ((ReadOnlyMemory<char>)other).Span;
+            if (obj.IsEmpty || obj.IsWhiteSpace())
+                return true;
+            else
+                return false;
         }
     }
 }

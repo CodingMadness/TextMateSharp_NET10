@@ -222,7 +222,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
         var effectiveLineText = !hasLineBreak ? string.Concat(data, "\n").AsMemory() : data;
         int lineLength = effectiveLineText.Length;
 
-        LineTokenBuilder<TToken> tokenBuilder
+        GenericLineTokenBuilder<TToken> tokenBuilder
             = TokenBuilderFactory.CreateTokenBuilder<TToken>(lineLength, emitBinaryTokens, _tokenTypeMatchers, _context.BalancedBracketSelectors);
 
         var tokenizeResult = LineTokenizer.TokenizeLine(

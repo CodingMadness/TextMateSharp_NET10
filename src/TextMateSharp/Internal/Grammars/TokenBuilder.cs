@@ -13,7 +13,7 @@ public interface IToken
     int Length => End - Start;
 }
 
-public readonly record struct ScopeToken(int Start, int End, IList<string> Scopes) : IToken;
+public readonly record struct ScopeToken(int Start, int End, IList<ReadOnlyMemory<char>> Scopes) : IToken;
 
 public readonly record struct BinaryToken(int Start, int End, long Metadata) : IToken;
 
@@ -24,13 +24,12 @@ public readonly record struct TokenizationResult<TToken>(
     IStateStack? RuleStack,
     bool? StoppedEarly) where TToken : IToken;
 
-
-public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) where TToken : IToken
+public abstract class GenericLineTokenBuilder(int? tokenCapacity)
 {
     protected int LastTokenEnd { get; set; }
-    protected IList<TToken> Tokens { get; } = tokenCapacity is not null ? new List<TToken>((int)tokenCapacity) : new();
-    public abstract void BuildTokensFromScopes(AttributedScopeStack scopesList, int endIndex);
-    public IList<TToken> GetTokens(StateStack stack, int lineLength)
+    protected IList<IToken> Tokens { get; } = tokenCapacity is not null ? new List<IToken>((int)tokenCapacity) : [];
+    // protected IList<ScopeToken> _Tokens => (IList<IToken>)Tokens;
+    public IList<IToken> GetTokens(StateStack stack, int lineLength)
     {
         if (Tokens.Count > 0 && Tokens[^1].Start == lineLength - 1)
         {
@@ -47,10 +46,11 @@ public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) where TToken 
 
         return Tokens;
     }
+    public abstract void BuildTokensFromScopes(AttributedScopeStack scopesList, int endIndex);
 }
 
 public sealed class BinaryTokenBuilder(int? tokenCapacity, IList<TokenTypeMatcher> tokenTypeOverrides, BalancedBracketSelectors? balancedBracketSelectors)
-    : LineTokenBuilder<BinaryToken>(tokenCapacity)
+    : GenericLineTokenBuilder<BinaryToken>(tokenCapacity)
 {
     private bool HasMetaData(int metaData, Index current) =>
         Tokens.Count > 0 && Tokens[current].Start == metaData;
@@ -101,7 +101,7 @@ public sealed class BinaryTokenBuilder(int? tokenCapacity, IList<TokenTypeMatche
 
 }
 
-public sealed class ScopeTokenBuilder(int? tokenCapacity) : LineTokenBuilder<ScopeToken>(tokenCapacity)
+public sealed class ScopeTokenBuilder(int? tokenCapacity) : GenericLineTokenBuilder<ScopeToken>(tokenCapacity)
 {
     public override void BuildTokensFromScopes(AttributedScopeStack scopesList, int endIndex)
     {
@@ -116,22 +116,22 @@ public sealed class ScopeTokenBuilder(int? tokenCapacity) : LineTokenBuilder<Sco
 
 public static class TokenBuilderFactory
 {
-    public static LineTokenBuilder<TToken> CreateTokenBuilder<TToken>
+    public static GenericLineTokenBuilder<TToken> CreateTokenBuilder<TToken>
                                            (int lineLength, bool emitBinaryTokens,
                                            IList<TokenTypeMatcher>? matchers, BalancedBracketSelectors? balancedBracketSelectors)
                                            where TToken : IToken
     {
-        LineTokenBuilder<TToken>? tmp;
+        GenericLineTokenBuilder<TToken>? tmp;
 
         if (emitBinaryTokens)
         {
             BinaryTokenBuilder tokenBuilder = new BinaryTokenBuilder(lineLength, matchers!, balancedBracketSelectors);
-            tmp = tokenBuilder as LineTokenBuilder<TToken>;
+            tmp = tokenBuilder as GenericLineTokenBuilder<TToken>;
         }
         else
         {
             ScopeTokenBuilder tokenBuilder = new ScopeTokenBuilder(lineLength);
-            tmp = tokenBuilder as LineTokenBuilder<TToken>;
+            tmp = tokenBuilder as GenericLineTokenBuilder<TToken>;
         }
 
         return tmp!;
