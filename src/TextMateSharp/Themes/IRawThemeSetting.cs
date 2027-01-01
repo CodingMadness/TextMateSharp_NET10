@@ -1,8 +1,10 @@
+using System;
+
 namespace TextMateSharp.Themes;
 
 public interface IRawThemeSetting
 {
-    string? Name { get; }
+    ReadOnlyMemory<char>? Name { get; }
 
     object? Scope { get; }
 

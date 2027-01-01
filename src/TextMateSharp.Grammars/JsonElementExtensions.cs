@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text.Json;
 
@@ -18,10 +19,10 @@ internal static class JsonElementExtensions
 
     /// <summary>Returns an undefined element for blank contents.</summary>
     /// <exception cref="JsonException">The contents are not valid JSON.</exception>
-    internal static JsonElement ParseJson(string contents)
+    internal static JsonElement ParseJson(ReadOnlyMemory<char> contents)
     {
         contents = contents.TrimStart('\uFEFF');
-        return string.IsNullOrWhiteSpace(contents) ? default : JsonElement.Parse(contents, Options);
+        return contents.Span.IsWhiteSpace() ? default : JsonElement.Parse(contents.Span, Options);
     }
 
     extension(JsonElement element)
@@ -38,21 +39,21 @@ internal static class JsonElementExtensions
         }
 
         /// <summary>The value as text, or null if there is none or it is an object or an array.</summary>
-        internal string? Text
+        internal ReadOnlyMemory<char>? Text
         {
             get
             {
                 return element.ValueKind switch
                 {
-                    JsonValueKind.String => element.GetString(),
-                    JsonValueKind.True => "true",
-                    JsonValueKind.False => "false",
-                    JsonValueKind.Number => element.GetDouble().ToString(CultureInfo.InvariantCulture),
+                    JsonValueKind.String => element.GetString().AsMemory(),
+                    JsonValueKind.True => "true".AsMemory(),
+                    JsonValueKind.False => "false".AsMemory(),
+                    JsonValueKind.Number => element.GetDouble().ToString(CultureInfo.InvariantCulture).AsMemory(),
                     _ => null
                 };
             }
         }
 
-        internal bool Flag => bool.TryParse(element.Text, out var flag) && flag;
+        internal bool Flag => element.Text is { } text && bool.TryParse(text.Span, out var flag) && flag;
     }
 }

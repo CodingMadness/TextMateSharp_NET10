@@ -1,8 +1,9 @@
+using System;
 using System.Collections.Generic;
 
 namespace TextMateSharp.Internal.Types;
 
-public interface IRawCaptures : IEnumerable<string>
+public interface IRawCaptures : IEnumerable<ReadOnlyMemory<char>>
 {
-    IRawRule? GetCapture(string captureId);
+    IRawRule? GetCapture(ReadOnlyMemory<char> captureId);
 }

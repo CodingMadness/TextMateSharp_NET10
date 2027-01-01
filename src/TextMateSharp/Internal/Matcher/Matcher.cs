@@ -5,7 +5,7 @@ namespace TextMateSharp.Internal.Matcher;
 
 internal static class Matcher
 {
-    internal static IList<PriorityBasedMatcher<StringList> CreateMatchers(ReadOnlyMemory<char> selector)
+    internal static IList<PriorityBasedMatcher<StringList>> CreateMatchers(ReadOnlyMemory<char> selector)
     {
         return CreateMatchers(selector, NameMatcher.Default);
     }

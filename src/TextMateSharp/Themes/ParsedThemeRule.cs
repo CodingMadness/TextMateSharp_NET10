@@ -1,16 +1,15 @@
-using System.Collections.Generic;
-using System.Linq;
+using System;
 
 namespace TextMateSharp.Themes;
 
 public record ParsedThemeRule(
-    string? Name,
-    string Scope,
-    List<string>? ParentScopes,
+    ReadOnlyMemory<char>? Name,
+    ReadOnlyMemory<char> Scope,
+    StringList? ParentScopes,
     int Index,
     FontStyle FontStyle,
-    string? Foreground,
-    string? Background)
+    ReadOnlyMemory<char>? Foreground,
+    ReadOnlyMemory<char>? Background)
 {
     // public override string ToString()
     // {

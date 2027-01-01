@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using DotNext;
+using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Themes;
 
@@ -14,7 +15,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     internal AttributedScopeStack? Parent { get; }
     internal ReadOnlyMemory<char> ScopePath { get; }
     internal int TokenAttributes { get; }
-    private Dictionary<ReadOnlyMemory<char>, (BasicScopeAttributes Raw, AttributedScopeStack Child)>? _children;
+    private Dictionary<string, (BasicScopeAttributes Raw, AttributedScopeStack Child)>? _children;
 
     // Precomputed, per-node hash code (persistent structure => safe as long as instances are immutable)
     private readonly int _hashCode;
@@ -43,7 +44,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
                 return false;
             }
 
-            if (a.ScopePath.Equals(b.ScopePath) ||
+            if (!a.ScopePath.ContentEquals(b.ScopePath) ||
                 a.TokenAttributes != b.TokenAttributes)
             {
                 return false;
@@ -160,7 +161,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
             var hash = parent?._hashCode ?? seed;
             hash = hash * primeFactor + tokenAttributes;
 
-            var scopeHashCode = StringComparer.Ordinal.GetHashCode(scopePath);
+            var scopeHashCode = string.GetHashCode(scopePath.Span);
             return hash * primeFactor + scopeHashCode;
         }
     }
@@ -212,14 +213,13 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     private static AttributedScopeStack Push(AttributedScopeStack target, GrammarBase grammarBase, ReadOnlyMemory<char> scopePath)
     {
         var remaining = scopePath;
-        var remainSpan = remaining.Span;
         // Use while(true) instead of while(remaining.Width > 0) to match
         // StringSplitOptions.None behavior: if the ReadOnlyMemory<char> ends with a space, the final
         // slice produces an empty span, and we must still push that empty segment
         // (e.g. "a b " => push "a", "b", "")
         while (true)
         {
-            var spaceIndex = remainSpan.IndexOf(' ');
+            var spaceIndex = remaining.Span.IndexOf(' ');
 
             if (spaceIndex < 0)
             {
@@ -251,14 +251,14 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         // until a theme change replaces them: reuse it while they are the same object. Nodes are pushed under the
         // tokenizing grammarBase's lock.
         var children = target._children;
-        if (children != null && children.TryGetValue(scope, out var cached) && ReferenceEquals(cached.Raw, rawMetadata))
+        if (children != null && children.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scope.Span, out var cached) && ReferenceEquals(cached.Raw, rawMetadata))
         {
             return cached.Child;
         }
 
         var metadata = MergeAttributes(target.TokenAttributes, target, rawMetadata);
         var child = new AttributedScopeStack(target, scope, metadata);
-        (target._children ??= [with(1)])[scope] = (rawMetadata, child);
+        (target._children ??= [with(1)])[scope.ToString()] = (rawMetadata, child);
         return child;
     }
 

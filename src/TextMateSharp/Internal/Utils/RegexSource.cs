@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using DotNext;
-using DotNext.Buffers;
 using TextMateSharp.Internal.Oniguruma;
 
 namespace TextMateSharp.Internal.Utils;
@@ -68,18 +65,19 @@ public static partial class RegexSource
         return sb.ToString().AsMemory();
     }
 
-    public static bool HasCaptures([NotNullWhen(true)] ReadOnlyMemory<char> regexSource)
+    public static bool HasCaptures(ReadOnlyMemory<char> regexSource)
     {
         if (regexSource.IsEmpty)
         {
             return false;
         }
-        return CAPTURING_REGEX_SOURCE.IsMatch(regexSource);
+        return CAPTURING_REGEX_SOURCE.IsMatch(regexSource.Span);
     }
 
     public static ReadOnlyMemory<char> ReplaceCaptures(ReadOnlyMemory<char> regexSource, ReadOnlyMemory<char> captureSource, IList<OnigCaptureIndex>? captureIndices)
     {
-        return CAPTURING_REGEX_SOURCE.Replace(regexSource, m => GetReplacement(m.Value, captureSource, captureIndices));
+        return CAPTURING_REGEX_SOURCE.Replace(regexSource.ToString(),
+            m => GetReplacement(m.Value.AsMemory(), captureSource, captureIndices).ToString()).AsMemory();
     }
 
     private static ReadOnlyMemory<char> GetReplacement(ReadOnlyMemory<char> match, ReadOnlyMemory<char> captureSource, IList<OnigCaptureIndex>? captureIndices)
@@ -101,39 +99,17 @@ public static partial class RegexSource
         }
 
         var capture = captureIndices != null && captureIndices.Count > index ? captureIndices[index] : default;
-        // Remove leading dots that would make the selector invalid
-        var captureSpan = captureSource.Span;
-        
         if (capture.IsDefined)
         {
-            var result = captureSpan.Slice(capture.Start, capture.End - capture.Start);
-            int start = 0;
-            
-            while (start < result.Length && result[start] == '.')
-            {
-                start++;
-            }
-            if (start != 0)
-            {
-                result = result[start..];
-            }
+            // Remove leading dots that would make the selector invalid
+            var result = captureSource.SliceAtIndexes(capture.Start, capture.End).TrimStart('.');
 
-            const int stackallocThreshold = 256;
-            using SpanOwner<char> result2Lower = result.Length <= stackallocThreshold
-                ? new(stackalloc char[stackallocThreshold], result.Length)
-                : new(result.Length);
-            
-            if(commandSpan.BitwiseEquals("downcase".AsSpan()))
+            return commandSpan switch
             {
-                result.ToLower(result2Lower.Span, CultureInfo.CurrentCulture);
-            }
-
-            if (commandSpan.BitwiseEquals("upcase".AsSpan()))
-            {
-                result.ToLower(result2Lower.Span, CultureInfo.CurrentCulture);
-            }
-
-            return result2Lower.Span.ToString().AsMemory();
+                "downcase" => result.ToString().ToLower(CultureInfo.CurrentCulture).AsMemory(),
+                "upcase" => result.ToString().ToUpper(CultureInfo.CurrentCulture).AsMemory(),
+                _ => result
+            };
         }
 
         return match;
@@ -149,7 +125,7 @@ public static partial class RegexSource
         
         for (int i = start; i < end; i++)
         {
-            value *= 10 + (span[i] - '0');
+            value = value * 10 + (span[i] - '0');
         }
 
         return value;

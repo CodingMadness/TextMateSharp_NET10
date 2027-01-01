@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
+using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Utils;
 using TextMateSharp.Registry;
 
@@ -39,7 +40,7 @@ public class Theme
         while (true)
         {
             var includeName = current.Include;
-            if (string.IsNullOrEmpty(includeName) || !followedIncludes.Add(includeName))
+            if (string.IsNullOrEmpty(includeName) || !followedIncludes.Add(includeName.Value.ToString()))
                 break;
 
             var includeRules = ParsedTheme.ParseInclude(
@@ -78,7 +79,7 @@ public class Theme
         _guiColorDictionary = guiColorDictionary;
     }
 
-    public List<ThemeTrieElementRule> Match(IList<string> scopeNames)
+    public List<ThemeTrieElementRule> Match(StringList scopeNames)
     {
         var result = new List<ThemeTrieElementRule>();
 
@@ -113,12 +114,12 @@ public class Theme
 
     public StringList ColorMap => _colorMap.Colors;
 
-    public int GetColorId(string? color)
+    public int GetColorId(ReadOnlyMemory<char>? color)
     {
         return _colorMap.GetId(color);
     }
 
-    public string? GetColor(int id)
+    public ReadOnlyMemory<char>? GetColor(int id)
     {
         return _colorMap.GetColor(id);
     }
@@ -193,7 +194,7 @@ internal class ParsedTheme
             return [];
         }
 
-        themeInclude = registryOptions.GetTheme(include);
+        themeInclude = registryOptions.GetTheme(include.Value);
 
         if (themeInclude == null)
             return [];
@@ -218,12 +219,12 @@ internal class ParsedTheme
             }
 
             var settingScope = entry.Scope;
-            List<string> scopes;
+            List<ReadOnlyMemory<char>> scopes;
             const char separator = ',';
             if (settingScope is string scopeStr)
             {
                 // remove leading and trailing commas
-                var trimmedScope = scopeStr.AsSpan().Trim(separator);
+                var trimmedScope = scopeStr.AsMemory().Trim(separator);
 
                 if (trimmedScope.Length == 0)
                 {
@@ -235,32 +236,29 @@ internal class ParsedTheme
                 else
                 {
                     // Count commas to pre-size list and avoid over-allocation
+                    var trimmedSpan = trimmedScope.Span;
                     var commaCount = 0;
                     for (var k = 0; k < trimmedScope.Length; k++)
                     {
-                        if (trimmedScope[k] == separator)
+                        if (trimmedSpan[k] == separator)
                             commaCount++;
                     }
 
-                    scopes = new List<string>(commaCount + 1);
+                    scopes = new List<ReadOnlyMemory<char>>(commaCount + 1);
 
-                    // Span-based split avoids intermediate string[] allocation from String.Split
+                    // Slices share the text of the theme: no string per scope
                     while (trimmedScope.Length > 0)
                     {
-                        var commaIndex = trimmedScope.IndexOf(separator);
+                        var commaIndex = trimmedScope.Span.IndexOf(separator);
                         if (commaIndex < 0)
                         {
-                            // ToString() allocates the final string required by ParsedThemeRule.
-                            // This allocation is necessary as ParsedThemeRule stores string fields.
-                            scopes.Add(trimmedScope.ToString());
+                            scopes.Add(trimmedScope);
                             break;
                         }
 
                         var segment = trimmedScope.Slice(0, commaIndex);
                         if (segment.Length > 0)
-                            // ToString() allocates the final string required by ParsedThemeRule.
-                            // This allocation is necessary as ParsedThemeRule stores string fields.
-                            scopes.Add(segment.ToString());
+                            scopes.Add(segment);
 
                         trimmedScope = trimmedScope.Slice(commaIndex + 1);
                     }
@@ -270,18 +268,18 @@ internal class ParsedTheme
             {
                 // A loop avoids LINQ's OfType<string>() iterator/IEnumerable allocation.
                 // An entry that isn't a string is left out.
-                scopes = new List<string>(scopeList.Count);
+                scopes = new List<ReadOnlyMemory<char>>(scopeList.Count);
                 for (var k = 0; k < scopeList.Count; k++)
                 {
                     if (scopeList[k] is string scopeEntry)
                     {
-                        scopes.Add(scopeEntry);
+                        scopes.Add(scopeEntry.AsMemory());
                     }
                 }
             }
             else
             {
-                scopes = [string.Empty];
+                scopes = [ReadOnlyMemory<char>.Empty];
             }
 
             var fontStyle = FontStyle.NotSet;
@@ -293,16 +291,14 @@ internal class ParsedTheme
                 fontStyle = ParseFontStyle(fontStyleStr.AsSpan());
             }
 
-            string? foreground = null;
-            object? settingsForeground = setting.Foreground;
-            if (settingsForeground is string fgStr && StringUtils.IsValidHexColor(fgStr))
+            ReadOnlyMemory<char>? foreground = null;
+            if (setting.Foreground is { } fgStr && StringUtils.IsValidHexColor(fgStr))
             {
                 foreground = fgStr;
             }
 
-            string? background = null;
-            object? settingsBackground = setting.Background;
-            if (settingsBackground is string bgStr && StringUtils.IsValidHexColor(bgStr))
+            ReadOnlyMemory<char>? background = null;
+            if (setting.Background is { } bgStr && StringUtils.IsValidHexColor(bgStr))
             {
                 background = bgStr;
             }
@@ -368,20 +364,16 @@ internal class ParsedTheme
     /// The first pass counts segments and enables a fast path for single-segment Scopes;
     /// the second pass walks backward once to extract the Scope and parent Scopes in reverse order.
     /// This replaces the previous three-step approach (LastIndexOf + Substring + BuildReversedSegments),
-    /// which scanned the string 3 times and allocated an extra Substring for the Scope.
+    /// which scanned the string 3 times.
     /// 
-    /// Note: Substring allocations are necessary here because ParsedThemeRule and ThemeTrieElement
-    /// store and operate on string fields. While ReadOnlySpan is used for parsing efficiency,
-    /// the final strings must be allocated for storage in the theme data structures.
-    /// Further allocation reduction would require architectural changes to use ReadOnlyMemory&lt;char&gt;
-    /// or string pooling throughout the theme infrastructure.
+    /// The segments are slices of the value: no text is copied.
     /// </summary>
     /// <param Name="value">The space-delimited Scope string (e.g. "text.html.basic source.js").</param>
     /// <param Name="Scope">The last segment (e.g. "source.js").</param>
     /// <param Name="ParentScopes">All segments in reverse order, or null if single-segment.</param>
-    private static void ExtractScopeAndParents(string value, out string scope, out List<string>? parentScopes)
+    private static void ExtractScopeAndParents(ReadOnlyMemory<char> value, out ReadOnlyMemory<char> scope, out StringList? parentScopes)
     {
-        var span = value.AsSpan();
+        var span = value.Span;
 
         // Count segments with a single forward pass
         var segmentCount = 1;
@@ -399,28 +391,26 @@ internal class ParsedTheme
             return;
         }
 
-        parentScopes = new List<string>(segmentCount);
+        parentScopes = new List<ReadOnlyMemory<char>>(segmentCount);
 
         // Walk backwards through the span to build the reversed segment list.
         // The first segment encountered (rightmost in original string) is the Scope.
         var end = span.Length;
-        string? lastSegment = null;
+        ReadOnlyMemory<char>? lastSegment = null;
 
         for (var i = span.Length - 1; i >= 0; i--)
         {
             if (span[i] == SpaceChar)
             {
-                // Substring allocates a new string. This is necessary because downstream
-                // consumers (ParsedThemeRule, ThemeTrieElement) store and operate on strings
-                var segment = value.Substring(i + 1, end - i - 1);
+                var segment = value.Slice(i + 1, end - i - 1);
                 lastSegment ??= segment;
                 parentScopes.Add(segment);
                 end = i;
             }
         }
 
-        // Add first (leftmost) segment. Substring allocation is necessary for storage
-        var firstSegment = value.Substring(0, end);
+        // Add first (leftmost) segment
+        var firstSegment = value[..end];
         parentScopes.Add(firstSegment);
         scope = lastSegment ?? firstSegment;
     }
@@ -444,8 +434,8 @@ internal class ParsedTheme
 
         // Determine defaults
         var defaultFontStyle = FontStyle.None;
-        var defaultForeground = "#000000";
-        var defaultBackground = "#ffffff";
+        var defaultForeground = "#000000".AsMemory();
+        var defaultBackground = "#ffffff".AsMemory();
 
         // Use an Index cursor instead of RemoveAt(0) which is O(n) due to array shifting
         var startIndex = 0;
@@ -460,17 +450,17 @@ internal class ParsedTheme
             }
             if (incomingDefaults.Foreground != null)
             {
-                defaultForeground = incomingDefaults.Foreground;
+                defaultForeground = incomingDefaults.Foreground.Value;
             }
             if (incomingDefaults.Background != null)
             {
-                defaultBackground = incomingDefaults.Background;
+                defaultBackground = incomingDefaults.Background.Value;
             }
         }
-        var defaults = new ThemeTrieElementRule(string.Empty, 0, null, defaultFontStyle,
+        var defaults = new ThemeTrieElementRule(ReadOnlyMemory<char>.Empty, 0, null, defaultFontStyle,
             colorMap.GetId(defaultForeground), colorMap.GetId(defaultBackground));
 
-        var root = new ThemeTrieElement(new ThemeTrieElementRule(string.Empty, 0, null, FontStyle.NotSet, 0, 0),
+        var root = new ThemeTrieElement(new ThemeTrieElementRule(ReadOnlyMemory<char>.Empty, 0, null, FontStyle.NotSet, 0, 0),
             []);
 
         // Iterate from Start to skip already-processed default rules
@@ -490,22 +480,20 @@ internal class ParsedTheme
         _cachedMatchRoot = new ConcurrentDictionary<string, List<ThemeTrieElementRule>>();
     }
 
-    internal List<ThemeTrieElementRule> Match(string scopeName)
+    internal List<ThemeTrieElementRule> Match(ReadOnlyMemory<char> scopeName)
     {
-        if (scopeName == null) throw new ArgumentNullException(nameof(scopeName));
-
         // TryGetValue + TryAdd pattern avoids the Func<> delegate allocation that
         // ConcurrentDictionary.GetOrAdd(key, factory) would incur on every call
         // (even on cache hits) due to the lambda capturing 'this'.
-        if (!_cachedMatchRoot.TryGetValue(scopeName, out var value))
+        if (!_cachedMatchRoot.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.Span, out var value))
         {
             // Compute the value locally, then attempt to cache it. If another thread
             // wins the race to add the value for this scopeName, read back the value
             // that actually ended up in the cache to ensure consistency.
             value = _root.Match(scopeName);
-            if (!_cachedMatchRoot.TryAdd(scopeName, value))
+            if (!_cachedMatchRoot.TryAdd(scopeName.ToString(), value))
             {
-                if (!_cachedMatchRoot.TryGetValue(scopeName, out value))
+                if (!_cachedMatchRoot.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.Span, out value))
                 {
                     // In the unlikely event the key was removed between TryAdd and TryGetValue,
                     // recompute to ensure a non-null result is always returned

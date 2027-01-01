@@ -467,7 +467,7 @@ internal sealed class LineTokenizer
 
             // push
             var captureRuleScopeName = captureRule.GetName(lineText, captureIndices);
-            if (string.IsNullOrWhiteSpace(captureRuleScopeName))
+            if (!captureRuleScopeName.IsEmpty)
             {
                 // push
                 var baseElement = _localStackBuffer.Count == 0

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Grammars;
 
@@ -34,7 +35,7 @@ public class Tokenizer(GrammarBase grammarBase) : ITokenizationSupport<ScopeToke
 
         // Create the result early and fill in the tokens later
         IList<ScopeToken> tokens = new List<ScopeToken>(tmResultTokens.Count);
-        string? lastTokenType = null;
+        ReadOnlyMemory<char>? lastTokenType = null;
 
         for (int tokenIndex = 0, len = tmResultTokens.Count; tokenIndex < len; tokenIndex++)
         {
@@ -43,7 +44,7 @@ public class Tokenizer(GrammarBase grammarBase) : ITokenizationSupport<ScopeToke
 
             // GrammarBase locks TokenizeScopeTokens but not this decode, and TMModel's thread and
             // ForceTokenization share one Tokenizer
-            string tokenType;
+            ReadOnlyMemory<char> tokenType;
             
             lock (_decodeMap)
             {
@@ -52,7 +53,7 @@ public class Tokenizer(GrammarBase grammarBase) : ITokenizationSupport<ScopeToke
 
             // do not push a new token if the type is exactly the same (also
             // helps with ligatures)
-            if (!tokenType.Equals(lastTokenType))
+            if (lastTokenType is not { } last || !tokenType.ContentEquals(last))
             {
                 tokens.Add(new ScopeToken(tokenStart + offsetDelta, tokenStart, scopes)); //DANGEROUS! I AM NOT SURE IF THIS LINE IS LOGICALLY CORRECT!
                 lastTokenType = tokenType;
@@ -62,7 +63,7 @@ public class Tokenizer(GrammarBase grammarBase) : ITokenizationSupport<ScopeToke
         return new TokenizationResult<ScopeToken>(offsetDelta + effectiveLine.Length,freshState,tokens, null, null);
     }
 
-    private string DecodeTextMateToken(DecodeMap decodeMap, IList<string> scopes)
+    private ReadOnlyMemory<char> DecodeTextMateToken(DecodeMap decodeMap, StringList scopes)
     {
         var prevTokenScopes = decodeMap.PrevToken.Scopes;
         var prevTokenScopesLength = prevTokenScopes.Count;
@@ -78,7 +79,7 @@ public class Tokenizer(GrammarBase grammarBase) : ITokenizationSupport<ScopeToke
 
             if (sameAsPrev)
             {
-                if (level < prevTokenScopesLength && prevTokenScopes[level].Equals(scope))
+                if (level < prevTokenScopesLength && prevTokenScopes[level].ContentEquals(scope))
                 {
                     prevScopeTokensMaps = prevTokenScopeTokensMaps[level];
                     scopeTokensMaps[level] = prevScopeTokensMaps;

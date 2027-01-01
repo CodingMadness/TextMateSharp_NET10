@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,9 +18,9 @@ public class ThemeRaw : Dictionary<string, object?>, IRawTheme, IRawThemeSetting
     private static readonly string BACKGROUND = "Background";
     private static readonly string FOREGROUND = "Foreground";
 
-    public string? Name => TryGetObject<string>(NAME);
+    public ReadOnlyMemory<char>? Name => TryGetObject<string>(NAME)?.AsMemory();
 
-    public string? Include => TryGetObject<string>(INCLUDE);
+    public ReadOnlyMemory<char>? Include => TryGetObject<string>(INCLUDE)?.AsMemory();
 
     public ICollection<IRawThemeSetting>? Settings
     {
@@ -57,9 +58,9 @@ public class ThemeRaw : Dictionary<string, object?>, IRawTheme, IRawThemeSetting
 
     public object? FontStyle => TryGetObject<object>(FONT_STYLE);
 
-    public string? Background => TryGetObject<string>(BACKGROUND);
+    public ReadOnlyMemory<char>? Background => TryGetObject<string>(BACKGROUND)?.AsMemory();
 
-    public string? Foreground => TryGetObject<string>(FOREGROUND);
+    public ReadOnlyMemory<char>? Foreground => TryGetObject<string>(FOREGROUND)?.AsMemory();
 
     private T? TryGetObject<T>(string key)
     {

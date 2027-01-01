@@ -17,8 +17,8 @@ public sealed class BeginWhileRule : Rule
     private RegExpSourceList? _cachedCompiledPatterns;
     private RegExpSourceList? _cachedCompiledWhilePatterns;
 
-    internal BeginWhileRule(RuleId id, string? name, string? contentName, string begin,
-        List<CaptureRule?> beginCaptures, string whileStr, List<CaptureRule?> whileCaptures,
+    internal BeginWhileRule(RuleId id, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName, ReadOnlyMemory<char> begin,
+        List<CaptureRule?> beginCaptures, ReadOnlyMemory<char> whileStr, List<CaptureRule?> whileCaptures,
         CompilePatternsResult patterns) : base(id, name, contentName)
     {
         _begin = new RegExpSource(begin, Id);
@@ -34,7 +34,7 @@ public sealed class BeginWhileRule : Rule
         _cachedCompiledWhilePatterns = null;
     }
 
-    public string GetWhileWithResolvedBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
+    public ReadOnlyMemory<char> GetWhileWithResolvedBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
     {
         return _while.ResolveBackReferences(lineText, captureIndices);
     }
@@ -56,7 +56,7 @@ public sealed class BeginWhileRule : Rule
         }
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule Compile(IRuleRegistry grammar, ReadOnlyMemory<char>? endRegexSource, bool allowA, bool allowG)
     {
         return Precompile(grammar).Compile(allowA, allowG);
     }
@@ -71,15 +71,15 @@ public sealed class BeginWhileRule : Rule
         return _cachedCompiledPatterns;
     }
 
-    public CompiledRule CompileWhile(string? endRegexSource, bool allowA, bool allowG)
+    public CompiledRule CompileWhile(ReadOnlyMemory<char>? endRegexSource, bool allowA, bool allowG)
     {
         var precompiled = PrecompileWhile();
         if (_while.HasBackReferences())
         {
             // The while source is only known once a begin match has resolved the back references
-            ArgumentNullException.ThrowIfNull(endRegexSource);
+            var endSource = endRegexSource ?? throw new ArgumentNullException(nameof(endRegexSource));
 
-            precompiled.SetSource(0, endRegexSource);
+            precompiled.SetSource(0, endSource);
         }
         return precompiled.Compile(allowA, allowG);
     }

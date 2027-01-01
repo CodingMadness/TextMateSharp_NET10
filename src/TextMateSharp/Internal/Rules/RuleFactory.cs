@@ -8,7 +8,7 @@ namespace TextMateSharp.Internal.Rules;
 
 public static class RuleFactory
 {
-    private static CaptureRule CreateCaptureRule(IRuleFactoryHelper helper, string? name, string? contentName,
+    private static CaptureRule CreateCaptureRule(IRuleFactoryHelper helper, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName,
         RuleId? retokenizeCapturedWithRuleId)
     {
         return (CaptureRule)helper.RegisterRule(id => new CaptureRule(id, name, contentName, retokenizeCapturedWithRuleId));
@@ -27,15 +27,16 @@ public static class RuleFactory
         {
             desc.Id = id;
 
-            var match = desc.Match;
-            if (match != null)
+            var name = desc.Name.GetValueOrDefault();
+            var contentName = desc.ContentName.GetValueOrDefault();
+
+            if (desc.Match is { } match)
             {
-                return new MatchRule(id, desc.Name, match,
+                return new MatchRule(id, name, match,
                     CompileCaptures(desc.Captures, helper, repository));
             }
 
-            var begin = desc.Begin;
-            if (begin == null)
+            if (desc.Begin is not { } begin)
             {
                 var r = repository;
                 var descRepository = desc.Repository;
@@ -43,28 +44,27 @@ public static class RuleFactory
                 {
                     r = repository.Merge(descRepository);
                 }
-                return new IncludeOnlyRule(id, desc.Name, desc.ContentName,
+                return new IncludeOnlyRule(id, name, contentName,
                     CompilePatterns(desc.Patterns, helper, r));
             }
 
-            var ruleWhile = desc.While;
             var captures = desc.Captures;
             var beginCaptures = desc.BeginCaptures ?? captures;
             var whileCaptures = desc.WhileCaptures ?? captures;
             var endCaptures = desc.EndCaptures ?? captures;
             var patterns = desc.Patterns;
             
-            if (ruleWhile != null)
+            if (desc.While is { } ruleWhile)
             {
                 return new BeginWhileRule(
-                    id, desc.Name, desc.ContentName, begin,
+                    id, name, contentName, begin,
                     CompileCaptures(beginCaptures, helper, repository),
                     ruleWhile,
                     CompileCaptures(whileCaptures, helper, repository),
                     CompilePatterns(patterns, helper, repository));
             }
 
-            return new BeginEndRule(id, desc.Name, desc.ContentName, begin,
+            return new BeginEndRule(id, name, contentName, begin,
                 CompileCaptures(beginCaptures, helper, repository),
                 desc.End ?? throw new TMException("A rule has a begin but neither an end nor a while."),
                 CompileCaptures(endCaptures, helper, repository),
@@ -112,16 +112,16 @@ public static class RuleFactory
                 retokenizeCapturedWithRuleId = GetCompiledRuleId(rule, helper, repository);
             }
             r[numericCaptureId] = CreateCaptureRule(
-                helper, rule.Name, rule.ContentName,
+                helper, rule.Name.GetValueOrDefault(), rule.ContentName.GetValueOrDefault(),
                 retokenizeCapturedWithRuleId);
         }
 
         return r;
     }
 
-    private static int ParseInt(string str)
+    private static int ParseInt(ReadOnlyMemory<char> str)
     {
-        int.TryParse(str, out var result);
+        int.TryParse(str.Span, out var result);
         return result;
     }
 
@@ -136,14 +136,12 @@ public static class RuleFactory
             {
                 RuleId patternId = RuleId.NO_RULE;
                 
-                var include = pattern.Include;
-
-                if (include != null)
+                if (pattern.Include is { } include)
                 {
-                    if (include[0] == '#')
+                    if (include.Span[0] == '#')
                     {
                         // Local include found in `repository`
-                        var localIncludedRule = repository.GetProp(include.AsSpan(1));
+                        var localIncludedRule = repository.GetProp(include.Span[1..]);
                         
                         if (localIncludedRule != null)
                         {
@@ -153,22 +151,22 @@ public static class RuleFactory
                         // pattern.include + ', I am: ',
                         // repository['$base'].Name);
                     }
-                    else if (include.Equals("$base") || include.Equals("$self"))
+                    else if (include.Span is "$base" or "$self")
                     {
                         // Special include also found in `repository`
-                        patternId = (RuleId)GetCompiledRuleId(repository.GetProp(include), helper, repository);
+                        patternId = (RuleId)GetCompiledRuleId(repository.GetProp(include.Span), helper, repository);
                     }
                     else
                     {
-                        string externalGrammarName;
+                        ReadOnlyMemory<char> externalGrammarName;
                         ReadOnlySpan<char> externalGrammarInclude = [];
                         
-                        var sharpIndex = include.IndexOf('#');
+                        var sharpIndex = include.Span.IndexOf('#');
                         
                         if (sharpIndex >= 0)
                         {
-                            externalGrammarName = include.SubstringAtIndexes(0, sharpIndex);
-                            externalGrammarInclude = include.AsSpan(sharpIndex + 1);
+                            externalGrammarName = include.SliceAtIndexes(0, sharpIndex);
+                            externalGrammarInclude = include.Span[(sharpIndex + 1)..];
                         }
                         else
                         {

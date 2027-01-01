@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 using TextMateSharp.Internal.Themes;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Themes;
@@ -7,15 +7,15 @@ namespace TextMateSharp.Registry;
 
 public interface IRegistryOptions
 {
-    IRawTheme? GetTheme(string scopeName);
-    IRawGrammar? GetGrammar(string scopeName);
-    ICollection<string>? GetInjections(string scopeName);
+    IRawTheme? GetTheme(ReadOnlyMemory<char> scopeName);
+    IRawGrammar? GetGrammar(ReadOnlyMemory<char> scopeName);
+    StringList? GetInjections(ReadOnlyMemory<char> scopeName);
     IRawTheme GetDefaultTheme();
 }
 
 public class DefaultLocator : IRegistryOptions
 {
-    public ICollection<string>? GetInjections(string scopeName)
+    public StringList? GetInjections(ReadOnlyMemory<char> scopeName)
     {
         return null;
     }
@@ -26,12 +26,12 @@ public class DefaultLocator : IRegistryOptions
         return new ThemeRaw();
     }
 
-    public IRawTheme? GetTheme(string scopeName)
+    public IRawTheme? GetTheme(ReadOnlyMemory<char> scopeName)
     {
         return null;
     }
 
-    public IRawGrammar? GetGrammar(string scopeName)
+    public IRawGrammar? GetGrammar(ReadOnlyMemory<char> scopeName)
     {
         return null;
     }

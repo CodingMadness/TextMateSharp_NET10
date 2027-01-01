@@ -6,14 +6,14 @@ namespace TextMateSharp.Internal.Grammars;
 
 public static class EncodedTokenAttributes
 {
-    public static string ToBinaryStr(int metadata)
+    public static ReadOnlyMemory<char> ToBinaryStr(int metadata)
     {
         var builder = new List<char>(Convert.ToString((uint)metadata, 2));
 
         while (builder.Count < 32)
             builder.Insert(0, '0');
 
-        return new string(builder.ToArray());
+        return builder.ToArray();
     }
 
     public static int GetLanguageId(int metadata)

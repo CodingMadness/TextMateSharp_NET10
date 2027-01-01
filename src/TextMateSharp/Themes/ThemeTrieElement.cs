@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Utils;
 
 namespace TextMateSharp.Themes;
@@ -61,10 +63,10 @@ public class ThemeTrieElement(
         return b.scopeDepth - a.scopeDepth;
     }
 
-    public List<ThemeTrieElementRule> Match(string scope)
+    public List<ThemeTrieElementRule> Match(ReadOnlyMemory<char> scope)
     {
         List<ThemeTrieElementRule> arr;
-        if ("".Equals(scope))
+        if (scope.IsEmpty)
         {
             arr = new List<ThemeTrieElementRule>(rulesWithParentScopes.Count + 1);
             // A node created only on the way to a more specific Scope (`keyword` for a
@@ -76,21 +78,21 @@ public class ThemeTrieElement(
             return SortBySpecificity(arr);
         }
 
-        var dotIndex = scope.IndexOf('.');
-        string head;
-        string tail;
+        var dotIndex = scope.Span.IndexOf('.');
+        ReadOnlyMemory<char> head;
+        ReadOnlyMemory<char> tail;
         if (dotIndex == -1)
         {
             head = scope;
-            tail = "";
+            tail = default;
         }
         else
         {
-            head = scope.SubstringAtIndexes(0, dotIndex);
-            tail = scope.Substring(dotIndex + 1);
+            head = scope[..dotIndex];
+            tail = scope[(dotIndex + 1)..];
         }
 
-        if (children.TryGetValue(head, out var value))
+        if (children.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(head.Span, out var value))
         {
             return value.Match(tail);
         }
@@ -107,31 +109,31 @@ public class ThemeTrieElement(
         return rule is { foreground: 0, background: 0, fontStyle: FontStyle.NotSet };
     }
 
-    public void Insert(string? name, int scopeDepth, string scope, List<string>? parentScopes, FontStyle fontStyle, int foreground,
+    public void Insert(ReadOnlyMemory<char>? name, int scopeDepth, ReadOnlyMemory<char> scope, StringList? parentScopes, FontStyle fontStyle, int foreground,
         int background)
     {
-        if ("".Equals(scope))
+        if (scope.IsEmpty)
         {
             DoInsertHere(name, scopeDepth, parentScopes, fontStyle, foreground, background);
             return;
         }
 
-        var dotIndex = scope.IndexOf('.');
-        string head;
-        string tail;
+        var dotIndex = scope.Span.IndexOf('.');
+        ReadOnlyMemory<char> head;
+        ReadOnlyMemory<char> tail;
         if (dotIndex == -1)
         {
             head = scope;
-            tail = "";
+            tail = default;
         }
         else
         {
-            head = scope.SubstringAtIndexes(0, dotIndex);
-            tail = scope.Substring(dotIndex + 1);
+            head = scope[..dotIndex];
+            tail = scope[(dotIndex + 1)..];
         }
 
         ThemeTrieElement child;
-        if (children.TryGetValue(head, out var value))
+        if (children.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(head.Span, out var value))
         {
             child = value;
         }
@@ -139,13 +141,13 @@ public class ThemeTrieElement(
         {
             child = new ThemeTrieElement(mainRule.Clone(),
                 ThemeTrieElementRule.CloneArr(rulesWithParentScopes));
-            children[head] = child;
+            children[head.ToString()] = child;
         }
 
         child.Insert(name, scopeDepth + 1, tail, parentScopes, fontStyle, foreground, background);
     }
 
-    private void DoInsertHere(string? name, int scopeDepth, List<string>? parentScopes, FontStyle fontStyle, int foreground,
+    private void DoInsertHere(ReadOnlyMemory<char>? name, int scopeDepth, StringList? parentScopes, FontStyle fontStyle, int foreground,
         int background)
     {
 

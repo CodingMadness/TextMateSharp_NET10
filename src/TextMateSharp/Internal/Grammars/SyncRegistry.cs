@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Parser;
 using TextMateSharp.Internal.Types;
@@ -10,9 +11,9 @@ namespace TextMateSharp.Internal.Grammars;
 
 public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
 {
-    private readonly Dictionary<ReadOnlyMemory<char>, GrammarBase> _grammars = [];
-    private readonly Dictionary<ReadOnlyMemory<char>, IRawGrammar> _rawGrammars = [];
-    private readonly Dictionary<ReadOnlyMemory<char>, StringList> _injectionGrammars = [];
+    private readonly Dictionary<string, GrammarBase> _grammars = [];
+    private readonly Dictionary<string, IRawGrammar> _rawGrammars = [];
+    private readonly Dictionary<string, StringList> _injectionGrammars = [];
 
     public Theme Theme
     {
@@ -33,13 +34,13 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         var grammarScopeName = grammar.ScopeName
             ?? throw new ArgumentException("The grammarBase has no scopeName.", nameof(grammar));
 
-        _rawGrammars.Add(grammarScopeName, grammar);
-        ICollection<string> includedScopes = [];
+        _rawGrammars.Add(grammarScopeName.ToString(), grammar);
+        StringList includedScopes = [];
         CollectIncludedScopes(includedScopes, grammarScopeName, grammar);
 
         if (injectionScopeNames != null)
         {
-            _injectionGrammars.Add(grammarScopeName, injectionScopeNames);
+            _injectionGrammars.Add(grammarScopeName.ToString(), injectionScopeNames);
             foreach (var scopeName in injectionScopeNames)
             {
                 AddIncludedScope(scopeName, includedScopes);
@@ -53,44 +54,44 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
     {
         var definition = grammarBase.Definition;
 
-        if (definition.ScopeName != grammarBase.ScopeName)
+        if (definition.ScopeName is not { } scopeName || !scopeName.ContentEquals(grammarBase.ScopeName))
         {
             throw new ArgumentException(
                 $"The definition's scopeName '{definition.ScopeName}' is not the grammarBase's '{grammarBase.ScopeName}'.", nameof(grammarBase));
         }
 
         var includedScopes = AddGrammar(definition, injectionScopeNames);
-        _grammars.Add(grammarBase.ScopeName, grammarBase);
+        _grammars.Add(grammarBase.ScopeName.ToString(), grammarBase);
         return includedScopes;
     }
 
-    public IRawGrammar? Lookup(string scopeName)
+    public IRawGrammar? Lookup(ReadOnlyMemory<char> scopeName)
     {
-        _rawGrammars.TryGetValue(scopeName, out var result);
+        _rawGrammars.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.Span, out var result);
         return result;
     }
 
-    public ICollection<string>? Injections(string targetScope)
+    public StringList? Injections(ReadOnlyMemory<char> targetScope)
     {
-        _injectionGrammars.TryGetValue(targetScope, out var result);
+        _injectionGrammars.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(targetScope.Span, out var result);
         return result;
     }
 
     public ThemeTrieElementRule Defaults => Theme.Defaults;
 
-    public List<ThemeTrieElementRule> ThemeMatch(IList<string> scopeNames)
+    public List<ThemeTrieElementRule> ThemeMatch(StringList scopeNames)
     {
         return Theme.Match(scopeNames);
     }
 
     public GrammarBase? GrammarForScopeName(
-        string scopeName,
+        ReadOnlyMemory<char> scopeName,
         int initialLanguage,
         Dictionary<string, int>? embeddedLanguages,
         Dictionary<string, int>? tokenTypes,
         BalancedBracketSelectors? balancedBracketSelectors)
     {
-        if (!_grammars.TryGetValue(scopeName, out var value))
+        if (!_grammars.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.Span, out var value))
         {
             var rawGrammar = Lookup(scopeName);
 
@@ -107,12 +108,12 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
                 BalancedBracketSelectors = balancedBracketSelectors
             });
 
-            _grammars.Add(scopeName, value);
+            _grammars.Add(scopeName.ToString(), value);
         }
         return value;
     }
 
-    private static void CollectIncludedScopes(ICollection<string> result, string ownScopeName, IRawGrammar grammar)
+    private static void CollectIncludedScopes(StringList result, ReadOnlyMemory<char> ownScopeName, IRawGrammar grammar)
     {
         var patterns = grammar.Patterns;
         if (patterns != null /* && Array.isArray(grammarBase.patterns) */)
@@ -127,10 +128,12 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         }
 
         // remove references to own Scope (avoid recursion)
-        result.Remove(ownScopeName);
+        var ownIndex = result.IndexOfContent(ownScopeName);
+        if (ownIndex >= 0)
+            result.RemoveAt(ownIndex);
     }
 
-    private static void ExtractIncludedScopesInPatterns(ICollection<string> result, ICollection<IRawRule> patterns)
+    private static void ExtractIncludedScopesInPatterns(StringList result, ICollection<IRawRule> patterns)
     {
         foreach (var pattern in patterns)
         {
@@ -140,28 +143,27 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
                 ExtractIncludedScopesInPatterns(result, p);
             }
 
-            var include = pattern.Include;
-            if (include == null)
+            if (pattern.Include is not { } include)
             {
                 continue;
             }
 
-            if (include.Equals("$base") || include.Equals("$self"))
+            if (include.Span is "$base" or "$self")
             {
                 // Special includes that can be resolved locally in this grammarBase
                 continue;
             }
 
-            if (include[0] == '#')
+            if (include.Span[0] == '#')
             {
                 // Local include from this grammarBase
                 continue;
             }
 
-            var sharpIndex = include.IndexOf('#');
+            var sharpIndex = include.Span.IndexOf('#');
             if (sharpIndex >= 0)
             {
-                AddIncludedScope(include.SubstringAtIndexes(0, sharpIndex), result);
+                AddIncludedScope(include.SliceAtIndexes(0, sharpIndex), result);
             }
             else
             {
@@ -170,16 +172,16 @@ public class SyncRegistry(Theme theme) : IGrammarRepository, IThemeProvider
         }
     }
 
-    private static void AddIncludedScope(string scopeName, StringList includedScopes)
+    private static void AddIncludedScope(ReadOnlyMemory<char> scopeName, StringList includedScopes)
     {
-        if (!includedScopes.Contains(scopeName))
+        if (!includedScopes.ContainsContent(scopeName))
         {
             includedScopes.Add(scopeName);
         }
     }
 
     private static void ExtractIncludedScopesInRepository(
-        ICollection<string> result,
+        StringList result,
         IRawRepository repository)
     {
         if (repository is not Raw)

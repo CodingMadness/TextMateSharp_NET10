@@ -18,23 +18,23 @@ internal class DecodeMap
     private int lastAssignedId;
     private const char ScopeSeparator = '.';
     
-    private readonly Dictionary<ReadOnlyMemory<char>, ReadOnlyMemory<int>> _scopeToTokenIds = [];
-    private readonly Dictionary<ReadOnlyMemory<char>, int> _tokenToTokenId = [];
+    private readonly Dictionary<string, ReadOnlyMemory<int>> _scopeToTokenIds = [];
+    private readonly Dictionary<string, int> _tokenToTokenId = [];
     private readonly List<ReadOnlyMemory<char>> _tokenIdToToken = ["".AsMemory()]; // placeholder for Index 0
     // Index 0 is unused so tokenId can be used directly as the Index
     // placeholder for Index 0
 
-    public ReadOnlySpan<int> GetTokenIds(string scope)
+    public ReadOnlySpan<int> GetTokenIds(ReadOnlyMemory<char> scope)
     {
-        _scopeToTokenIds.TryGetValue(scope.AsMemory(), out var tokenIdMemory);
+        _scopeToTokenIds.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scope.Span, out var tokenIdMemory);
         
         if (Unsafe.IsNullRef(in MemoryMarshal.GetReference(tokenIdMemory.Span)))
         {
             return [];
         }
         
-        var scopeMemory = scope.AsMemory();
-        int tokenCount = scope.Count(x => x == ScopeSeparator);
+        var scopeSpan = scope.Span;
+        int tokenCount = scopeSpan.Count(ScopeSeparator);
         MemoryOwner<int> tokenIDBuffer = new(ArrayPool<int>.Shared, tokenCount); //see for more info: DotNext.Buffers.MemoryOwner<T>
 
         int tokenIndex = 0;
@@ -42,15 +42,15 @@ internal class DecodeMap
         
         for (var i = 0; i <= scope.Length; i++)
         {
-            if (i == scope.Length || scope[i] == ScopeSeparator)
+            if (i == scope.Length || scopeSpan[i] == ScopeSeparator)
             {
                 var length = i - start;
-                var token = scopeMemory.Slice(start, length);
+                var token = scope.Slice(start, length);
                 
-                if (!_tokenToTokenId.TryGetValue(token, out var tokenId))
+                if (!_tokenToTokenId.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(token.Span, out var tokenId))
                 {
                     tokenId = ++lastAssignedId;
-                    _tokenToTokenId[token] = tokenId;
+                    _tokenToTokenId[token.ToString()] = tokenId;
                     _tokenIdToToken.Add(token);
                 }
 
@@ -59,11 +59,11 @@ internal class DecodeMap
             }
         }
         
-        _scopeToTokenIds[scopeMemory] = tokenIDBuffer.Memory;
+        _scopeToTokenIds[scope.ToString()] = tokenIDBuffer.Memory;
         return tokenIDBuffer.Span;
     }
 
-    public string GetToken(Dictionary<int, bool> tokenMap)
+    public ReadOnlyMemory<char> GetToken(Dictionary<int, bool> tokenMap)
     {
         var result = new StringBuilder(); //I need an initial size for these buffer-like types, like stringBuilder, list, dictionaries and so on!
         var isFirst = true;
@@ -84,6 +84,6 @@ internal class DecodeMap
                 result.Append(_tokenIdToToken[i]);
             }
         }
-        return result.ToString();
+        return result.ToString().AsMemory();
     }
 }

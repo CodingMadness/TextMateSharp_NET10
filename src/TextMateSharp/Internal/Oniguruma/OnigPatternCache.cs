@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using GregsEx;
 
@@ -24,21 +25,21 @@ internal sealed class OnigPatternCache
     }
 
     // The pattern parsed from source, or null if it is not cached yet or is invalid; isCached tells them apart.
-    internal OnigurumaPattern? Get(string source, out bool isCached)
+    internal OnigurumaPattern? Get(ReadOnlyMemory<char> source, out bool isCached)
     {
         lock (_lock)
         {
-            isCached = _patterns.TryGetValue(source, out var pattern);
+            isCached = _patterns.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(source.Span, out var pattern);
             return pattern;
         }
     }
 
     // Keeps the pattern parsed from source, or null for an invalid one.
-    internal void Add(string source, OnigurumaPattern? pattern)
+    internal void Add(ReadOnlyMemory<char> source, OnigurumaPattern? pattern)
     {
         lock (_lock)
         {
-            _patterns[source] = pattern;
+            _patterns[source.ToString()] = pattern;
         }
     }
 }

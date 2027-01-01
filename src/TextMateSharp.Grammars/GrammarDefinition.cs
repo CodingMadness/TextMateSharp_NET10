@@ -1,33 +1,35 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using TextMateSharp.Extensions;
 
 namespace TextMateSharp.Grammars;
 public class Engines
 {
-    public string? VsCode { get; set; }
+    public ReadOnlyMemory<char>? VsCode { get; set; }
 }
 
 public class Scripts
 {
-    public string? UpdateGrammar { get; set; }
+    public ReadOnlyMemory<char>? UpdateGrammar { get; set; }
 }
 
 public class Language
 {
-    public string Id { get; set; } = string.Empty;
-    public List<string>? Extensions { get; set; }
-    public List<string>? Aliases { get; set; }
-    public string? ConfigurationFile { get; set; }
+    public ReadOnlyMemory<char> Id { get; set; }
+    public List<ReadOnlyMemory<char>>? Extensions { get; set; }
+    public List<ReadOnlyMemory<char>>? Aliases { get; set; }
+    public ReadOnlyMemory<char>? ConfigurationFile { get; set; }
     public LanguageConfiguration? Configuration {get; set;}
-    public List<string>? MimeTypes { get; set; }
+    public List<ReadOnlyMemory<char>>? MimeTypes { get; set; }
 
     public override string ToString()
     {
         if (Aliases is { Count: > 0 })
-            return string.Format("{0} ({1})", Aliases[0], Id);
+            return $"{Aliases[0]} ({Id})";
 
-        return Id;
+        return Id.ToString();
     }
 }
 
@@ -35,16 +37,16 @@ public class Language
 public class GrammarContribution
 {
     // Null for a grammar that serves no language, such as one that is only injected or included
-    public string? Language { get; set; }
-    public string ScopeName { get; set; } = string.Empty;
-    public string Path { get; set; } = string.Empty;
-    public List<string>? InjectTo { get; set; }
+    public ReadOnlyMemory<char>? Language { get; set; }
+    public ReadOnlyMemory<char> ScopeName { get; set; }
+    public ReadOnlyMemory<char> Path { get; set; }
+    public List<ReadOnlyMemory<char>>? InjectTo { get; set; }
 }
 
 public class Snippet
 {
-    public string? Language { get; set; }
-    public string Path { get; set; } = string.Empty;
+    public ReadOnlyMemory<char>? Language { get; set; }
+    public ReadOnlyMemory<char> Path { get; set; }
 }
 
 public class Contributes
@@ -56,18 +58,18 @@ public class Contributes
 
 public class Repository
 {
-    public string? Type { get; set; }
-    public string? Url { get; set; }
+    public ReadOnlyMemory<char>? Type { get; set; }
+    public ReadOnlyMemory<char>? Url { get; set; }
 }
 
 public class GrammarDefinition
 {
-    public string? Name { get; set; }
-    public string? DisplayName { get; set; }
-    public string? Description { get; set; }
-    public string? Version { get; set; }
-    public string? Publisher { get; set; }
-    public string? License { get; set; }
+    public ReadOnlyMemory<char>? Name { get; set; }
+    public ReadOnlyMemory<char>? DisplayName { get; set; }
+    public ReadOnlyMemory<char>? Description { get; set; }
+    public ReadOnlyMemory<char>? Version { get; set; }
+    public ReadOnlyMemory<char>? Publisher { get; set; }
+    public ReadOnlyMemory<char>? License { get; set; }
     public Engines? Engines { get; set; }
     public Scripts? Scripts { get; set; }
     public Contributes? Contributes { get; set; }
@@ -78,11 +80,11 @@ public class GrammarDefinition
     {
         using (var reader = new StreamReader(stream))
         {
-            return Parse(reader.ReadToEnd());
+            return Parse(reader.ReadToEnd().AsMemory());
         }
     }
 
-    public static GrammarDefinition? Parse(string jsonContent)
+    public static GrammarDefinition? Parse(ReadOnlyMemory<char> jsonContent)
     {
         var json = JsonElementExtensions.ParseJson(jsonContent);
         if (!json.HasValue)
@@ -147,7 +149,7 @@ public class GrammarDefinition
             {
                 var language = new Language
                 {
-                    Id = langNode.Get("id").Text ?? string.Empty,
+                    Id = langNode.Get("id").Text ?? default,
                     ConfigurationFile = GetNullableString(langNode.Get("configuration"))
                 };
 
@@ -157,7 +159,7 @@ public class GrammarDefinition
                     language.Extensions = [];
                     foreach (var ext in extensions.EnumerateArray())
                     {
-                        language.Extensions.Add(ext.Text ?? string.Empty);
+                        language.Extensions.Add(ext.Text ?? default);
                     }
                 }
 
@@ -167,7 +169,7 @@ public class GrammarDefinition
                     language.Aliases = [];
                     foreach (var alias in aliases.EnumerateArray())
                     {
-                        language.Aliases.Add(alias.Text ?? string.Empty);
+                        language.Aliases.Add(alias.Text ?? default);
                     }
                 }
 
@@ -177,7 +179,7 @@ public class GrammarDefinition
                     language.MimeTypes = [];
                     foreach (var mime in mimeTypes.EnumerateArray())
                     {
-                        language.MimeTypes.Add(mime.Text ?? string.Empty);
+                        language.MimeTypes.Add(mime.Text ?? default);
                     }
                 }
 
@@ -194,8 +196,8 @@ public class GrammarDefinition
                 var grammar = new GrammarContribution
                 {
                     Language = grammarNode.Get("language").Text,
-                    ScopeName = grammarNode.Get("scopeName").Text ?? string.Empty,
-                    Path = grammarNode.Get("path").Text ?? string.Empty
+                    ScopeName = grammarNode.Get("scopeName").Text ?? default,
+                    Path = grammarNode.Get("path").Text ?? default
                 };
 
                 var injectTo = grammarNode.Get("injectTo");
@@ -204,7 +206,7 @@ public class GrammarDefinition
                     grammar.InjectTo = [];
                     foreach (var scope in injectTo.EnumerateArray())
                     {
-                        grammar.InjectTo.Add(scope.Text ?? string.Empty);
+                        grammar.InjectTo.Add(scope.Text ?? default);
                     }
                 }
 
@@ -221,7 +223,7 @@ public class GrammarDefinition
                 contributes.Snippets.Add(new Snippet
                 {
                     Language = snippetNode.Get("language").Text,
-                    Path = snippetNode.Get("path").Text ?? string.Empty
+                    Path = snippetNode.Get("path").Text ?? default
                 });
             }
         }
@@ -232,7 +234,7 @@ public class GrammarDefinition
     /// <summary>
     /// The text, or null when it is missing or empty.
     /// </summary>
-    private static string? GetNullableString(JsonElement node)
+    private static ReadOnlyMemory<char>? GetNullableString(JsonElement node)
     {
         var value = node.Text;
         return string.IsNullOrEmpty(value) ? null : value;

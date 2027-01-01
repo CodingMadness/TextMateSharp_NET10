@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TextMateSharp.Themes;
 
@@ -8,35 +10,35 @@ public class ColorMap
     private int _lastColorId = 0;
     private readonly Dictionary<string /* color */, int /* ID color */ > _color2id = [];
 
-    public int GetId(string? color)
+    public int GetId(ReadOnlyMemory<char>? color)
     {
-        if (color == null)
+        if (color is not { } value)
         {
             return 0;
         }
-        color = color.ToUpper();
-        if (_color2id.TryGetValue(color, out var value))
+        var key = value.ToString().ToUpper();
+        if (_color2id.TryGetValue(key, out var id))
         {
-            return value;
+            return id;
         }
-        value = ++_lastColorId;
-        _color2id[color] = value;
-        return value;
+        id = ++_lastColorId;
+        _color2id[key] = id;
+        return id;
     }
 
-    public string? GetColor(int id)
+    public ReadOnlyMemory<char>? GetColor(int id)
     {
         foreach (var color in _color2id.Keys)
         {
             if (_color2id[color] == id)
             {
-                return color;
+                return color.AsMemory();
             }
         }
         return null;
     }
 
-    public StringList Colors => _color2id.Keys;
+    public StringList Colors => [.. _color2id.Keys.Select(color => color.AsMemory())];
 
     public override int GetHashCode()
     {

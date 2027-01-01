@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TextMateSharp.Extensions;
 
@@ -16,21 +18,43 @@ public static class Extension
         }
     }
 
+    // ReadOnlyMemory<char>.Equals compares the reference and the range, not the text: these compare the text, ordinally
+    extension(ReadOnlyMemory<char> memory)
+    {
+        public bool ContentEquals(ReadOnlyMemory<char> other) => memory.Span.SequenceEqual(other.Span);
+
+        public bool ContentEquals(ReadOnlySpan<char> other) => memory.Span.SequenceEqual(other);
+    }
+
+    extension(ReadOnlyMemory<char>? memory)
+    {
+        public bool ContentEquals(ReadOnlyMemory<char>? other) =>
+            memory is { } left
+                ? other is { } right && left.Span.SequenceEqual(right.Span)
+                : other is null;
+    }
+
+    extension(IList<ReadOnlyMemory<char>> list)
+    {
+        public int IndexOfContent(ReadOnlyMemory<char> value)
+        {
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (list[i].Span.SequenceEqual(value.Span))
+                    return i;
+            }
+            return -1;
+        }
+
+        public bool ContainsContent(ReadOnlyMemory<char> value) => list.IndexOfContent(value) >= 0;
+    }
+
     extension(string)
     {
-        public static bool IsNullOrWhiteSpace(ReadOnlyMemory<char>? other)
-        {
-            bool isNull = other is null;
+        public static bool IsNullOrEmpty([NotNullWhen(false)] ReadOnlyMemory<char>? other) =>
+            other is not { IsEmpty: false };
 
-            if (isNull)
-            {
-                return false;
-            }
-            var obj = ((ReadOnlyMemory<char>)other).Span;
-            if (obj.IsEmpty || obj.IsWhiteSpace())
-                return true;
-            else
-                return false;
-        }
+        public static bool IsNullOrWhiteSpace([NotNullWhen(false)] ReadOnlyMemory<char>? other) =>
+            other is not { } value || value.Span.IsWhiteSpace();
     }
 }

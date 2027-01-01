@@ -1,20 +1,11 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using TextMateSharp.Extensions;
 
 namespace TextMateSharp.Internal.Utils;
 
 internal static class StringUtils
 {
-    internal static string SubstringAtIndexes(this string str, int startIndex, int endIndex)
-    {
-        if (startIndex < 0) throw new ArgumentOutOfRangeException(nameof(startIndex));
-        if (endIndex > str.Length) throw new ArgumentOutOfRangeException(nameof(endIndex));
-        if (startIndex > endIndex) throw new ArgumentOutOfRangeException(nameof(startIndex));
-
-        return str.AsSpan(startIndex, endIndex - startIndex).ToString();
-    }
-
     internal static ReadOnlyMemory<char> SliceAtIndexes(this ReadOnlyMemory<char> memory, int startIndex, int endIndex)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(startIndex);
@@ -33,13 +24,6 @@ internal static class StringUtils
         return span.Slice(startIndex, endIndex - startIndex);
     }
 
-    internal static string SubstringAtIndexes(this ReadOnlyMemory<char> memory, int startIndex, int endIndex)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(startIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(endIndex, memory.Length);
-        return startIndex > endIndex ? throw new ArgumentOutOfRangeException(nameof(startIndex)) : memory.Slice(startIndex, endIndex - startIndex).Span.ToString();
-    }
-
     /// <summary>
     /// Determines whether the specified string represents a valid hexadecimal color value.
     /// </summary>
@@ -49,9 +33,9 @@ internal static class StringUtils
     /// <param Name="hex">The hexadecimal color string to validate. The string must begin with a '#' character and may be in the
     /// formats #rgb, #rgba, #rrggbb, or #rrggbbaa.</param>
     /// <returns>true if the specified string is a valid hexadecimal color; otherwise, false.</returns>
-    internal static bool IsValidHexColor([NotNullWhen(true)] string? hex)
+    internal static bool IsValidHexColor([NotNullWhen(true)] ReadOnlyMemory<char>? color)
     {
-        if (string.IsNullOrEmpty(hex) || hex[0] != '#')
+        if (color is not { } value || value.Span is not ['#', ..] hex)
         {
             return false;
         }
@@ -94,7 +78,7 @@ internal static class StringUtils
     /// <param Name="startIndex">The zero-based Index at which to begin evaluating the substring within the hexadecimal string.</param>
     /// <param Name="count">The number of characters to evaluate from the starting Index.</param>
     /// <returns>true if all characters in the specified substring are valid hexadecimal digits; otherwise, false.</returns>
-    private static bool HasHexDigits(string hex, int startIndex, int count)
+    private static bool HasHexDigits(ReadOnlySpan<char> hex, int startIndex, int count)
     {
         var end = startIndex + count;
         for (var i = startIndex; i < end; i++)
@@ -128,21 +112,13 @@ internal static class StringUtils
         return (uint)(c - '0') <= 9 || (uint)((c | 0x20) - 'a') <= 5;
     }
 
-    public static int StrCmp(string? a, string? b)
+    public static int StrCmp(ReadOnlyMemory<char> a, ReadOnlyMemory<char> b)
     {
-        if (a == b)
+        if (a.ContentEquals(b))
         {
             return 0;
         }
-        if (a == null)
-        {
-            return -1;
-        }
-        if (b == null)
-        {
-            return 1;
-        }
-        var result = a.CompareTo(b);
+        var result = a.Span.CompareTo(b.Span, StringComparison.CurrentCulture);
         if (result < 0)
         {
             return -1;
@@ -155,7 +131,7 @@ internal static class StringUtils
         return 0;
     }
 
-    public static int StrArrCmp(List<string>? a, List<string>? b)
+    public static int StrArrCmp(StringList? a, StringList? b)
     {
         if (a == b)
         {

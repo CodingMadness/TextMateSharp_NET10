@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
+using TextMateSharp.Extensions;
 
 namespace TextMateSharp.Themes;
 
 public class ThemeTrieElementRule(
-    string? name,
+    ReadOnlyMemory<char>? name,
     int scopeDepth,
     StringList? parentScopes,
     FontStyle fontStyle,
@@ -16,7 +17,7 @@ public class ThemeTrieElementRule(
     public FontStyle fontStyle = fontStyle;
     public int foreground = foreground;
     public int background = background;
-    public string? name = name;
+    public ReadOnlyMemory<char>? name = name;
 
     public ThemeTrieElementRule Clone()
     {
@@ -33,7 +34,7 @@ public class ThemeTrieElementRule(
         return r;
     }
 
-    public void AcceptOverwrite(string? name, int scopeDepth, FontStyle fontStyle, int foreground, int background)
+    public void AcceptOverwrite(ReadOnlyMemory<char>? name, int scopeDepth, FontStyle fontStyle, int foreground, int background)
     {
         if (this.scopeDepth > scopeDepth)
         {

@@ -17,8 +17,8 @@ public sealed class BeginEndRule : Rule
     private readonly RegExpSource _end;
     private RegExpSourceList? _cachedCompiledPatterns;
 
-    internal BeginEndRule(RuleId id, string? name, string? contentName, string begin, IList<CaptureRule?> beginCaptures,
-        string end, List<CaptureRule?> endCaptures, bool applyEndPatternLast, CompilePatternsResult patterns)
+    internal BeginEndRule(RuleId id, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName, ReadOnlyMemory<char> begin, IList<CaptureRule?> beginCaptures,
+        ReadOnlyMemory<char> end, List<CaptureRule?> endCaptures, bool applyEndPatternLast, CompilePatternsResult patterns)
         : base(id, name, contentName)
     {
         _begin = new RegExpSource(begin, Id);
@@ -34,7 +34,7 @@ public sealed class BeginEndRule : Rule
         _cachedCompiledPatterns = null;
     }
 
-    public string GetEndWithResolvedBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
+    public ReadOnlyMemory<char> GetEndWithResolvedBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
     {
         return _end.ResolveBackReferences(lineText, captureIndices);
     }
@@ -55,21 +55,21 @@ public sealed class BeginEndRule : Rule
         }
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule Compile(IRuleRegistry grammar, ReadOnlyMemory<char>? endRegexSource, bool allowA, bool allowG)
     {
         var precompiled = Precompile(grammar);
         if (_end.HasBackReferences())
         {
             // The end source is only known once a begin match has resolved the back references
-            ArgumentNullException.ThrowIfNull(endRegexSource);
+            var endSource = endRegexSource ?? throw new ArgumentNullException(nameof(endRegexSource));
 
             if (ApplyEndPatternLast)
             {
-                precompiled.SetSource(precompiled.Length() - 1, endRegexSource);
+                precompiled.SetSource(precompiled.Length() - 1, endSource);
             }
             else
             {
-                precompiled.SetSource(0, endRegexSource);
+                precompiled.SetSource(0, endSource);
             }
         }
         return precompiled.Compile(allowA, allowG);

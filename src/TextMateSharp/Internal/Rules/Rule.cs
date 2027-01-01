@@ -26,7 +26,7 @@ public abstract class Rule
 
     public ReadOnlyMemory<char> GetName(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex>? captureIndices)
     {
-        if (lineText.Span.IsWhiteSpace() || !_nameIsCapturing)
+        if (captureIndices is null || !_nameIsCapturing)
         {
             return _name;
         }
@@ -36,7 +36,7 @@ public abstract class Rule
 
     public ReadOnlyMemory<char> GetContentName(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex>? captureIndices)
     {
-        if (_contentName.Span.IsWhiteSpace() || _contentName.IsEmpty || !_contentNameIsCapturing)
+        if (captureIndices is null || !_contentNameIsCapturing)
         {
             return _contentName;
         }
@@ -46,5 +46,5 @@ public abstract class Rule
     public abstract void CollectPatternsRecursive(IRuleRegistry grammar, RegExpSourceList sourceList, bool isFirst);
 
     // Null for a rule that has nothing to scan for (CaptureRule)
-    public abstract CompiledRule? Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG);
+    public abstract CompiledRule? Compile(IRuleRegistry grammar, ReadOnlyMemory<char>? endRegexSource, bool allowA, bool allowG);
 }

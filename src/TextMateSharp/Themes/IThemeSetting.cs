@@ -1,10 +1,12 @@
+using System;
+
 namespace TextMateSharp.Themes;
 
 public interface IThemeSetting
 {
     object? FontStyle { get; }
 
-    string? Background { get; }
+    ReadOnlyMemory<char>? Background { get; }
 
-    string? Foreground { get; }
+    ReadOnlyMemory<char>? Foreground { get; }
 }

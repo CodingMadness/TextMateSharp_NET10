@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace TextMateSharp.Internal.Rules;
@@ -9,7 +10,7 @@ public sealed class MatchRule : Rule
     private readonly RegExpSource _match;
     private RegExpSourceList? _cachedCompiledPatterns;
 
-    internal MatchRule(RuleId id, string? name, string match, List<CaptureRule?> captures) : base(id, name, null)
+    internal MatchRule(RuleId id, ReadOnlyMemory<char> name, ReadOnlyMemory<char> match, List<CaptureRule?> captures) : base(id, name, default)
     {
         _match = new RegExpSource(match, Id);
         Captures = captures;
@@ -21,7 +22,7 @@ public sealed class MatchRule : Rule
         sourceList.Push(_match);
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule Compile(IRuleRegistry grammar, ReadOnlyMemory<char>? endRegexSource, bool allowA, bool allowG)
     {
         if (_cachedCompiledPatterns == null)
         {

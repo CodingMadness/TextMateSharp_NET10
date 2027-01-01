@@ -24,7 +24,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
     private readonly IList<TokenTypeMatcher> _tokenTypeMatchers;
     private readonly System.Threading.Lock _tokenizeLock = new();
     private readonly Dictionary<RuleId, Rule> _ruleId2desc = [];
-    private readonly Dictionary<ReadOnlyMemory<char>, IRawGrammar> _includedGrammars = [];
+    private readonly Dictionary<string, IRawGrammar> _includedGrammars = [];
     private readonly List<LineTokenizer> _tokenizers = [];
 
     private volatile bool _isCompiling;
@@ -40,7 +40,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
         ArgumentNullException.ThrowIfNull(context);
 
-        ScopeName = (ReadOnlyMemory<char>)scopeName!;
+        ScopeName = scopeName.Value;
         _context = context;
         _definition = new(CreateDefinition);
         _initializedDefinition = new(() => InitGrammar(Definition, null));
@@ -90,7 +90,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
         return grammar;
     }
 
-    private static IList<TokenTypeMatcher> GenerateTokenTypeMatchers(IDictionary<ReadOnlyMemory<char>, int>? tokenTypes)
+    private static IList<TokenTypeMatcher> GenerateTokenTypeMatchers(IDictionary<string, int>? tokenTypes)
     {
         if (tokenTypes == null)
             return [];
@@ -100,7 +100,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
             with(tokenTypes.Keys.Count),
 
             .. from selector in tokenTypes.Keys
-            from matcher in Internal.Matcher.Matcher.CreateMatchers(selector)
+            from matcher in Internal.Matcher.Matcher.CreateMatchers(selector.AsMemory())
             select new TokenTypeMatcher(tokenTypes[selector], matcher.Matcher)
         ];
 
@@ -191,19 +191,19 @@ public abstract class GrammarBase : IRuleFactoryHelper
             // The root rule has no Name when the grammarBase file has no scopeName
             var rootScopeName = GetRule(rootId)?.GetName(ReadOnlyMemory<char>.Empty, null);
 
-            if (rootScopeName is null)
+            if (string.IsNullOrEmpty(rootScopeName))
                 return null;
 
-            BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes((ReadOnlyMemory<char>)rootScopeName);
+            BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes(rootScopeName.Value);
             int rootMetadata = AttributedScopeStack.MergeAttributes(defaultMetadata, null, rawRootMetadata);
 
             // One root Scope node per grammarBase and attributes: the Scope nodes pushed under it are reused across
             // documents (AttributedScopeStack caches its children).
             var scopeList = _rootScopes;
 
-            if (scopeList == null || scopeList.TokenAttributes != rootMetadata || scopeList.ScopePath.Equals(rootScopeName))
+            if (scopeList == null || scopeList.TokenAttributes != rootMetadata || !scopeList.ScopePath.ContentEquals(rootScopeName.Value))
             {
-                scopeList = new AttributedScopeStack(null, (ReadOnlyMemory<char>)rootScopeName, rootMetadata);
+                scopeList = new AttributedScopeStack(null, rootScopeName.Value, rootMetadata);
                 _rootScopes = scopeList;
             }
 
@@ -270,7 +270,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
                     foreach (var expression in rawInjections.Keys)
                     {
                         var rule = rawInjections[expression];
-                        CollectInjections(field, expression, rule, this, grammar);
+                        CollectInjections(field, expression.AsMemory(), rule, this, grammar);
                     }
                 }
 
@@ -348,7 +348,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
     private IRawGrammar? GetExternalGrammar(ReadOnlyMemory<char> scopeName, IRawRepository? repository = null)
     {
-        if (_includedGrammars.TryGetValue(scopeName, out var value))
+        if (_includedGrammars.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.Span, out var value))
         {
             return value;
         }
@@ -357,9 +357,10 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
         if (rawIncludedGrammar != null)
         {
-            _includedGrammars[scopeName] = InitGrammar(rawIncludedGrammar, repository?.Base);
+            var includedGrammar = InitGrammar(rawIncludedGrammar, repository?.Base);
+            _includedGrammars[scopeName.ToString()] = includedGrammar;
 
-            return _includedGrammars[scopeName];
+            return includedGrammar;
         }
 
         return null;

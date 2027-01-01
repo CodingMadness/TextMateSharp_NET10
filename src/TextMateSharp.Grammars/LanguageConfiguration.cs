@@ -1,15 +1,17 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using TextMateSharp.Extensions;
 using TextMateSharp.Grammars.Resources;
 using CharacterPair = System.Collections.Generic.IList<char>;
-using StringPair = System.Collections.Generic.IList<string>;
+using StringPair = System.Collections.Generic.IList<System.ReadOnlyMemory<char>>;
 
 namespace TextMateSharp.Grammars;
 
 public class LanguageConfiguration
 {
-    public string? AutoCloseBefore { get; set; }
+    public ReadOnlyMemory<char>? AutoCloseBefore { get; set; }
 
     public Folding? Folding { get; set; }
 
@@ -25,19 +27,19 @@ public class LanguageConfiguration
 
     public EnterRules? EnterRules { get; set; }
 
-    public static LanguageConfiguration? Load(string grammarName, string? configurationFile)
+    public static LanguageConfiguration? Load(string grammarName, ReadOnlyMemory<char>? configurationFile)
     {
         if (string.IsNullOrEmpty(configurationFile))
             return null;
 
-        using (var stream = ResourceLoader.TryOpenLanguageConfiguration(grammarName, configurationFile))
+        using (var stream = ResourceLoader.TryOpenLanguageConfiguration(grammarName, configurationFile.Value.ToString()))
         {
             if (stream == null)
                 return null;
 
             using (var reader = new StreamReader(stream))
             {
-                return Parse(reader.ReadToEnd());
+                return Parse(reader.ReadToEnd().AsMemory());
             }
         }
     }
@@ -52,11 +54,11 @@ public class LanguageConfiguration
         using (var fileStream = fileInfo.OpenRead())
         using (var reader = new StreamReader(fileStream))
         {
-            return Parse(reader.ReadToEnd());
+            return Parse(reader.ReadToEnd().AsMemory());
         }
     }
 
-    public static LanguageConfiguration? Parse(string jsonContent)
+    public static LanguageConfiguration? Parse(ReadOnlyMemory<char> jsonContent)
     {
         var json = JsonElementExtensions.ParseJson(jsonContent);
         if (!json.HasValue)
@@ -146,7 +148,7 @@ public class LanguageConfiguration
         {
             if (bracketPair.IsArray && bracketPair.GetArrayLength() >= 2)
             {
-                brackets.Add([bracketPair[0].Text ?? string.Empty, bracketPair[1].Text ?? string.Empty]);
+                brackets.Add([bracketPair[0].Text ?? default, bracketPair[1].Text ?? default]);
             }
         }
         return brackets.ToArray();
@@ -164,8 +166,8 @@ public class LanguageConfiguration
         {
             comments.BlockComment =
             [
-                blockComment[0].Text ?? string.Empty,
-                blockComment[1].Text ?? string.Empty
+                blockComment[0].Text ?? default,
+                blockComment[1].Text ?? default
             ];
         }
 
@@ -189,7 +191,7 @@ public class LanguageConfiguration
                     var value = charNode.Text;
                     if (!string.IsNullOrEmpty(value))
                     {
-                        pair.Add(value[0]);
+                        pair.Add(value.Value.Span[0]);
                     }
                 }
                 if (pair.Count > 0)
@@ -202,17 +204,17 @@ public class LanguageConfiguration
                 // It's an object like {"open": "(", "close": ")", "notIn": ["string"]}
                 var autoPair = new AutoPair
                 {
-                    Open = pairNode.Get("open").Text ?? string.Empty,
-                    Close = pairNode.Get("close").Text ?? string.Empty
+                    Open = pairNode.Get("open").Text ?? default,
+                    Close = pairNode.Get("close").Text ?? default
                 };
 
                 var notInNodes = pairNode.Get("notIn");
                 if (notInNodes.IsArray)
                 {
-                    var notIn = new List<string>();
+                    var notIn = new List<ReadOnlyMemory<char>>();
                     foreach (var notInNode in notInNodes.EnumerateArray())
                     {
-                        notIn.Add(notInNode.Text ?? string.Empty);
+                        notIn.Add(notInNode.Text ?? default);
                     }
                     autoPair.NotIn = notIn;
                 }
@@ -241,7 +243,7 @@ public class LanguageConfiguration
                     var value = charNode.Text;
                     if (!string.IsNullOrEmpty(value))
                     {
-                        pair.Add(value[0]);
+                        pair.Add(value.Value.Span[0]);
                     }
                 }
                 if (pair.Count > 0)
@@ -251,11 +253,11 @@ public class LanguageConfiguration
             }
             else if (pairNode.IsObject)
             {
-                string? open = pairNode.Get("open").Text;
-                string? close = pairNode.Get("close").Text;
+                ReadOnlyMemory<char>? open = pairNode.Get("open").Text;
+                ReadOnlyMemory<char>? close = pairNode.Get("close").Text;
                 if (!string.IsNullOrEmpty(open) && !string.IsNullOrEmpty(close))
                 {
-                    surroundingPairs.Add(new char[] { open[0], close[0] });
+                    surroundingPairs.Add(new char[] { open.Value.Span[0], close.Value.Span[0] });
                 }
             }
         }
@@ -275,11 +277,11 @@ public class LanguageConfiguration
         return indentation;
     }
 
-    private static string GetPatternValue(JsonElement node)
+    private static ReadOnlyMemory<char> GetPatternValue(JsonElement node)
     {
         // The pattern itself, or an object that holds it
         var pattern = node.IsObject ? node.Get("pattern") : node;
-        return pattern.ValueKind == JsonValueKind.String ? pattern.GetString()! : string.Empty;
+        return pattern.ValueKind == JsonValueKind.String ? pattern.GetString().AsMemory() : default;
     }
 
     private static EnterRules ParseEnterRules(JsonElement node)
@@ -320,18 +322,18 @@ public class LanguageConfiguration
 
 public class Region
 {
-    public string? Prefix { get; set; }
+    public ReadOnlyMemory<char>? Prefix { get; set; }
 
-    public string[] Body { get; set; } = [];
+    public ReadOnlyMemory<char>[] Body { get; set; } = [];
 
-    public string? Description { get; set; }
+    public ReadOnlyMemory<char>? Description { get; set; }
 }
 
 public class Markers
 {
-    public string? Start { get; set; }
+    public ReadOnlyMemory<char>? Start { get; set; }
 
-    public string? End { get; set; }
+    public ReadOnlyMemory<char>? End { get; set; }
 }
 
 public class Folding
@@ -351,37 +353,37 @@ public class Folding
 
 public class Comments
 {
-    public string? LineComment { get; set; }
+    public ReadOnlyMemory<char>? LineComment { get; set; }
 
     public StringPair? BlockComment { get; set; }
 }
 
 public class Indentation
 {
-    public string Increase { get; set; } = string.Empty;
+    public ReadOnlyMemory<char> Increase { get; set; }
 
-    public string Decrease { get; set; } = string.Empty;
+    public ReadOnlyMemory<char> Decrease { get; set; }
 
-    public string Unindent { get; set; } = string.Empty;
+    public ReadOnlyMemory<char> Unindent { get; set; }
 
     public bool IsEmpty
     {
         get
         {
-            return string.IsNullOrEmpty(Increase) || string.IsNullOrEmpty(Decrease);
+            return Increase.IsEmpty || Decrease.IsEmpty;
         }
     }
 }
 
 public class EnterRule
 {
-    public string BeforeText { get; set; } = string.Empty;
+    public ReadOnlyMemory<char> BeforeText { get; set; }
 
-    public string AfterText { get; set; } = string.Empty;
+    public ReadOnlyMemory<char> AfterText { get; set; }
 
-    public string? ActionIndent { get; set; }
+    public ReadOnlyMemory<char>? ActionIndent { get; set; }
 
-    public string? AppendText { get; set; }
+    public ReadOnlyMemory<char>? AppendText { get; set; }
 }
 
 public class EnterRules
@@ -391,9 +393,9 @@ public class EnterRules
 
 public class AutoPair
 {
-    public string Open { get; set; } = string.Empty;
+    public ReadOnlyMemory<char> Open { get; set; }
 
-    public string Close { get; set; } = string.Empty;
+    public ReadOnlyMemory<char> Close { get; set; }
 
     public StringPair? NotIn { get; set; }
 }
@@ -407,11 +409,11 @@ public class AutoClosingPairs
 
 public class LanguageSnippet
 {
-    public string? Prefix { get; set; }
+    public ReadOnlyMemory<char>? Prefix { get; set; }
 
-    public string[] Body { get; set; } = [];
+    public ReadOnlyMemory<char>[] Body { get; set; } = [];
 
-    public string? Description { get; set; }
+    public ReadOnlyMemory<char>? Description { get; set; }
 }
 
 public class LanguageSnippets
@@ -425,14 +427,14 @@ public class LanguageSnippets
 
         foreach (var snippet in contributes.Snippets)
         {
-            using (var stream = ResourceLoader.TryOpenLanguageSnippet(grammarName, snippet.Path))
+            using (var stream = ResourceLoader.TryOpenLanguageSnippet(grammarName, snippet.Path.ToString()))
             {
                 if (stream == null)
                     continue;
 
                 using (var reader = new StreamReader(stream))
                 {
-                    return Parse(reader.ReadToEnd());
+                    return Parse(reader.ReadToEnd().AsMemory());
                 }
             }
         }
@@ -450,11 +452,11 @@ public class LanguageSnippets
         using (var fileStream = fileInfo.OpenRead())
         using (var reader = new StreamReader(fileStream))
         {
-            return Parse(reader.ReadToEnd());
+            return Parse(reader.ReadToEnd().AsMemory());
         }
     }
 
-    public static LanguageSnippets? Parse(string jsonContent)
+    public static LanguageSnippets? Parse(ReadOnlyMemory<char> jsonContent)
     {
         var json = JsonElementExtensions.ParseJson(jsonContent);
         if (!json.HasValue)
@@ -476,16 +478,16 @@ public class LanguageSnippets
             var body = property.Value.Get("body");
             if (body.IsArray)
             {
-                var bodyList = new List<string>();
+                var bodyList = new List<ReadOnlyMemory<char>>();
                 foreach (var bodyNode in body.EnumerateArray())
                 {
-                    bodyList.Add(bodyNode.Text ?? string.Empty);
+                    bodyList.Add(bodyNode.Text ?? default);
                 }
                 snippet.Body = bodyList.ToArray();
             }
             else if (body.ValueKind == JsonValueKind.String)
             {
-                snippet.Body = [body.GetString()!];
+                snippet.Body = [body.GetString().AsMemory()];
             }
 
             // The last of two snippets with the same Name wins

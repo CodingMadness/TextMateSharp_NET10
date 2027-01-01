@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace TextMateSharp.Internal.Rules;
@@ -9,7 +10,7 @@ internal sealed class IncludeOnlyRule : Rule
 
     private RegExpSourceList? _cachedCompiledPatterns;
 
-    internal IncludeOnlyRule(RuleId id, string? name, string? contentName, CompilePatternsResult patterns) : base(id, name, contentName)
+    internal IncludeOnlyRule(RuleId id, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName, CompilePatternsResult patterns) : base(id, name, contentName)
     {
         Patterns = patterns.Patterns;
         HasMissingPatterns = patterns.HasMissingPatterns;
@@ -26,7 +27,7 @@ internal sealed class IncludeOnlyRule : Rule
         }
     }
 
-    public override CompiledRule Compile(IRuleRegistry grammar, string? endRegexSource, bool allowA, bool allowG)
+    public override CompiledRule Compile(IRuleRegistry grammar, ReadOnlyMemory<char>? endRegexSource, bool allowA, bool allowG)
     {
         if (_cachedCompiledPatterns == null)
         {

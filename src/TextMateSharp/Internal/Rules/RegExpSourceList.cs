@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Oniguruma;
 
 namespace TextMateSharp.Internal.Rules;
@@ -46,10 +48,10 @@ public sealed class RegExpSourceList
         return _items.Count;
     }
 
-    internal void SetSource(int index, string newSource)
+    internal void SetSource(int index, ReadOnlyMemory<char> newSource)
     {
         var r = _items[index];
-        if (!r.Source.Equals(newSource))
+        if (!r.Source.ContentEquals(newSource))
         {
             // bust the cache
             _cached = null;
@@ -68,7 +70,7 @@ public sealed class RegExpSourceList
         {
             if (_cached == null)
             {
-                var regexps = new List<string>(_items.Count);
+                var regexps = new List<ReadOnlyMemory<char>>(_items.Count);
                 foreach (var regExpSource in _items)
                 {
                     regexps.Add(regExpSource.Source);
@@ -96,7 +98,7 @@ public sealed class RegExpSourceList
 
     private CompiledRule ResolveAnchors(bool allowA, bool allowG)
     {
-        var regexps = new List<string>(_items.Count);
+        var regexps = new List<ReadOnlyMemory<char>>(_items.Count);
         foreach (var regExpSource in _items)
         {
             regexps.Add(regExpSource.ResolveAnchors(allowA, allowG));
@@ -105,7 +107,7 @@ public sealed class RegExpSourceList
         return new CompiledRule(CreateOnigScanner(regexps.ToArray()), GetRules());
     }
 
-    private OnigScanner CreateOnigScanner(string[] regexps)
+    private OnigScanner CreateOnigScanner(ReadOnlyMemory<char>[] regexps)
     {
         if (_patternCache == null)
         {

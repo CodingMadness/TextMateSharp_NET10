@@ -1,19 +1,17 @@
 using System;
-using System.Collections.Generic;
-using TextMateSharp.Internal.Utils;
 
 namespace TextMateSharp.Internal.Matcher;
 
 public interface IMatchesName<in T>
 {
-    bool Match(IList<string> names, T scopes);
+    bool Match(StringList names, T scopes);
 }
 
-public sealed class NameMatcher : IMatchesName<IList<string>>
+public sealed class NameMatcher : IMatchesName<StringList>
 {
-    public static readonly IMatchesName<IList<string>> Default = new NameMatcher();
+    public static readonly IMatchesName<StringList> Default = new NameMatcher();
 
-    public bool Match(IList<string> identifers, IList<string> scopes)
+    public bool Match(StringList identifers, StringList scopes)
     {
         ArgumentNullException.ThrowIfNull(identifers);
         ArgumentNullException.ThrowIfNull(scopes);
@@ -49,13 +47,10 @@ public sealed class NameMatcher : IMatchesName<IList<string>>
         return true;
     }
 
-    private static bool ScopesAreMatching(string thisScopeName, string scopeName)
+    private static bool ScopesAreMatching(ReadOnlyMemory<char> thisScopeName, ReadOnlyMemory<char> scopeName)
     {
-        if (thisScopeName.Equals(scopeName))
-        {
-            return true;
-        }
+        var thisSpan = thisScopeName.Span;
         var len = scopeName.Length;
-        return thisScopeName.Length > len && thisScopeName[len] == '.' && thisScopeName.SubstringAtIndexes(0, len).Equals(scopeName);
+        return thisSpan.StartsWith(scopeName.Span) && (thisSpan.Length == len || thisSpan[len] == '.');
     }
 }

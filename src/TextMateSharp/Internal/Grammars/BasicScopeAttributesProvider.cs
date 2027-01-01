@@ -13,12 +13,12 @@ internal sealed partial class BasicScopeAttributesProvider
 
     private readonly int _initialLanguage;
     private readonly IThemeProvider _themeProvider;
-    private readonly Dictionary<ReadOnlyMemory<char>, BasicScopeAttributes> _cache = [];
-    private readonly Dictionary<ReadOnlyMemory<char>, int> _embeddedLanguages;
+    private readonly Dictionary<string, BasicScopeAttributes> _cache = [];
+    private readonly Dictionary<string, int> _embeddedLanguages;
     private readonly Regex? _embeddedLanguagesRegex;
 
     internal BasicScopeAttributesProvider(int initialLanguage, IThemeProvider themeProvider,
-        Dictionary<ReadOnlyMemory<char>, int>? embeddedLanguages)
+        Dictionary<string, int>? embeddedLanguages)
     {
         _initialLanguage = initialLanguage;
         _themeProvider = themeProvider;
@@ -40,7 +40,7 @@ internal sealed partial class BasicScopeAttributesProvider
         }
 
         // create the regex
-        var escapedScopes = _embeddedLanguages.Keys.Select(RegexSource.EscapeRegExpCharacters).ToList();
+        var escapedScopes = _embeddedLanguages.Keys.Select(scope => RegexSource.EscapeRegExpCharacters(scope.AsMemory())).ToList();
 
         if (escapedScopes.Count == 0)
         {
@@ -50,7 +50,7 @@ internal sealed partial class BasicScopeAttributesProvider
         else
         {
             var reversedScopes = new List<ReadOnlyMemory<char>>(escapedScopes);
-            reversedScopes.Sort((IComparer<ReadOnlyMemory<char>>?)StringComparer.Ordinal);
+            reversedScopes.Sort((a, b) => a.Span.SequenceCompareTo(b.Span));
             reversedScopes.Reverse();
             _embeddedLanguagesRegex = new Regex(
                 "^((" +
@@ -74,14 +74,14 @@ internal sealed partial class BasicScopeAttributesProvider
     {
         //ArgumentException.ThrowIfNullOrWhiteSpace(scopeName);
 
-        _cache.TryGetValue(scopeName, out var value);
+        _cache.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(scopeName.Span, out var value);
         if (value != null)
         {
             return value;
         }
 
         value = DoGetMetadataForScope(scopeName);
-        _cache[scopeName] = value;
+        _cache[scopeName.ToString()] = value;
         return value;
     }
 
@@ -102,27 +102,25 @@ internal sealed partial class BasicScopeAttributesProvider
             return 0;
         }
 
-        var m = _embeddedLanguagesRegex.Match(scope);
+        var m = _embeddedLanguagesRegex.Match(scope.ToString());
         if (!m.Success)
         {
             // no Scopes matched
             return 0;
         }
 
-        var scopeName = m.Groups[1].Value.AsMemory();
-        return _embeddedLanguages.TryGetValue(scopeName, out var value) ? value : 0;
+        var languages = _embeddedLanguages.GetAlternateLookup<ReadOnlySpan<char>>();
+        return languages.TryGetValue(m.Groups[1].ValueSpan, out var value) ? value : 0;
     }
 
     private static int ToStandardTokenType(ReadOnlyMemory<char> tokenType)
     {
-        var m = STANDARD_TOKEN_TYPE_REGEXP.Match(tokenType);
+        var matches = STANDARD_TOKEN_TYPE_REGEXP.EnumerateMatches(tokenType.Span);
 
-        if (!m.Success)
+        if (!matches.MoveNext())
             return OptionalStandardTokenType.NotSet;
 
-        var group = m.Value;
-
-        switch (group)
+        switch (tokenType.Span.Slice(matches.Current.Index, matches.Current.Length))
         {
             case "comment": return OptionalStandardTokenType.Comment;
             case "string": return OptionalStandardTokenType.String;

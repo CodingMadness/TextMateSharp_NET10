@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TextMateSharp.Extensions;
 using TextMateSharp.Grammars.Resources;
 using TextMateSharp.Internal.Parser.reader;
 using TextMateSharp.Internal.Themes.reader;
@@ -88,7 +89,7 @@ public class RegistryOptions : IRegistryOptions
                         continue;
                     }
 
-                    var path = Path.GetFullPath(Path.Combine(baseDir, language.ConfigurationFile));
+                    var path = Path.GetFullPath(Path.Combine(baseDir, language.ConfigurationFile.Value.ToString()));
                     language.Configuration = LanguageConfiguration.LoadFromLocal(path);
                 }
             }
@@ -98,7 +99,7 @@ public class RegistryOptions : IRegistryOptions
                 definition.LanguageSnippets = new LanguageSnippets();
                 foreach (var snippet in contributes.Snippets)
                 {
-                    var path = Path.GetFullPath(Path.Combine(baseDir, snippet.Path));
+                    var path = Path.GetFullPath(Path.Combine(baseDir, snippet.Path.ToString()));
                     var configuration = LanguageSnippets.LoadFromLocal(path);
                     if (configuration == null) continue;
                     definition.LanguageSnippets = configuration;
@@ -110,10 +111,10 @@ public class RegistryOptions : IRegistryOptions
             {
                 foreach (var grammar in contributes.Grammars)
                 {
-                    if (string.IsNullOrEmpty(grammar.Path.Trim()))
+                    if (grammar.Path.Span.IsWhiteSpace())
                         continue;
-                    var path = Path.GetFullPath(Path.Combine(baseDir, grammar.Path));
-                    grammar.Path = path;
+                    var path = Path.GetFullPath(Path.Combine(baseDir, grammar.Path.ToString()));
+                    grammar.Path = path.AsMemory();
                 }
             }
 
@@ -148,7 +149,7 @@ public class RegistryOptions : IRegistryOptions
 
     public IEnumerable<GrammarDefinition> AvailableGrammarDefinitions => new List<GrammarDefinition>(_availableGrammars.Values);
 
-    public Language? GetLanguageByExtension(string extension)
+    public Language? GetLanguageByExtension(ReadOnlyMemory<char> extension)
     {
         foreach (var definition in _availableGrammars.Values)
         {
@@ -159,7 +160,7 @@ public class RegistryOptions : IRegistryOptions
 
                 foreach (var languageExtension in language.Extensions)
                 {
-                    if (extension.Equals(languageExtension,
+                    if (extension.Span.Equals(languageExtension.Span,
                             StringComparison.OrdinalIgnoreCase))
                     {
                         return language;
@@ -171,7 +172,7 @@ public class RegistryOptions : IRegistryOptions
         return null;
     }
 
-    public string? GetScopeByExtension(string extension)
+    public ReadOnlyMemory<char>? GetScopeByExtension(ReadOnlyMemory<char> extension)
     {
         foreach (var definition in _availableGrammars.Values)
         {
@@ -182,12 +183,12 @@ public class RegistryOptions : IRegistryOptions
 
                 foreach (var languageExtension in language.Extensions)
                 {
-                    if (extension.Equals(languageExtension,
+                    if (extension.Span.Equals(languageExtension.Span,
                             StringComparison.OrdinalIgnoreCase))
                     {
                         foreach (var grammar in definition.Contributes?.Grammars ?? [])
                         {
-                            if (language.Id == grammar.Language)
+                            if (grammar.Language is { } grammarLanguage && grammarLanguage.ContentEquals(language.Id))
                                 return grammar.ScopeName;
                         }
 
@@ -203,16 +204,16 @@ public class RegistryOptions : IRegistryOptions
         return null;
     }
 
-    public string? GetScopeByLanguageId(string languageId)
+    public ReadOnlyMemory<char>? GetScopeByLanguageId(ReadOnlyMemory<char> languageId)
     {
-        if (string.IsNullOrEmpty(languageId))
+        if (languageId.IsEmpty)
             return null;
 
         foreach (var definition in _availableGrammars.Values)
         {
             foreach (var grammar in definition.Contributes?.Grammars ?? [])
             {
-                if (languageId.Equals(grammar.Language))
+                if (grammar.Language is { } language && language.ContentEquals(languageId))
                     return grammar.ScopeName;
             }
         }
@@ -223,7 +224,7 @@ public class RegistryOptions : IRegistryOptions
     public IRawTheme LoadTheme(ThemeName name)
     {
         var themeFile = GetThemeFile(name);
-        return GetTheme(themeFile)
+        return GetTheme(themeFile.AsMemory())
             ?? throw new FileNotFoundException("The theme '" + themeFile + "' was not found.");
     }
 
@@ -232,17 +233,20 @@ public class RegistryOptions : IRegistryOptions
     /// those whose package.json lists the Scope, or a prefix of it, in injectTo, as VS Code
     /// does (source.js also injects into source.js.jsx). Returns null when there are none.
     /// </summary>
-    public ICollection<string>? GetInjections(string scopeName)
+    public IList<ReadOnlyMemory<char>>? GetInjections(ReadOnlyMemory<char> scopeName)
     {
-        if (string.IsNullOrEmpty(scopeName))
+        if (scopeName.IsEmpty)
             return null;
 
-        List<string>? result = null;
-        var scopeParts = scopeName.Split('.');
+        List<ReadOnlyMemory<char>>? result = null;
 
-        for (var i = 1; i <= scopeParts.Length; i++)
+        for (var end = 1; end <= scopeName.Length; end++)
         {
-            var subScopeName = string.Join(".", scopeParts, 0, i);
+            // Every prefix that ends before a dot, then the whole scope
+            if (end < scopeName.Length && scopeName.Span[end] != '.')
+                continue;
+
+            var subScopeName = scopeName[..end];
 
             foreach (var definition in _availableGrammars.Values)
             {
@@ -251,16 +255,16 @@ public class RegistryOptions : IRegistryOptions
 
                 foreach (var grammar in definition.Contributes.Grammars)
                 {
-                    if (grammar.InjectTo == null || string.IsNullOrEmpty(grammar.ScopeName))
+                    if (grammar.InjectTo == null || grammar.ScopeName.IsEmpty)
                         continue;
 
-                    if (!grammar.InjectTo.Contains(subScopeName))
+                    if (!grammar.InjectTo.ContainsContent(subScopeName))
                         continue;
 
                     if (result == null)
                         result = [];
 
-                    if (!result.Contains(grammar.ScopeName))
+                    if (!result.ContainsContent(grammar.ScopeName))
                         result.Add(grammar.ScopeName);
                 }
             }
@@ -269,9 +273,9 @@ public class RegistryOptions : IRegistryOptions
         return result;
     }
 
-    public IRawTheme? GetTheme(string scopeName)
+    public IRawTheme? GetTheme(ReadOnlyMemory<char> scopeName)
     {
-        var themeStream = ResourceLoader.TryOpenThemeStream(scopeName.Replace("./", string.Empty));
+        var themeStream = ResourceLoader.TryOpenThemeStream(scopeName.ToString().Replace("./", string.Empty));
 
         if (themeStream == null)
             return null;
@@ -283,7 +287,7 @@ public class RegistryOptions : IRegistryOptions
         }
     }
 
-    public IRawGrammar? GetGrammar(string scopeName)
+    public IRawGrammar? GetGrammar(ReadOnlyMemory<char> scopeName)
     {
         Stream? grammarStream = null;
         var grammarFile = GetGrammarFile(scopeName);
@@ -343,7 +347,7 @@ public class RegistryOptions : IRegistryOptions
         }
     }
 
-    private Uri? GetGrammarFile(string scopeName)
+    private Uri? GetGrammarFile(ReadOnlyMemory<char> scopeName)
     {
         foreach (var grammarName in _availableGrammars.Keys)
         {
@@ -351,9 +355,9 @@ public class RegistryOptions : IRegistryOptions
 
             foreach (var grammar in definition.Contributes?.Grammars ?? [])
             {
-                if (scopeName.Equals(grammar.ScopeName))
+                if (scopeName.ContentEquals(grammar.ScopeName))
                 {
-                    var grammarPath = grammar.Path;
+                    var grammarPath = grammar.Path.ToString();
                     if (Path.IsPathRooted(grammarPath))
                     {
                         return new Uri(grammarPath);
@@ -421,11 +425,11 @@ public class RegistryOptions : IRegistryOptions
         }
     }
 
-    private static bool HasGrammar(string id, List<GrammarContribution> grammars)
+    private static bool HasGrammar(ReadOnlyMemory<char> id, List<GrammarContribution> grammars)
     {
         foreach (var grammar in grammars)
         {
-            if (id == grammar.Language)
+            if (grammar.Language is { } language && language.ContentEquals(id))
                 return true;
         }
 

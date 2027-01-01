@@ -14,7 +14,7 @@ public interface IRawGrammar
 
     IList<IRawRule>? Patterns { get; }
 
-    Dictionary<ReadOnlyMemory<char>, IRawRule>? Injections { get; }
+    Dictionary<string, IRawRule>? Injections { get; }
 
     public object TestKeys => Injections.Keys;
 

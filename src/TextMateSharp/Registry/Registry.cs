@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Grammars;
 using TextMateSharp.Internal.Parser.reader;
@@ -23,11 +24,11 @@ public class Registry(IRegistryOptions locator)
         syncRegistry.Theme = TmTheme.CreateFromRawTheme(theme, locator);
     }
 
-    public ICollection<string> ColorMap => syncRegistry.ColorMap;
+    public StringList ColorMap => syncRegistry.ColorMap;
 
-    public GrammarBase? LoadGrammar(string initialScopeName)
+    public GrammarBase? LoadGrammar(ReadOnlyMemory<char> initialScopeName)
     {
-        if (string.IsNullOrEmpty(initialScopeName))
+        if (initialScopeName.IsEmpty)
             return null;
 
         LoadRawGrammars([initialScopeName], initialScopeName);
@@ -59,10 +60,10 @@ public class Registry(IRegistryOptions locator)
     }
 
     // Loads the grammars and all that they include. Only a failure to load the required one is thrown.
-    private void LoadRawGrammars(IEnumerable<string> scopeNames, string? requiredScopeName)
+    private void LoadRawGrammars(IEnumerable<ReadOnlyMemory<char>> scopeNames, ReadOnlyMemory<char>? requiredScopeName)
     {
-        var remainingScopeNames = new List<string>(scopeNames);
-        var seenScopeNames = new List<string>(remainingScopeNames);
+        var remainingScopeNames = new List<ReadOnlyMemory<char>>(scopeNames);
+        var seenScopeNames = new List<ReadOnlyMemory<char>>(remainingScopeNames);
 
         while (remainingScopeNames.Count > 0)
         {
@@ -86,7 +87,7 @@ public class Registry(IRegistryOptions locator)
                 var deps = syncRegistry.AddGrammar(grammar, injections);
                 foreach (var dep in deps)
                 {
-                    if (!seenScopeNames.Contains(dep))
+                    if (!seenScopeNames.ContainsContent(dep))
                     {
                         seenScopeNames.Add(dep);
                         remainingScopeNames.Add(dep);
@@ -95,7 +96,7 @@ public class Registry(IRegistryOptions locator)
             }
             catch (Exception e)
             {
-                if (scopeName.Equals(requiredScopeName))
+                if (requiredScopeName is { } required && scopeName.ContentEquals(required))
                 {
                     throw new TMException("Unknown location for grammarBase <" + requiredScopeName + ">", e);
                 }
@@ -120,12 +121,12 @@ public class Registry(IRegistryOptions locator)
         return GrammarForScopeName(scopeName, initialLanguage, embeddedLanguages);
     }
 
-    public GrammarBase? GrammarForScopeName(string scopeName)
+    public GrammarBase? GrammarForScopeName(ReadOnlyMemory<char> scopeName)
     {
         return GrammarForScopeName(scopeName, 0, null);
     }
 
-    public GrammarBase? GrammarForScopeName(string scopeName, int initialLanguage, Dictionary<string, int>? embeddedLanguages)
+    public GrammarBase? GrammarForScopeName(ReadOnlyMemory<char> scopeName, int initialLanguage, Dictionary<string, int>? embeddedLanguages)
     {
         return syncRegistry.GrammarForScopeName(
             scopeName,

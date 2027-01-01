@@ -10,7 +10,7 @@ public sealed class BalancedBracketSelectors(StringList balancedBracketScopes, S
 {
     private readonly PooledDelegates _balancedBracketScopesDelegates = CreateBalancedBracketScopes(balancedBracketScopes);
     private readonly PooledDelegates _unbalancedBracketScopesDelegates = CreateUnbalancedBracketScopes(unbalancedBracketScopes);
-    private bool AllowAny { get; } = balancedBracketScopes.Any(x => x.Equals("*"));
+    private bool AllowAny { get; } = balancedBracketScopes.Any(x => x.Span is "*");
 
     private static PooledDelegates CreateBalancedBracketScopes(StringList balancedBracketScopes)
     {
@@ -18,7 +18,7 @@ public sealed class BalancedBracketSelectors(StringList balancedBracketScopes, S
 
         foreach (var selector in balancedBracketScopes)
         {
-            if ("*".Equals(selector))
+            if (selector.Span is "*")
             {
                 return [];
             }

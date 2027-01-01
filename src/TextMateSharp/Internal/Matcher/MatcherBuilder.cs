@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
+using TextMateSharp.Extensions;
 
 namespace TextMateSharp.Internal.Matcher;
 
@@ -10,7 +11,7 @@ internal sealed partial class MatcherBuilder<T>
     internal List<PriorityBasedMatcher<T>> Results { get; }
     private readonly Tokenizer _tokenizer;
     private readonly IMatchesName<T> _matchesName;
-    private string? _token;
+    private ReadOnlyMemory<char>? _token;
 
     internal MatcherBuilder(ReadOnlyMemory<char>? expression, IMatchesName<T>? matchesName)
     {
@@ -31,9 +32,9 @@ internal sealed partial class MatcherBuilder<T>
         {
             var priority = 0;
 
-            if (_token.Length == 2 && _token[1] == ':')
+            if (_token.Value.Span is [var side, ':'])
             {
-                switch (_token[0])
+                switch (side)
                 {
                     case 'R':
                         priority = 1;
@@ -49,7 +50,7 @@ internal sealed partial class MatcherBuilder<T>
             {
                 Results.Add(new PriorityBasedMatcher<T>(matcher, priority));
             }
-            if (!",".Equals(_token))
+            if (!TokenIs(","))
             {
                 break;
             }
@@ -66,7 +67,7 @@ internal sealed partial class MatcherBuilder<T>
         }
 
         // Fast path: single conjunction, no OR separators.
-        if (!"|".Equals(_token) && !",".Equals(_token))
+        if (!TokenIs("|") && !TokenIs(","))
         {
             return firstMatcher;
         }
@@ -77,12 +78,12 @@ internal sealed partial class MatcherBuilder<T>
         };
         while (true)
         {
-            if ("|".Equals(_token) || ",".Equals(_token))
+            if (TokenIs("|") || TokenIs(","))
             {
                 do
                 {
                     _token = _tokenizer.Next();
-                } while ("|".Equals(_token) || ",".Equals(_token)); // ignore subsequent
+                } while (TokenIs("|") || TokenIs(",")); // ignore subsequent
                 // commas
             }
             else
@@ -97,7 +98,7 @@ internal sealed partial class MatcherBuilder<T>
             }
 
             matchers.Add(matcher);
-            if (!"|".Equals(_token) && !",".Equals(_token))
+            if (!TokenIs("|") && !TokenIs(","))
             {
                 break;
             }
@@ -164,7 +165,7 @@ internal sealed partial class MatcherBuilder<T>
 
     private Func<T, bool>? ParseOperand()
     {
-        if ("-".Equals(_token))
+        if (TokenIs("-"))
         {
             _token = _tokenizer.Next();
             var expressionToNegate = ParseOperand();
@@ -177,11 +178,11 @@ internal sealed partial class MatcherBuilder<T>
                 return !expressionToNegate.Invoke(matcherInput);
             };
         }
-        if ("(".Equals(_token))
+        if (TokenIs("("))
         {
             _token = _tokenizer.Next();
             var expressionInParents = ParseInnerExpression();
-            if (")".Equals(_token))
+            if (TokenIs(")"))
             {
                 _token = _tokenizer.Next();
             }
@@ -189,16 +190,18 @@ internal sealed partial class MatcherBuilder<T>
         }
         if (IsIdentifier(_token))
         {
-            var identifiers = new List<string>();
+            var identifiers = new List<ReadOnlyMemory<char>>();
             do
             {
-                identifiers.Add(_token);
+                identifiers.Add(_token.Value);
                 _token = _tokenizer.Next();
             } while (_token != null && IsIdentifier(_token));
             return matcherInput => _matchesName.Match(identifiers, matcherInput);
         }
         return null;
     }
+
+    private bool TokenIs(string value) => _token is { } token && token.Span.SequenceEqual(value);
 
     private static bool IsIdentifier([NotNullWhen(true)] ReadOnlyMemory<char>? token)
     {
@@ -212,9 +215,8 @@ internal sealed partial class MatcherBuilder<T>
          * Aprox. 10% faster than:
          * token.chars().allMatch(ch -> ... )
          */
-        for (var i = 0; i < token.Length; i++)
+        foreach (var ch in token.Value.Span)
         {
-            var ch = token[i];
             if (ch == '.' || ch == ':' || ch == '_'
                 || ch is >= 'a' and <= 'z'
                 || ch is >= 'A' and <= 'Z'
@@ -229,23 +231,21 @@ internal sealed partial class MatcherBuilder<T>
     {
         private static readonly Regex REGEXP = TokenMatcher();
         private readonly ReadOnlyMemory<char> _input = input ?? throw new ArgumentNullException(nameof(input));
-        private Match? _currentMatch;
+        private int _position;
 
-        public string? Next()
+        public ReadOnlyMemory<char>? Next()
         {
-            if (_currentMatch == null)
+            var matches = REGEXP.EnumerateMatches(_input.Span, _position);
+
+            if (!matches.MoveNext())
             {
-                _currentMatch = REGEXP.Match(_input);
-            }
-            else
-            {
-                _currentMatch = _currentMatch.NextMatch();
+                _position = _input.Length;
+                return null;
             }
 
-            if (_currentMatch.Success)
-                return _currentMatch.Value;
-
-            return null;
+            var match = matches.Current;
+            _position = match.Index + match.Length;
+            return _input.Slice(match.Index, match.Length);
         }
 
         [GeneratedRegex(@"([LR]:|[\w\.:][\w\.:\-]*|[\,\|\-\(\)])")]

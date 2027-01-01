@@ -14,20 +14,20 @@ public interface IRawRule
 
     ReadOnlyMemory<char>? Name { get; set; }
 
-    string? ContentName { get; }
+    ReadOnlyMemory<char>? ContentName { get; }
 
-    string? Match { get; }
+    ReadOnlyMemory<char>? Match { get; }
 
     IRawCaptures? Captures { get; }
 
-    string? Begin { get; }
+    ReadOnlyMemory<char>? Begin { get; }
 
     [DisallowNull]
     IRawCaptures? BeginCaptures { get; set; }
 
-    string? End { get; }
+    ReadOnlyMemory<char>? End { get; }
 
-    string? While { get; }
+    ReadOnlyMemory<char>? While { get; }
 
     IRawCaptures? EndCaptures { get; }
 

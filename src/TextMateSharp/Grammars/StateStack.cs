@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using System.Text;
+using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Grammars;
 using TextMateSharp.Internal.Rules;
 
@@ -10,7 +11,7 @@ public interface IStateStack
 {
     int Depth { get; }
     RuleId RuleId { get; }
-    string? EndRule { get; }
+    ReadOnlyMemory<char>? EndRule { get; }
     IStateStack? RuleStack { get; set; }
 }
 
@@ -30,7 +31,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     public StateStack? Parent { get; }
     public int Depth { get; }
     public RuleId RuleId { get; }
-    public string? EndRule { get; }
+    public ReadOnlyMemory<char>? EndRule { get; }
     public IStateStack? RuleStack { get; set; }
     internal AttributedScopeStack NameScopesList { get; }
     internal AttributedScopeStack ContentNameScopesList { get; }
@@ -49,7 +50,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         int enterPos,
         int anchorPos,
         bool beginRuleCapturedEOL,
-        string? endRule,
+        ReadOnlyMemory<char>? endRule,
         AttributedScopeStack nameScopesList,
         AttributedScopeStack contentNameScopesList)
     {
@@ -84,9 +85,9 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
                 // End of list reached only for one
                 return false;
             }
-            // Use object.Equals for null-safe value equality on EndRule,
+            // Null-safe text equality on EndRule,
             // matching Java upstreams Objects.equals() semantics
-            if (a.Depth != b.Depth || !a.RuleId.Equals(b.RuleId) || !Equals(a.EndRule, b.EndRule))
+            if (a.Depth != b.Depth || !a.RuleId.Equals(b.RuleId) || !a.EndRule.ContentEquals(b.EndRule))
             {
                 return false;
             }
@@ -206,7 +207,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     private static int ComputeHashCode(
         StateStack? parent,
         RuleId ruleId,
-        string? endRule,
+        ReadOnlyMemory<char>? endRule,
         int depth,
         AttributedScopeStack contentNameScopesList)
     {
@@ -215,7 +216,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         {
             var hash = parent?._hashCode ?? 0;
             hash = hash * primeFactor + contentNameScopesList.GetHashCode();
-            hash = hash * primeFactor + (endRule?.GetHashCode() ?? 0);
+            hash = hash * primeFactor + (endRule is { } rule ? string.GetHashCode(rule.Span) : 0);
             hash = hash * primeFactor + ruleId.GetHashCode();
             return hash * primeFactor + depth;
         }
@@ -253,7 +254,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         int enterPos,
         int anchorPos,
         bool beginRuleCapturedEOL,
-        string? endRule,
+        ReadOnlyMemory<char>? endRule,
         AttributedScopeStack nameScopesList,
         AttributedScopeStack contentNameScopesList)
     {
@@ -322,9 +323,9 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
             contentNameScopesList);
     }
 
-    public StateStack WithEndRule(string endRule)
+    public StateStack WithEndRule(ReadOnlyMemory<char> endRule)
     {
-        if (EndRule != null && EndRule.Equals(endRule))
+        if (EndRule is { } current && current.ContentEquals(endRule))
         {
             return this;
         }

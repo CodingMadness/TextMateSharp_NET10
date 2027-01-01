@@ -49,9 +49,9 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         return target;
     }
 
-    public IRawRule? GetProp(string name)
+    public IRawRule? GetProp(ReadOnlySpan<char> name)
     {
-        return TryGetObject<IRawRule>(name);
+        return this.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var result) ? (IRawRule?)result : null;
     }
 
     [DisallowNull]
@@ -75,16 +75,15 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         set => this[ID] = value;
     }
 
-    [DisallowNull]
-    public string? Name
+    public ReadOnlyMemory<char>? Name
     {
-        get => TryGetObject<string>(NAME);
-        set => this[NAME] = value;
+        get => TryGetObject<string>(NAME)?.AsMemory();
+        set => this[NAME] = value?.ToString();
     }
 
-    public string? ContentName => TryGetObject<string>(CONTENT_NAME);
+    public ReadOnlyMemory<char>? ContentName => TryGetObject<string>(CONTENT_NAME)?.AsMemory();
 
-    public string? Match => TryGetObject<string>(MATCH);
+    public ReadOnlyMemory<char>? Match => TryGetObject<string>(MATCH)?.AsMemory();
 
     public IRawCaptures? Captures
     {
@@ -113,14 +112,14 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         }
     }
 
-    public string? Begin => TryGetObject<string>(BEGIN);
+    public ReadOnlyMemory<char>? Begin => TryGetObject<string>(BEGIN)?.AsMemory();
 
-    public string? While => TryGetObject<string>(WHILE);
+    public ReadOnlyMemory<char>? While => TryGetObject<string>(WHILE)?.AsMemory();
 
-    public string? Include
+    public ReadOnlyMemory<char>? Include
     {
-        get => TryGetObject<string>(INCLUDE);
-        set => this[INCLUDE] = value;
+        get => TryGetObject<string>(INCLUDE)?.AsMemory();
+        set => this[INCLUDE] = value?.ToString();
     }
 
     [DisallowNull]
@@ -134,7 +133,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         set => this[BEGIN_CAPTURES] = value;
     }
 
-    public string? End => TryGetObject<string>(END);
+    public ReadOnlyMemory<char>? End => TryGetObject<string>(END)?.AsMemory();
 
     public IRawCaptures? EndCaptures
     {
@@ -182,7 +181,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         }
     }
 
-    public string? InjectionSelector => TryGetObject<string>(INJECTION_SELECTOR);
+    public ReadOnlyMemory<char>? InjectionSelector => TryGetObject<string>(INJECTION_SELECTOR)?.AsMemory();
 
     [DisallowNull]
     public IRawRepository? Repository
@@ -202,7 +201,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         set => this[APPLY_END_PATTERN_LAST] = value;
     }
 
-    public string? ScopeName => TryGetObject<string>(SCOPE_NAME);
+    public ReadOnlyMemory<char>? ScopeName => TryGetObject<string>(SCOPE_NAME)?.AsMemory();
 
     public Lazy<StringBuilder>? FileTypes
     {
@@ -235,11 +234,11 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         }
     }
     
-    public string? FirstLineMatch => TryGetObject<string>(FIRST_LINE_MATCH);
+    public ReadOnlyMemory<char>? FirstLineMatch => TryGetObject<string>(FIRST_LINE_MATCH)?.AsMemory();
 
-    public IRawRule? GetCapture(string captureId)
+    public IRawRule? GetCapture(ReadOnlyMemory<char> captureId)
     {
-        return GetProp(captureId);
+        return GetProp(captureId.Span);
     }
 
     public IRawGrammar Clone()
@@ -276,9 +275,10 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         }
     }
 
-    IEnumerator<string> IEnumerable<string>.GetEnumerator()
+    IEnumerator<ReadOnlyMemory<char>> IEnumerable<ReadOnlyMemory<char>>.GetEnumerator()
     {
-        return Keys.GetEnumerator();
+        foreach (string key in Keys)
+            yield return key.AsMemory();
     }
 
     private static Dictionary<string, T> ConvertToDictionary<T>(Raw raw)

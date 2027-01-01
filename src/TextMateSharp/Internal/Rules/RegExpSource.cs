@@ -20,13 +20,13 @@ internal sealed class RegExpSource
     private RegExpSourceAnchorCache? _anchorCache;
     private ReadOnlyMemory<char> _source;
 
-    internal RegExpSource(ReadOnlyMemory<char>  regExpSource, RuleId ruleId) :
+    internal RegExpSource(ReadOnlyMemory<char> regExpSource, RuleId ruleId) :
         this(regExpSource, ruleId, true)
     {
         
     }
 
-    internal RegExpSource(ReadOnlyMemory<char>  regExpSource, RuleId ruleId, bool handleAnchors)
+    internal RegExpSource(ReadOnlyMemory<char> regExpSource, RuleId ruleId, bool handleAnchors)
     {
         if (handleAnchors)
         {
@@ -44,7 +44,7 @@ internal sealed class RegExpSource
         }
 
         RuleId = ruleId;
-        _hasBackReferences = HAS_BACK_REFERENCES.Match(_source).Success;
+        _hasBackReferences = HAS_BACK_REFERENCES.IsMatch(_source.Span);
     }
 
     internal RegExpSource Clone()
@@ -102,43 +102,42 @@ internal sealed class RegExpSource
         }
     }
 
-    internal string ResolveBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
+    internal ReadOnlyMemory<char> ResolveBackReferences(ReadOnlyMemory<char> lineText, IList<OnigCaptureIndex> captureIndices)
     {
-        var capturedValues = new List<string>(captureIndices.Length);
+        var capturedValues = new List<ReadOnlyMemory<char>>(captureIndices.Count);
 
         try
         {
-            for (var i = 0; i < captureIndices.Length; i++)
+            for (var i = 0; i < captureIndices.Count; i++)
             {
                 var captureIndex = captureIndices[i];
-                capturedValues.Add(lineText.SubstringAtIndexes(
+                capturedValues.Add(lineText.SliceAtIndexes(
                     captureIndex.Start,
                     captureIndex.End));
             }
 
-            return BACK_REFERENCING_END.Replace(_source, m =>
+            return BACK_REFERENCING_END.Replace(_source.ToString(), m =>
             {
                 try
                 {
-                    var value = m.Value;
-                    var index = int.Parse(m.Value.SubstringAtIndexes(1, value.Length));
-                    return EscapeRegExpCharacters(capturedValues.Count > index ? capturedValues[index] : "");
+                    var index = int.Parse(m.ValueSpan[1..]);
+                    return EscapeRegExpCharacters(capturedValues.Count > index ? capturedValues[index].Span : []);
                 }
                 catch (Exception)
                 {
                     return "";
                 }
-            });
+            }).AsMemory();
         }
         catch (Exception ex)
         {
             Debug.WriteLine(ex.Message);
         }
 
-        return lineText.Span.ToString();
+        return lineText;
     }
 
-    private static string EscapeRegExpCharacters(string value)
+    private static string EscapeRegExpCharacters(ReadOnlySpan<char> value)
     {
         var valueLen = value.Length;
         var sb = new StringBuilder(valueLen);
@@ -198,7 +197,7 @@ internal sealed class RegExpSource
 
     private RegExpSourceAnchorCache BuildAnchorCache()
     {
-        var source = _source;
+        var source = _source.Span;
         var sourceLen = source.Length;
 
         var A0_G0_result = new StringBuilder(sourceLen);
@@ -251,13 +250,13 @@ internal sealed class RegExpSource
         }
 
         return new RegExpSourceAnchorCache(
-            A0_G0_result.ToString(),
-            A0_G1_result.ToString(),
-            A1_G0_result.ToString(),
-            A1_G1_result.ToString());
+            A0_G0_result.ToString().AsMemory(),
+            A0_G1_result.ToString().AsMemory(),
+            A1_G0_result.ToString().AsMemory(),
+            A1_G1_result.ToString().AsMemory());
     }
 
-    internal ReadOnlyMemory<char>  ResolveAnchors(bool allowA, bool allowG)
+    internal ReadOnlyMemory<char> ResolveAnchors(bool allowA, bool allowG)
     {
         // Built exactly when the source has an anchor
         if (_anchorCache is null)
@@ -282,12 +281,12 @@ internal sealed class RegExpSource
         return _hasAnchor;
     }
 
-    internal ReadOnlyMemory<char>  Source
+    internal ReadOnlyMemory<char> Source
     {
         get => _source;
         set
         {
-            if (_source.Equals(value))
+            if (_source.ContentEquals(value))
             {
                 return;
             }

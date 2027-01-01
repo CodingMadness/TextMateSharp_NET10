@@ -90,15 +90,15 @@ public class OnigScanner
     private readonly OnigurumaScanner _scanner;
     // The first invalid regex and its source, or -1.
     private readonly int _invalidIndex = -1;
-    private readonly string? _invalidSource;
+    private readonly ReadOnlyMemory<char> _invalidSource;
 
-    public OnigScanner(string[] regexps) : this(regexps, null, null)
+    public OnigScanner(ReadOnlyMemory<char>[] regexps) : this(regexps, null, null)
     {
     }
 
     // A scanner whose patterns come from cache, and go into it once parsed, where cacheable says so (all of them
     // when cacheable is null). No cache parses every pattern.
-    internal OnigScanner(string[] regexps, bool[]? cacheable, OnigPatternCache? cache)
+    internal OnigScanner(ReadOnlyMemory<char>[] regexps, bool[]? cacheable, OnigPatternCache? cache)
     {
         var patterns = new OnigurumaPattern[regexps.Length];
         for (var i = 0; i < regexps.Length; i++)
@@ -113,7 +113,7 @@ public class OnigScanner
 
             if (!isCached)
             {
-                if (!OnigurumaPattern.TryParse(Preprocess(regexps[i]), RegexProfiles.OnigurumaTextMate, out pattern, out _, Options))
+                if (!OnigurumaPattern.TryParse(Preprocess(regexps[i]).Span, RegexProfiles.OnigurumaTextMate, out pattern, out _, Options))
                 {
                     pattern = null;
                 }
@@ -136,11 +136,6 @@ public class OnigScanner
         }
 
         _scanner = new OnigurumaScanner(patterns);
-    }
-
-    public IOnigNextMatchResult? FindNextMatchSync(string source, in int charOffset)
-    {
-        return FindNextMatchSync(source.AsMemory(), charOffset);
     }
 
     public IOnigNextMatchResult? FindNextMatchSync(ReadOnlyMemory<char> source, in int charOffset)
@@ -195,11 +190,12 @@ public class OnigScanner
 
     // Onigwrap's UnicodeCharEscape: \x followed by 2 to 8 hex digits becomes \x{...} (Oniguruma reads \xHH as an
     // encoded byte, which is not a UTF-16 character), whatever precedes the backslash; \x{7fffffff} is clamped.
-    internal static string Preprocess(string pattern)
+    internal static ReadOnlyMemory<char> Preprocess(ReadOnlyMemory<char> source)
     {
-        if (pattern.IndexOf("\\x", StringComparison.Ordinal) < 0)
+        var pattern = source.Span;
+        if (pattern.IndexOf("\\x") < 0)
         {
-            return pattern;
+            return source;
         }
 
         var builder = new StringBuilder(pattern.Length + 8);
@@ -216,7 +212,7 @@ public class OnigScanner
 
                 if (digits >= 2)
                 {
-                    builder.Append("\\x{").Append(pattern, i + 2, digits).Append('}');
+                    builder.Append("\\x{").Append(pattern.Slice(i + 2, digits)).Append('}');
                     i += 2 + digits;
                     continue;
                 }
@@ -226,7 +222,7 @@ public class OnigScanner
             i++;
         }
 
-        return builder.ToString().Replace("\\x{7fffffff}", "\\x{7ffff}");
+        return builder.ToString().Replace("\\x{7fffffff}", "\\x{7ffff}").AsMemory();
     }
 
     private static bool IsHex(char c) => c is >= '0' and <= '9' || c is >= 'a' and <= 'f' || c is >= 'A' and <= 'F';
