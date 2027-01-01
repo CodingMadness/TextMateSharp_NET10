@@ -6,19 +6,7 @@ namespace TextMateSharp.Extensions;
 
 public static class Extension
 {
-    extension<T>(ReadOnlyMemory<T> memory)
-    {
-        public ReadOnlyMemory<T> SliceRange(int start, int end)
-        {
-            ArgumentOutOfRangeException.ThrowIfNegative(start);
-            ArgumentOutOfRangeException.ThrowIfGreaterThan(end, memory.Length);
-            return start > end
-                ? throw new ArgumentOutOfRangeException(nameof(start))
-                : memory[start..end];
-        }
-    }
-
-    // ReadOnlyMemory<char>.Equals compares the reference and the range, not the text: these compare the text, ordinally
+       // ReadOnlyMemory<char>.Equals compares the reference and the range, not the text: these compare the text, ordinally
     extension(ReadOnlyMemory<char> memory)
     {
         // public bool ContentEquals(ReadOnlyMemory<char> other) => memory.Span.SequenceEqual(other.Span);

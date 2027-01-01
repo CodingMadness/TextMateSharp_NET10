@@ -460,7 +460,8 @@ internal sealed class LineTokenizer
 
                 TokenizeLine(grammarBase,
                     lineText[..captureIndex.End],
-                    isFirstLine && captureIndex.Start == 0, captureIndex.Start, stackClone, LineTokenBuilder, false, TimeSpan.MaxValue);
+                    isFirstLine && captureIndex.Start == 0, captureIndex.Start, 
+                    stackClone, LineTokenBuilder, false, TimeSpan.MaxValue);
                 continue;
             }
 
