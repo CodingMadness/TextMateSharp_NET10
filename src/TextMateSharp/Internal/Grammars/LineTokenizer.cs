@@ -460,8 +460,9 @@ internal sealed class LineTokenizer
                     contentNameScopesList);
 
                 TokenizeLine(grammarBase,
-                    lineText.SliceAtIndexes(0, captureIndex.End),
-                    isFirstLine && captureIndex.Start == 0, captureIndex.Start, stackClone, LineTokenBuilder, false, TimeSpan.MaxValue);
+                    lineText[..captureIndex.End],
+                    isFirstLine && captureIndex.Start == 0, captureIndex.Start, 
+                    stackClone, LineTokenBuilder, false, TimeSpan.MaxValue);
                 continue;
             }
 

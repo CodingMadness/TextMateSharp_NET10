@@ -17,7 +17,7 @@ public sealed class BeginWhileRule : Rule
     private RegExpSourceList? _cachedCompiledPatterns;
     private RegExpSourceList? _cachedCompiledWhilePatterns;
 
-    internal BeginWhileRule(RuleId id, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName, ReadOnlyMemory<char> begin,
+    internal BeginWhileRule(RuleId id, string name, ReadOnlyMemory<char> contentName, ReadOnlyMemory<char> begin,
         List<CaptureRule?> beginCaptures, ReadOnlyMemory<char> whileStr, List<CaptureRule?> whileCaptures,
         CompilePatternsResult patterns) : base(id, name, contentName)
     {
