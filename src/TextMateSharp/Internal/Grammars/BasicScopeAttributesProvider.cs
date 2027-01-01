@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
+using DotNext;
+using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Utils;
 using TextMateSharp.Themes;
 
@@ -10,6 +13,7 @@ namespace TextMateSharp.Internal.Grammars;
 internal sealed partial class BasicScopeAttributesProvider
 {
     private static readonly Regex STANDARD_TOKEN_TYPE_REGEXP = StandardTokenTypeRegex();
+    private static readonly StringBuilder RegexBuilder = new(1024);
 
     private readonly int _initialLanguage;
     private readonly IThemeProvider _themeProvider;
@@ -21,10 +25,7 @@ internal sealed partial class BasicScopeAttributesProvider
     {
         _initialLanguage = initialLanguage;
         _themeProvider = themeProvider;
-        DefaultAttributes = new BasicScopeAttributes(
-            _initialLanguage,
-            OptionalStandardTokenType.NotSet,
-            [_themeProvider.Defaults]);
+        DefaultAttributes = new BasicScopeAttributes(_initialLanguage, OptionalStandardTokenType.NotSet, [_themeProvider.Defaults]);
 
         // embeddedLanguages handling
         _embeddedLanguages = [];
@@ -39,24 +40,25 @@ internal sealed partial class BasicScopeAttributesProvider
             }
         }
 
-        // create the regex
-        var escapedScopes = _embeddedLanguages.Keys.Select(scope => RegexSource.EscapeRegExpCharacters(scope.AsMemory())).ToList();
+        RegexBuilder.Append("^((");
 
-        if (escapedScopes.Count == 0)
+        foreach (var scope in _embeddedLanguages.Keys)
         {
-            // no Scopes registered
-            _embeddedLanguagesRegex = null;
+            RegexSource.AppendEscapeRegExpCharacters(scope.AsMemory(), RegexBuilder);
+
+            if (RegexBuilder.Length == 0)
+                return;
         }
-        else
-        {
-            var reversedScopes = new List<ReadOnlyMemory<char>>(escapedScopes);
-            reversedScopes.Sort((a, b) => a.Span.SequenceCompareTo(b.Span));
-            reversedScopes.Reverse();
-            _embeddedLanguagesRegex = new Regex(
-                "^((" +
-                string.Join(")|(", reversedScopes) +
-                "))(?=$|\\.)");
-        }
+
+        RegexBuilder.Append("))(?=$|\\.)");
+
+
+        var mutableSpan = RegexBuilder.AsSpan();
+        mutableSpan.Sort();
+        mutableSpan.Reverse();
+
+        _embeddedLanguagesRegex = new Regex(RegexBuilder.ToString());
+        RegexBuilder.Clear();
     }
 
     public void OnThemeChanged()

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using DotNext;
 using DotNext.Buffers;
 using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Oniguruma;
@@ -12,8 +13,9 @@ namespace TextMateSharp.Internal.Utils;
 public static partial class RegexSource
 {
     private static readonly Regex CAPTURING_REGEX_SOURCE = CAPTURING_MATCHER();
+    // private static readonly StringBuilder _EscapeRegExpCharactersBuilder = new();
 
-    public static StringBuilder EscapeRegExpCharacters(ReadOnlyMemory<char> value)
+    public static void AppendEscapeRegExpCharacters(ReadOnlyMemory<char> value, scoped in StringBuilder escapeRegExpCharactersBuilder)
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new ArgumentNullException(nameof(value));
@@ -22,49 +24,24 @@ public static partial class RegexSource
 
         if (valueLen == 0)
         {
-            return new();
+            return;
         }
 
-        var sb = new StringBuilder(valueLen);
+        // _EscapeRegExpCharactersBuilder.Capacity = valueLen;
         var span = value.Span;
+        Span<char> symbols = ['-', '\\', '{', '*', '+', '?', '|', '^', '$', '.', ',', '[', ']', '(', ')', '#'];
 
         for (var i = 0; i < valueLen; i++)
         {
             var ch = span[i];
 
-            switch (ch)
+            if (symbols.Contains(ch))
             {
-                case '-':
-                case '\\':
-                case '{':
-                case '}':
-                case '*':
-                case '+':
-                case '?':
-                case '|':
-                case '^':
-                case '$':
-                case '.':
-                case ',':
-                case '[':
-                case ']':
-                case '(':
-                case ')':
-                case '#':
-                    /* escaping white space chars is actually not necessary:
-                    case ' ':
-                    case '\t':
-                    case '\n':
-                    case '\f':
-                    case '\r':
-                    case 0x0B: // vertical tab \v
-                    */
-                    sb.Append('\\');
-                    break;
+                escapeRegExpCharactersBuilder.Append('\\');
             }
-            sb.Append(ch);
+
+            escapeRegExpCharactersBuilder.Append(ch);
         }
-        return sb;
     }
 
     public static bool HasCaptures(ReadOnlyMemory<char> regexSource)

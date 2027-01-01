@@ -1,12 +1,15 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
+using System.Text;
 using DotNext;
+using DotNext.Buffers;
 
 namespace TextMateSharp.Extensions;
 
 public static class Extension
 {
-       // ReadOnlyMemory<char>.Equals compares the reference and the range, not the text: these compare the text, ordinally
+    // ReadOnlyMemory<char>.Equals compares the reference and the range, not the text: these compare the text, ordinally
     extension(ReadOnlyMemory<char> memory)
     {
         // public bool ContentEquals(ReadOnlyMemory<char> other) => memory.Span.SequenceEqual(other.Span);
@@ -35,6 +38,21 @@ public static class Extension
         }
 
         public bool ContainsContent(ReadOnlyMemory<char> value) => list.IndexOfContent(value) >= 0;
+    }
+
+    extension(StringBuilder sb)
+    {
+        public Span<char> AsSpan()
+        {
+            Span<char> mutableSpan = [];
+
+            foreach (var chunk in sb.GetChunks())
+            {
+                var span = chunk.Span;
+                mutableSpan = MemoryMarshal.CreateSpan(ref MemoryMarshal.GetReference(span), span.Length);
+            }
+            return mutableSpan;
+        }
     }
 
     extension(string)
