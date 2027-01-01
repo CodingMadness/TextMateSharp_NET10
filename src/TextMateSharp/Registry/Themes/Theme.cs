@@ -2,9 +2,10 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using TextMateSharp.Extensions;
-using TextMateSharp.Internal.Utils;
 using TextMateSharp.Registry;
 
 namespace TextMateSharp.Themes;
@@ -17,9 +18,7 @@ public class Theme
     private readonly Dictionary<string, string> _guiColorDictionary;
     private ReadOnlyDictionary<string, string>? _cachedGuiColorDictionary;
 
-    public static Theme CreateFromRawTheme(
-        IRawTheme source,
-        IRegistryOptions registryOptions)
+    public static Theme CreateFromRawTheme(IRawTheme source, IRegistryOptions registryOptions)
     {
         var colorMap = new ColorMap();
         var guiColorsDictionary = new Dictionary<string, string>();
@@ -37,6 +36,7 @@ public class Theme
         var themeIncludes = new List<IRawTheme>();
         var followedIncludes = new HashSet<string>(StringComparer.Ordinal);
         var current = source;
+
         while (true)
         {
             var includeName = current.Include;
@@ -132,18 +132,25 @@ internal class ParsedTheme
     private readonly ThemeTrieElement _root;
 
     private readonly ConcurrentDictionary<string /* scopeName */, List<ThemeTrieElementRule>> _cachedMatchRoot;
+
     private const char SpaceChar = ' ';
+
+    static int CompareStringList(StringList? a, StringList? b) =>
+        ReferenceEquals(a, b) ? 0 : a is null ? -1 : b is null ? 1 :
+        CollectionsMarshal.AsSpan((List<string>)a).SequenceCompareTo(CollectionsMarshal.AsSpan((List<string>)b), StringComparer.Ordinal);
 
     // Static sort comparison to avoid delegate allocation per sort call
     private static readonly Comparison<ParsedThemeRule> _themeRuleComparison = (a, b) =>
     {
-        var r = StringUtils.StrCmp(a.Scope, b.Scope);
-        if (r != 0)
-            return r;
+        var result = a.Scope.ContentCompare(b.Scope);
 
-        r = StringUtils.StrArrCmp(a.ParentScopes, b.ParentScopes);
-        if (r != 0)
-            return r;
+        if (result != 0)
+            return result;
+
+        result = CompareStringList(a.ParentScopes, b.ParentScopes);
+
+        if (result != 0)
+            return result;
 
         return a.Index.CompareTo(b.Index);
     };
@@ -163,25 +170,21 @@ internal class ParsedTheme
         return result;
     }
 
-    internal static void ParsedGuiColors(IRawTheme source, Dictionary<string, string> colorDictionary)
+    internal static void ParsedGuiColors(IRawTheme source, IDictionary<string, string> colorDictionary)
     {
         var colors = source.GuiColors;
+
         if (colors == null)
-        {
             return;
-        }
-        foreach (var kvp in colors)
+
+        // Like VS Code, leave out a value that isn't a string        
+        foreach (var kvp in colors.Where(kvp => kvp.Value is string color))
         {
-            // Like VS Code, leave out a value that isn't a string
-            if (kvp.Value is string color)
-            {
-                colorDictionary[kvp.Key] = color;
-            }
+            colorDictionary[kvp.Key] = ((string?)kvp.Value)!;
         }
     }
 
-
-    internal static List<ParsedThemeRule> ParseInclude(
+    internal static IList<ParsedThemeRule> ParseInclude(
         IRawTheme source,
         IRegistryOptions registryOptions,
         out IRawTheme? themeInclude)
@@ -204,12 +207,13 @@ internal class ParsedTheme
 
     private static void LookupThemeRules(
         ICollection<IRawThemeSetting>? settings,
-        List<ParsedThemeRule> parsedThemeRules)
+        IList<ParsedThemeRule> parsedThemeRules)
     {
         if (settings == null)
             return;
 
         var i = 0;
+
         foreach (var entry in settings)
         {
             var setting = entry.Setting;
@@ -268,7 +272,7 @@ internal class ParsedTheme
             {
                 // A loop avoids LINQ's OfType<string>() iterator/IEnumerable allocation.
                 // An entry that isn't a string is left out.
-                scopes = new List<ReadOnlyMemory<char>>(scopeList.Count);
+                scopes = [with(scopeList.Count)];
                 for (var k = 0; k < scopeList.Count; k++)
                 {
                     if (scopeList[k] is string scopeEntry)
@@ -292,13 +296,13 @@ internal class ParsedTheme
             }
 
             ReadOnlyMemory<char>? foreground = null;
-            if (setting.Foreground is { } fgStr && StringUtils.IsValidHexColor(fgStr))
+            if (setting.Foreground is { } fgStr && fgStr.IsHex())
             {
                 foreground = fgStr;
             }
 
             ReadOnlyMemory<char>? background = null;
-            if (setting.Background is { } bgStr && StringUtils.IsValidHexColor(bgStr))
+            if (setting.Background is { } bgStr && bgStr.IsHex())
             {
                 background = bgStr;
             }
