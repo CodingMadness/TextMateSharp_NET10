@@ -4,7 +4,6 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using DotNext;
-using DotNext.Buffers;
 using TextMateSharp.Grammars;
 using TextMateSharp.Themes;
 
@@ -166,46 +165,16 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         }
     }
 
-    private static bool MatchesScope(ReadOnlyMemory<char> scope, ReadOnlyMemory<char> selector)
-    {
-        var selectorLen = selector.Length;
-        var scopeLen = scope.Length;
-
-        if (scopeLen == selectorLen)
-            return ReadOnlyMemory<char>.Equals(scope, selector, StringComparison.Ordinal);
-
-        // Scope must be longer than selector and have a '.' immediately after the selector prefix
-        if (scopeLen > selectorLen && scope[selectorLen] == '.')
-            return ReadOnlyMemory<char>.CompareOrdinal(scope, 0, selector, 0, selectorLen) == 0;
-
-        return false;
-    }
+    private static bool MatchesScope(ReadOnlySpan<char> scope, ReadOnlySpan<char> selector) =>
+        scope.StartsWith(selector) && (scope.Length == selector.Length || scope[selector.Length] == '.');
 
     private static bool Matches(AttributedScopeStack? target, IList<ReadOnlyMemory<char>>? parentScopes)
     {
-        if (parentScopes is null || parentScopes.Count == 0)
-        {
-            return true;
-        }
+        if (parentScopes is not { Count: > 0 }) return true;
 
-        var len = parentScopes.Count;
-        var index = 0;
-        var selector = parentScopes[index];
-
-        // Use ReferenceEquals to bypass overloaded != operator for performance
-        while (target is not null)
-        {
-            if (MatchesScope(target.ScopePath, selector))
-            {
-                index++;
-                if (index == len)
-                {
-                    return true;
-                }
-                selector = parentScopes[index];
-            }
-            target = target.Parent;
-        }
+        for (int i = 0; target is not null; target = target.Parent)
+            if (MatchesScope(target.ScopePath.Span, parentScopes[0].Span) && ++i == parentScopes.Count)
+                return true;
 
         return false;
     }
@@ -218,7 +187,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
 
         // Find the first themeData that matches
         var themeDataList = basicScopeAttributes.ThemeData;
-        
+
         foreach (var themeData in themeDataList)
         {
             if (Matches(scopesList, themeData.parentScopes))
@@ -242,24 +211,24 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
 
     private static AttributedScopeStack Push(AttributedScopeStack target, GrammarBase grammarBase, ReadOnlyMemory<char> scopePath)
     {
-        var remaining = scopePath.Span;
-
+        var remaining = scopePath;
+        var remainSpan = remaining.Span;
         // Use while(true) instead of while(remaining.Width > 0) to match
         // StringSplitOptions.None behavior: if the ReadOnlyMemory<char> ends with a space, the final
         // slice produces an empty span, and we must still push that empty segment
         // (e.g. "a b " => push "a", "b", "")
         while (true)
         {
-            var spaceIndex = remaining.IndexOf(' ');
-            
+            var spaceIndex = remainSpan.IndexOf(' ');
+
             if (spaceIndex < 0)
             {
                 target = PushSingleScope(target, grammarBase, GetScopeSlice(scopePath, remaining));
                 break;
             }
 
-            target = PushSingleScope(target, grammarBase, GetScopeSlice(scopePath, remaining.Slice(0, spaceIndex)));
-            remaining = remaining.Slice(spaceIndex + 1);
+            target = PushSingleScope(target, grammarBase, GetScopeSlice(scopePath, remaining[..spaceIndex]));
+            remaining = remaining[(spaceIndex + 1)..];
         }
         return target;
     }
@@ -277,7 +246,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
     private static AttributedScopeStack PushSingleScope(AttributedScopeStack target, GrammarBase grammarBase, ReadOnlyMemory<char> scope)
     {
         var rawMetadata = grammarBase.GetMetadataForScope(scope);
-        
+
         // The child for a Scope depends only on this node and the Scope's attributes, which the grammarBase caches
         // until a theme change replaces them: reuse it while they are the same object. Nodes are pushed under the
         // tokenizing grammarBase's lock.
@@ -289,7 +258,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
 
         var metadata = MergeAttributes(target.TokenAttributes, target, rawMetadata);
         var child = new AttributedScopeStack(target, scope, metadata);
-        (target._children ??= new(StringComparer.Ordinal))[scope] = (rawMetadata, child);
+        (target._children ??= [with(1)])[scope] = (rawMetadata, child);
         return child;
     }
 
@@ -299,7 +268,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
         {
             return this;
         }
-        
+
         ArgumentNullException.ThrowIfNull(grammarBase);
 
         return scopePath.Span.Contains(' ') ?

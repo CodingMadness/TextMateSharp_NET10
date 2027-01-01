@@ -1,17 +1,18 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
-using PooledDelegates = DotNext.Buffers.PoolingArrayBufferWriter<System.Func<System.Collections.Generic.IList<string>, bool>>;
+using PooledDelegates = DotNext.Buffers.PoolingArrayBufferWriter<System.Func<System.Collections.Generic.IList<System.ReadOnlyMemory<char>>, bool>>;
 
 namespace TextMateSharp.Internal.Grammars;
 
-public sealed class BalancedBracketSelectors(IList<string> balancedBracketScopes, IList<string> unbalancedBracketScopes)
+public sealed class BalancedBracketSelectors(IList<ReadOnlyMemory<char>> balancedBracketScopes, IList<ReadOnlyMemory<char>> unbalancedBracketScopes)
 {
     private readonly PooledDelegates _balancedBracketScopesDelegates = CreateBalancedBracketScopes(balancedBracketScopes);
     private readonly PooledDelegates _unbalancedBracketScopesDelegates = CreateUnbalancedBracketScopes(unbalancedBracketScopes);
     private bool AllowAny { get; } = balancedBracketScopes.Any(x => x.Equals("*"));
 
-    private static PooledDelegates CreateBalancedBracketScopes(IList<string> balancedBracketScopes)
+    private static PooledDelegates CreateBalancedBracketScopes(IList<ReadOnlyMemory<char>> balancedBracketScopes)
     {
         PooledDelegates predicateBuffer = new();
 
@@ -34,7 +35,7 @@ public sealed class BalancedBracketSelectors(IList<string> balancedBracketScopes
         return predicateBuffer;
     }
 
-    private static PooledDelegates CreateUnbalancedBracketScopes(IList<string> unbalancedBracketScopes)
+    private static PooledDelegates CreateUnbalancedBracketScopes(IList<ReadOnlyMemory<char>> unbalancedBracketScopes)
     {
         PooledDelegates result = new();
 
@@ -57,7 +58,7 @@ public sealed class BalancedBracketSelectors(IList<string> balancedBracketScopes
 
     internal bool MatchesNever => !AllowAny && _balancedBracketScopesDelegates.WrittenCount == 0;
 
-    internal bool Match(List<string> scopes)
+    internal bool Match(IList<ReadOnlyMemory<char>> scopes)
     {
         foreach (var excluder in _unbalancedBracketScopesDelegates)
         {

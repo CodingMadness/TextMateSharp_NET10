@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace TextMateSharp.Themes;
@@ -5,15 +6,13 @@ namespace TextMateSharp.Themes;
 public class ThemeTrieElementRule(
     string? name,
     int scopeDepth,
-    List<string>? parentScopes,
+    IList<ReadOnlyMemory<char>>? parentScopes,
     FontStyle fontStyle,
     int foreground,
     int background)
 {
-    // _themeTrieElementRuleBrand: void;
-
     public int scopeDepth = scopeDepth;
-    public List<string>? parentScopes = parentScopes;
+    public IList<ReadOnlyMemory<char>>? parentScopes = parentScopes;
     public FontStyle fontStyle = fontStyle;
     public int foreground = foreground;
     public int background = background;
@@ -21,11 +20,10 @@ public class ThemeTrieElementRule(
 
     public ThemeTrieElementRule Clone()
     {
-        return new ThemeTrieElementRule(name, scopeDepth, parentScopes, fontStyle, foreground,
-            background);
+        return new ThemeTrieElementRule(name, scopeDepth, parentScopes, fontStyle, foreground, background);
     }
 
-    public static List<ThemeTrieElementRule> cloneArr(List<ThemeTrieElementRule> arr)
+    public static List<ThemeTrieElementRule> CloneArr(List<ThemeTrieElementRule> arr)
     {
         var r = new List<ThemeTrieElementRule>(arr.Count);
         for (int i = 0, len = arr.Count; i < len; i++)

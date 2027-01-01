@@ -138,7 +138,7 @@ public class ThemeTrieElement(
         else
         {
             child = new ThemeTrieElement(mainRule.Clone(),
-                ThemeTrieElementRule.cloneArr(rulesWithParentScopes));
+                ThemeTrieElementRule.CloneArr(rulesWithParentScopes));
             children[head] = child;
         }
 

@@ -24,8 +24,8 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
         0,
         false,
         null,
-        new AttributedScopeStack(null, "", 0),
-        new AttributedScopeStack(null, "", 0));
+        new AttributedScopeStack(null, ReadOnlyMemory<char>.Empty, 0),
+        new AttributedScopeStack(null, ReadOnlyMemory<char>.Empty, 0));
 
     public StateStack? Parent { get; }
     public int Depth { get; }
@@ -350,7 +350,7 @@ public sealed class StateStack : IStateStack, IEquatable<StateStack>, IEqualityO
     /// <exception cref="ArgumentNullException">Thrown when the other parameter is null.</exception>
     public bool HasSameRuleAs(StateStack other)
     {
-        if (other is null) throw new ArgumentNullException(nameof(other));
+        ArgumentNullException.ThrowIfNull(other);
 
         var el = this;
 
