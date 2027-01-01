@@ -24,7 +24,13 @@ public readonly record struct TokenizationResult<TToken>(
     IStateStack? RuleStack,
     bool? StoppedEarly) where TToken : IToken;
 
-public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) where TToken : IToken
+// What LineTokenizer needs of a builder, whichever kind of token it makes
+public interface ITokenBuilder
+{
+    void BuildTokensFromScopes(AttributedScopeStack scopesList, int endIndex);
+}
+
+public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) : ITokenBuilder where TToken : struct, IToken
 {
     protected int LastTokenEnd { get; set; }
     protected IList<TToken> Tokens { get; } = tokenCapacity is not null ? new List<TToken>((int)tokenCapacity) : [];
@@ -69,7 +75,7 @@ public sealed class BinaryTokenBuilder(int? tokenCapacity, IList<TokenTypeMatche
                     EncodedTokenAttributes.Define(
                         current,
                         0,
-                        tokenType.Type,
+                        tokenType.Typ,
                         null,
                         FontStyle.NotSet,
                         0,
@@ -119,7 +125,7 @@ public static class TokenBuilderFactory
     public static LineTokenBuilder<TToken> CreateTokenBuilder<TToken>
                                            (int lineLength, bool emitBinaryTokens,
                                            IList<TokenTypeMatcher>? matchers, BalancedBracketSelectors? balancedBracketSelectors)
-                                           where TToken : IToken
+                                           where TToken : struct, IToken
     {
         LineTokenBuilder<TToken>? tmp;
 

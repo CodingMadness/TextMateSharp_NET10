@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using TextMateSharp.Extensions;
+using TextMateSharp.Grammars;
 
 namespace TextMateSharp.Internal.Matcher;
 
@@ -30,17 +31,17 @@ internal sealed partial class MatcherBuilder<T>
 
         while (_token != null)
         {
-            var priority = 0;
+            var priority = InjectionPriority.Default;
 
             if (_token.Value.Span is [var side, ':'])
             {
                 switch (side)
                 {
                     case 'R':
-                        priority = 1;
+                        priority = InjectionPriority.R;
                         break;
                     case 'L':
-                        priority = -1;
+                        priority = InjectionPriority.L;
                         break;
                 }
                 _token = _tokenizer.Next();

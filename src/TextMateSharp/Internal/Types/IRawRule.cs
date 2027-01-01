@@ -34,7 +34,7 @@ public interface IRawRule
     IRawCaptures? WhileCaptures { get; }
 
     [DisallowNull]
-    ICollection<IRawRule>? Patterns { get; set; }
+    IList<IRawRule>? Patterns { get; set; }
 
     [DisallowNull]
     IRawRepository? Repository { get; set; }

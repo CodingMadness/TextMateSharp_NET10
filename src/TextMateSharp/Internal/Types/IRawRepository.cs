@@ -14,5 +14,5 @@ public interface IRawRepository
 
     IRawRule? Self { get; set; }
 
-    ICollection<IRawRule>? Patterns { get; }
+    IList<IRawRule>? Patterns { get; }
 }

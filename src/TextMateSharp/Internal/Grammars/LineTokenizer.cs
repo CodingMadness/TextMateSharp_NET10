@@ -21,7 +21,7 @@ internal sealed class LineTokenizer
     private bool _isFirstLine;
     private int _linePos;
     private StateStack _stack = null!;
-    private LineTokenBuilder<IToken>? _lineTokenBuilder = null;
+    private ITokenBuilder? _lineTokenBuilder = null;
     private int _anchorPosition = -1;
     private bool _stop;
     private int _lineLength;
@@ -32,7 +32,7 @@ internal sealed class LineTokenizer
 
     private void Init(GrammarBase grammarBase, ReadOnlyMemory<char> lineText,
                        bool isFirstLine, int linePos, StateStack stack,
-                       LineTokenBuilder<IToken> LineTokenBuilder)
+                       ITokenBuilder LineTokenBuilder)
     {
         _grammarBase = grammarBase;
         _lineText = lineText;
@@ -388,7 +388,7 @@ internal sealed class LineTokenizer
     }
 
     private void HandleCaptures(GrammarBase grammarBase, ReadOnlyMemory<char> lineText, bool isFirstLine, StateStack stack,
-                                LineTokenBuilder<IToken> LineTokenBuilder, IList<CaptureRule?> captures, IList<OnigCaptureIndex> captureIndices)
+                                ITokenBuilder LineTokenBuilder, IList<CaptureRule?> captures, IList<OnigCaptureIndex> captureIndices)
     {
         if (captures.Count == 0)
         {
@@ -495,7 +495,7 @@ internal sealed class LineTokenizer
      */
     private WhileCheckResult CheckWhileConditions(GrammarBase grammarBase, ReadOnlyMemory<char> lineText,
                                                   bool isFirstLine, int linePos,
-                                                  StateStack stack, LineTokenBuilder<IToken> LineTokenBuilder)
+                                                  StateStack stack, ITokenBuilder LineTokenBuilder)
     {
         var anchorPosition = stack.BeginRuleCapturedEOL ? 0 : -1;
         _whileRulesBuffer.Clear();
@@ -551,7 +551,7 @@ internal sealed class LineTokenizer
     }
 
     internal static TokenizeStringResult TokenizeLine(GrammarBase grammarBase, ReadOnlyMemory<char> lineText, bool isFirstLine,
-                                                      int linePos, StateStack stack, LineTokenBuilder<IToken> LineTokenBuilder,
+                                                      int linePos, StateStack stack, ITokenBuilder LineTokenBuilder,
                                                       bool checkWhileConditions, TimeSpan timeLimit)
     {
         var tokenizer = grammarBase.EnterTokenizer();

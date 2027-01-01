@@ -258,7 +258,7 @@ public sealed class AttributedScopeStack : IEquatable<AttributedScopeStack>, IEq
 
         var metadata = MergeAttributes(target.TokenAttributes, target, rawMetadata);
         var child = new AttributedScopeStack(target, scope, metadata);
-        (target._children ??= [with(1)])[scope.ToString()] = (rawMetadata, child);
+        (target._children ??= new(1))[scope.ToString()] = (rawMetadata, child);
         return child;
     }
 

@@ -97,8 +97,6 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
         List<TokenTypeMatcher> result =
         [
-            with(tokenTypes.Keys.Count),
-
             .. from selector in tokenTypes.Keys
             from matcher in Internal.Matcher.Matcher.CreateMatchers(selector.AsMemory())
             select new TokenTypeMatcher(tokenTypes[selector], matcher.Matcher)
@@ -171,7 +169,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
         LineText lineText,
         StateStack? prevState,
         bool emitBinaryTokens, TimeSpan timeLimit)
-        where TToken : IToken
+        where TToken : struct, IToken
     {
         var rootId = _rootId ??= CompileRootRule();
 

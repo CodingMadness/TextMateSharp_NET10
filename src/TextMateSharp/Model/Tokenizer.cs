@@ -30,7 +30,8 @@ public class Tokenizer(GrammarBase grammarBase) : ITokenizationSupport<ScopeToke
         if (maxLen > 0 && effectiveLine.Length > maxLen)
             effectiveLine = effectiveLine[..maxLen];
 
-        var (_, _, tmResultTokens, stateStack, _) = grammarBase.TokenizeScopeTokens(effectiveLine, freshState.RuleStack, timeLimit);
+        var (_, _, tmResultTokens, stateStack, _) = grammarBase.TokenizeScopeTokens(effectiveLine, freshState.RuleStack, timeLimit)
+            ?? throw new TMException("The root rule of the grammar has no name.");
         freshState.RuleStack = stateStack;
 
         // Create the result early and fill in the tokens later

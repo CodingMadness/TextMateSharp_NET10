@@ -8,15 +8,15 @@ namespace TextMateSharp.Internal.Themes;
 
 public class ThemeRaw : Dictionary<string, object?>, IRawTheme, IRawThemeSetting, IThemeSetting
 {
-    private static readonly string NAME = "Name";
+    private static readonly string NAME = "name";
     private static readonly string INCLUDE = "include";
     private static readonly string SETTINGS = "settings";
     private static readonly string COLORS = "colors";
     private static readonly string TOKEN_COLORS = "tokenColors";
-    private static readonly string SCOPE = "Scope";
-    private static readonly string FONT_STYLE = "FontStyle";
-    private static readonly string BACKGROUND = "Background";
-    private static readonly string FOREGROUND = "Foreground";
+    private static readonly string SCOPE = "scope";
+    private static readonly string FONT_STYLE = "fontStyle";
+    private static readonly string BACKGROUND = "background";
+    private static readonly string FOREGROUND = "foreground";
 
     public ReadOnlyMemory<char>? Name => TryGetObject<string>(NAME)?.AsMemory();
 

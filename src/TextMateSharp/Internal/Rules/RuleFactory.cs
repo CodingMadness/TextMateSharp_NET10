@@ -154,7 +154,7 @@ public static class RuleFactory
                     else if (include.Span is "$base" or "$self")
                     {
                         // Special include also found in `repository`
-                        patternId = (RuleId)GetCompiledRuleId(repository.GetProp(include.Span), helper, repository);
+                        patternId = GetCompiledRuleId(repository.GetProp(include.Span), helper, repository) ?? RuleId.NO_RULE;
                     }
                     else
                     {
@@ -207,7 +207,7 @@ public static class RuleFactory
                     patternId = (RuleId)GetCompiledRuleId(pattern, helper, repository);
                 }
 
-                if (patternId != null)
+                if (patternId != RuleId.NO_RULE)
                 {
                     var rule = helper.GetRule(patternId);
 

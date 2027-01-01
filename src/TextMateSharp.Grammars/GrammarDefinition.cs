@@ -92,7 +92,7 @@ public class GrammarDefinition
 
         var definition = new GrammarDefinition
         {
-            Name = json.Get("Name").Text,
+            Name = json.Get("name").Text,
             DisplayName = json.Get("displayName").Text,
             Description = json.Get("description").Text,
             Version = json.Get("version").Text,

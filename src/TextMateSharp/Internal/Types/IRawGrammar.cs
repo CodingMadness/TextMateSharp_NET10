@@ -16,7 +16,7 @@ public interface IRawGrammar
 
     Dictionary<string, IRawRule>? Injections { get; }
 
-    public object TestKeys => Injections.Keys;
+    public object? TestKeys => Injections?.Keys;
 
     ReadOnlyMemory<char>? InjectionSelector { get; }
 

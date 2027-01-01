@@ -29,7 +29,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
     private const string MATCH = "match";
     private const string BEGIN_CAPTURES = "beginCaptures";
     private const string CONTENT_NAME = "contentName";
-    private const string NAME = "Name";
+    private const string NAME = "name";
     private const string ID = "id";
     private const string DOLLAR_SELF = "$self";
     private const string DOLLAR_BASE = "$base";
@@ -54,14 +54,12 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
         return this.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var result) ? (IRawRule?)result : null;
     }
 
-    [DisallowNull]
     public IRawRule? Base
     {
         get => TryGetObject<IRawRule>(DOLLAR_BASE);
         set => this[DOLLAR_BASE] = value;
     }
 
-    [DisallowNull]
     public IRawRule? Self
     {
         get => TryGetObject<IRawRule>(DOLLAR_SELF);
@@ -71,7 +69,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
     [DisallowNull]
     public RuleId? Id
     {
-        get => TryGetObject<RuleId>(ID);
+        get => TryGetObject<RuleId?>(ID);
         set => this[ID] = value;
     }
 
@@ -154,7 +152,7 @@ public class Raw : Dictionary<string, object?>, IRawRepository, IRawRule, IRawGr
     }
 
     [DisallowNull]
-    public ICollection<IRawRule>? Patterns
+    public IList<IRawRule>? Patterns
     {
         get
         {
