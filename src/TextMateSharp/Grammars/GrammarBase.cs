@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Grammars;
 using TextMateSharp.Internal.Oniguruma;
 using TextMateSharp.Internal.Parser;
@@ -25,19 +26,21 @@ public abstract class GrammarBase : IRuleFactoryHelper
     private readonly Dictionary<RuleId, Rule> _ruleId2desc = [];
     private readonly Dictionary<ReadOnlyMemory<char>, IRawGrammar> _includedGrammars = [];
     private readonly List<LineTokenizer> _tokenizers = [];
-    
+
     private volatile bool _isCompiling;
     private int _lastRuleId;
     private int _tokenizerDepth;
     private RuleId? _rootId;
     private AttributedScopeStack? _rootScopes;
 
-    protected GrammarBase(ReadOnlyMemory<char> scopeName, GrammarContext context)
+    protected GrammarBase(ReadOnlyMemory<char>? scopeName, GrammarContext context)
     {
-        ArgumentException.ThrowIfNullOrEmpty(scopeName);
+        if (string.IsNullOrWhiteSpace(scopeName))
+            throw new ArgumentNullException(nameof(scopeName));
+
         ArgumentNullException.ThrowIfNull(context);
 
-        ScopeName = scopeName;
+        ScopeName = (ReadOnlyMemory<char>)scopeName!;
         _context = context;
         _definition = new(CreateDefinition);
         _initializedDefinition = new(() => InitGrammar(Definition, null));
@@ -116,7 +119,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
         var ruleId = RuleFactory.GetCompiledRuleId(rule, ruleFactoryHelper, repository);
 
         var matches = matchers.Select(matcher => new Injection(matcher.Priority, ruleId, grammar, matcher.Matcher));
-        
+
         foreach (var match in matches)
         {
             result.Add(match);
@@ -165,10 +168,10 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
 
     private TokenizationResult<TToken>? TokenizeCore<TToken>(
-        LineText lineText, 
+        LineText lineText,
         StateStack? prevState,
         bool emitBinaryTokens, TimeSpan timeLimit)
-        where TToken : struct, IToken
+        where TToken : IToken
     {
         var rootId = _rootId ??= CompileRootRule();
 
@@ -187,10 +190,10 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
             // The root rule has no Name when the grammarBase file has no scopeName
             var rootScopeName = GetRule(rootId)?.GetName(ReadOnlyMemory<char>.Empty, null);
-            
+
             if (rootScopeName is null)
                 return null;
-            
+
             BasicScopeAttributes rawRootMetadata = _basicScopeAttributesProvider.GetBasicScopeAttributes((ReadOnlyMemory<char>)rootScopeName);
             int rootMetadata = AttributedScopeStack.MergeAttributes(defaultMetadata, null, rawRootMetadata);
 
@@ -219,20 +222,20 @@ public abstract class GrammarBase : IRuleFactoryHelper
         var effectiveLineText = !hasLineBreak ? string.Concat(data, "\n").AsMemory() : data;
         int lineLength = effectiveLineText.Length;
 
-        LineTokenBuilder<TToken> tokenBuilder 
+        LineTokenBuilder<TToken> tokenBuilder
             = TokenBuilderFactory.CreateTokenBuilder<TToken>(lineLength, emitBinaryTokens, _tokenTypeMatchers, _context.BalancedBracketSelectors);
 
         var tokenizeResult = LineTokenizer.TokenizeLine(
-            this, 
+            this,
             effectiveLineText, isFirstLine,
             0, prevState, tokenBuilder,
             true, timeLimit);
-        
+
         /*
          *  LineTokens lineTokens = new LineTokens(emitBinaryTokens, _tokenTypeMatchers, _balancedBracketSelectors);
             TokenizeStringResult tokenizeResult = LineTokenizer.TokenizeString(this, effectiveLineText, isFirstLine, 0,  prevState, lineTokens, true, timeLimit);         
          */
-        
+
         var tokens = tokenBuilder.GetTokens(tokenizeResult.Stack, lineLength);
 
         return new TokenizationResult<TToken>(null, tokenizeResult.Stack, tokens, prevState, tokenizeResult.StoppedEarly);
@@ -338,7 +341,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
     {
         if (patternId is null)
             return null;
-        
+
         _ruleId2desc.TryGetValue((RuleId)patternId, out var result);
         return result;
     }

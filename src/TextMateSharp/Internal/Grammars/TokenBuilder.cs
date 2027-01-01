@@ -22,10 +22,10 @@ public readonly record struct TokenizationResult<TToken>(
     IStateStack EndState,
     IList<TToken> Tokens,
     IStateStack? RuleStack,
-    bool? StoppedEarly) where TToken: IToken;
+    bool? StoppedEarly) where TToken : IToken;
 
 
-public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) where TToken : struct, IToken
+public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) where TToken : IToken
 {
     protected int LastTokenEnd { get; set; }
     protected IList<TToken> Tokens { get; } = tokenCapacity is not null ? new List<TToken>((int)tokenCapacity) : new();
@@ -54,7 +54,7 @@ public sealed class BinaryTokenBuilder(int? tokenCapacity, IList<TokenTypeMatche
 {
     private bool HasMetaData(int metaData, Index current) =>
         Tokens.Count > 0 && Tokens[current].Start == metaData;
-   
+
     public override void BuildTokensFromScopes(AttributedScopeStack scopesList, int endIndex)
     {
         var metadata = scopesList.TokenAttributes;
@@ -67,14 +67,14 @@ public sealed class BinaryTokenBuilder(int? tokenCapacity, IList<TokenTypeMatche
             metadata = tokenTypeOverrides.Where(tokenType => tokenType.Matcher(scopes2)).Aggregate(metadata,
                 (current, tokenType) =>
                     EncodedTokenAttributes.Define(
-                        current, 
+                        current,
                         0,
                         tokenType.Type,
                         null,
                         FontStyle.NotSet,
                         0,
                         0));
-                
+
             if (balancedBracketSelectors != null)
                 containsBalancedBrackets = balancedBracketSelectors.Match(scopes2);
         }
@@ -98,7 +98,7 @@ public sealed class BinaryTokenBuilder(int? tokenCapacity, IList<TokenTypeMatche
         Tokens.Add(new BinaryToken(start, endIndex, metadata));
         LastTokenEnd = endIndex;
     }
-     
+
 }
 
 public sealed class ScopeTokenBuilder(int? tokenCapacity) : LineTokenBuilder<ScopeToken>(tokenCapacity)
@@ -116,10 +116,13 @@ public sealed class ScopeTokenBuilder(int? tokenCapacity) : LineTokenBuilder<Sco
 
 public static class TokenBuilderFactory
 {
-    public static LineTokenBuilder<TToken> CreateTokenBuilder<TToken>(int lineLength, bool emitBinaryTokens, IList<TokenTypeMatcher>? matchers, BalancedBracketSelectors? balancedBracketSelectors) where TToken: struct, IToken
+    public static LineTokenBuilder<TToken> CreateTokenBuilder<TToken>
+                                           (int lineLength, bool emitBinaryTokens,
+                                           IList<TokenTypeMatcher>? matchers, BalancedBracketSelectors? balancedBracketSelectors)
+                                           where TToken : IToken
     {
         LineTokenBuilder<TToken>? tmp;
-        
+
         if (emitBinaryTokens)
         {
             BinaryTokenBuilder tokenBuilder = new BinaryTokenBuilder(lineLength, matchers!, balancedBracketSelectors);

@@ -20,7 +20,7 @@ public static class Extension
     {
         public static bool IsNullOrWhiteSpace(ReadOnlyMemory<char>? other)
         {
-            return other is null || (bool)other?.Span.IsEmpty || (bool)other?.Span.IsWhiteSpace();
+            return !(other is not null && !(bool)other?.Span.IsEmpty && !(bool)other?.Span.IsWhiteSpace());
         }
     }
 }
