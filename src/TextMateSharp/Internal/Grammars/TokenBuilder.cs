@@ -24,12 +24,12 @@ public readonly record struct TokenizationResult<TToken>(
     IStateStack? RuleStack,
     bool? StoppedEarly) where TToken : IToken;
 
-public abstract class GenericLineTokenBuilder(int? tokenCapacity)
+public abstract class LineTokenBuilder<TToken>(int? tokenCapacity) where TToken : IToken
 {
     protected int LastTokenEnd { get; set; }
-    protected IList<IToken> Tokens { get; } = tokenCapacity is not null ? new List<IToken>((int)tokenCapacity) : [];
+    protected IList<TToken> Tokens { get; } = tokenCapacity is not null ? new List<TToken>((int)tokenCapacity) : [];
     // protected IList<ScopeToken> _Tokens => (IList<IToken>)Tokens;
-    public IList<IToken> GetTokens(StateStack stack, int lineLength)
+    public IList<TToken> GetTokens(StateStack stack, int lineLength)
     {
         if (Tokens.Count > 0 && Tokens[^1].Start == lineLength - 1)
         {
@@ -50,7 +50,7 @@ public abstract class GenericLineTokenBuilder(int? tokenCapacity)
 }
 
 public sealed class BinaryTokenBuilder(int? tokenCapacity, IList<TokenTypeMatcher> tokenTypeOverrides, BalancedBracketSelectors? balancedBracketSelectors)
-    : GenericLineTokenBuilder<BinaryToken>(tokenCapacity)
+    : LineTokenBuilder<BinaryToken>(tokenCapacity)
 {
     private bool HasMetaData(int metaData, Index current) =>
         Tokens.Count > 0 && Tokens[current].Start == metaData;
@@ -101,7 +101,7 @@ public sealed class BinaryTokenBuilder(int? tokenCapacity, IList<TokenTypeMatche
 
 }
 
-public sealed class ScopeTokenBuilder(int? tokenCapacity) : GenericLineTokenBuilder<ScopeToken>(tokenCapacity)
+public sealed class ScopeTokenBuilder(int? tokenCapacity) : LineTokenBuilder<ScopeToken>(tokenCapacity)
 {
     public override void BuildTokensFromScopes(AttributedScopeStack scopesList, int endIndex)
     {
@@ -116,22 +116,22 @@ public sealed class ScopeTokenBuilder(int? tokenCapacity) : GenericLineTokenBuil
 
 public static class TokenBuilderFactory
 {
-    public static GenericLineTokenBuilder<TToken> CreateTokenBuilder<TToken>
+    public static LineTokenBuilder<TToken> CreateTokenBuilder<TToken>
                                            (int lineLength, bool emitBinaryTokens,
                                            IList<TokenTypeMatcher>? matchers, BalancedBracketSelectors? balancedBracketSelectors)
                                            where TToken : IToken
     {
-        GenericLineTokenBuilder<TToken>? tmp;
+        LineTokenBuilder<TToken>? tmp;
 
         if (emitBinaryTokens)
         {
             BinaryTokenBuilder tokenBuilder = new BinaryTokenBuilder(lineLength, matchers!, balancedBracketSelectors);
-            tmp = tokenBuilder as GenericLineTokenBuilder<TToken>;
+            tmp = tokenBuilder as LineTokenBuilder<TToken>;
         }
         else
         {
             ScopeTokenBuilder tokenBuilder = new ScopeTokenBuilder(lineLength);
-            tmp = tokenBuilder as GenericLineTokenBuilder<TToken>;
+            tmp = tokenBuilder as LineTokenBuilder<TToken>;
         }
 
         return tmp!;
