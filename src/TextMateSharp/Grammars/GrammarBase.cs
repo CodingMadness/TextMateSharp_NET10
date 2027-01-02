@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using DotNext.Threading;
 using TextMateSharp.Extensions;
 using TextMateSharp.Internal.Grammars;
 using TextMateSharp.Internal.Oniguruma;
@@ -26,8 +27,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
     private readonly Dictionary<RuleId, Rule> _ruleId2desc = [];
     private readonly Dictionary<string, IRawGrammar> _includedGrammars = [];
     private readonly List<LineTokenizer> _tokenizers = [];
-
-    private volatile bool _isCompiling;
+    private Atomic<bool> _isCompiling;
     private int _lastRuleId;
     private int _tokenizerDepth;
     private RuleId? _rootId;
@@ -126,7 +126,8 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
     private RuleId? CompileRootRule()
     {
-        _isCompiling = true;
+        _isCompiling.Write(true);
+
         try
         {
             // InitGrammar gave the grammarBase its repository and self rule
@@ -135,7 +136,7 @@ public abstract class GrammarBase : IRuleFactoryHelper
         }
         finally
         {
-            _isCompiling = false;
+            _isCompiling.Write(false);
         }
     }
 
@@ -318,7 +319,14 @@ public abstract class GrammarBase : IRuleFactoryHelper
 
     public Lazy<StringBuilder>? FileTypes => _initializedDefinition.Value.FileTypes;
 
-    public bool IsCompiling => _isCompiling;
+    public bool IsCompiling
+    {
+        get
+        {
+            _isCompiling.Read(out bool value);
+            return value;
+        }
+    }
 
     Rule IRuleRegistry.RegisterRule(Func<RuleId, Rule> factory)
     {

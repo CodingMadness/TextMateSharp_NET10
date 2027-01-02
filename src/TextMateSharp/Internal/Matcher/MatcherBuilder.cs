@@ -134,6 +134,7 @@ internal sealed partial class MatcherBuilder<T>
 
         // Fast path: single operand, no AND chain.
         var secondMatcher = ParseOperand();
+
         if (secondMatcher == null)
         {
             return firstMatcher;
@@ -146,6 +147,7 @@ internal sealed partial class MatcherBuilder<T>
         };
 
         var matcher = ParseOperand();
+
         while (matcher != null)
         {
             matchers.Add(matcher);
@@ -203,7 +205,7 @@ internal sealed partial class MatcherBuilder<T>
         return null;
     }
 
-    private bool TokenIs(string value) => _token is { } token && token.Span.SequenceEqual(value);
+    private bool TokenIs(string value) => _token is { } token && token.ContentEquals(value);
 
     private static bool IsIdentifier([NotNullWhen(true)] ReadOnlyMemory<char>? token)
     {

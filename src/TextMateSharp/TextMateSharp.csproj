@@ -23,6 +23,7 @@
     <PackageReference Include="DotNext" Version="6.18.1" />
     <PackageReference Include="DotNext.Threading" Version="6.18.1" />
     <PackageReference Include="GregsEx" Version="$(GregsExVersion)" />
+    <PackageReference Include="Tedd.ObjectPool" Version="2.0.0" />
   </ItemGroup>
   <Import Project="..\..\build\SourceLink.props" />
   <Import Project="..\..\build\Directory.Build.props" />

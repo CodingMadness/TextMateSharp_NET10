@@ -1,14 +1,14 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using TextMateSharp.Internal.Types;
-using System;
 
 namespace TextMateSharp.Internal.Rules;
 
 public static class RuleFactory
 {
-    private static CaptureRule CreateCaptureRule(IRuleFactoryHelper helper, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName,
-        RuleId? retokenizeCapturedWithRuleId)
+    private static CaptureRule CreateCaptureRule(IRuleFactoryHelper helper, ReadOnlyMemory<char> name,
+                                                 ReadOnlyMemory<char> contentName, RuleId? retokenizeCapturedWithRuleId)
     {
         return (CaptureRule)helper.RegisterRule(id => new CaptureRule(id, name, contentName, retokenizeCapturedWithRuleId));
     }
@@ -39,12 +39,13 @@ public static class RuleFactory
             {
                 var r = repository;
                 var descRepository = desc.Repository;
+
                 if (descRepository != null)
                 {
                     r = repository.Merge(descRepository);
                 }
-                return new IncludeOnlyRule(id, name, contentName,
-                    CompilePatterns(desc.Patterns, helper, r));
+
+                return new IncludeOnlyRule(id, name, contentName, CompilePatterns(desc.Patterns, helper, r));
             }
 
             var captures = desc.Captures;
@@ -52,7 +53,7 @@ public static class RuleFactory
             var whileCaptures = desc.WhileCaptures ?? captures;
             var endCaptures = desc.EndCaptures ?? captures;
             var patterns = desc.Patterns;
-            
+
             if (desc.While is { } ruleWhile)
             {
                 return new BeginWhileRule(
@@ -72,8 +73,7 @@ public static class RuleFactory
         }).Id;
     }
 
-    private static List<CaptureRule?> CompileCaptures(IRawCaptures? captures, IRuleFactoryHelper helper,
-        IRawRepository repository)
+    private static List<CaptureRule?> CompileCaptures(IRawCaptures? captures, IRuleFactoryHelper helper, IRawRepository repository)
     {
         if (captures == null)
         {
@@ -95,6 +95,7 @@ public static class RuleFactory
 
         // Initialize result: an id that has no capture stays null
         var r = new List<CaptureRule?>(maximumCaptureId + 1);
+
         for (var i = 0; i <= maximumCaptureId; i++)
         {
             r.Add(null);
@@ -109,10 +110,12 @@ public static class RuleFactory
 
             numericCaptureId = ParseInt(captureId);
             RuleId? retokenizeCapturedWithRuleId = null;
+
             if (rule.Patterns != null)
             {
                 retokenizeCapturedWithRuleId = GetCompiledRuleId(rule, helper, repository);
             }
+
             r[numericCaptureId] = CreateCaptureRule(
                 helper, rule.Name.AsMemory(), rule.ContentName.AsMemory(),
                 retokenizeCapturedWithRuleId);
@@ -123,7 +126,7 @@ public static class RuleFactory
 
     private static int ParseInt(ReadOnlyMemory<char> str)
     {
-        int.TryParse(str.Span, out var result);
+        _ = int.TryParse(str.Span, out var result);
         return result;
     }
 
@@ -137,7 +140,7 @@ public static class RuleFactory
             foreach (var pattern in patterns)
             {
                 RuleId patternId = RuleId.NO_RULE;
-                
+
                 if (pattern.Include is { } includeText)
                 {
                     var include = includeText.AsMemory();
@@ -146,7 +149,7 @@ public static class RuleFactory
                     {
                         // Local include found in `repository`
                         var localIncludedRule = repository.GetProp(include.Span[1..]);
-                        
+
                         if (localIncludedRule != null)
                         {
                             patternId = (RuleId)GetCompiledRuleId(localIncludedRule, helper, repository);
@@ -164,9 +167,9 @@ public static class RuleFactory
                     {
                         ReadOnlyMemory<char> externalGrammarName;
                         ReadOnlySpan<char> externalGrammarInclude = [];
-                        
+
                         var sharpIndex = include.Span.IndexOf('#');
-                        
+
                         if (sharpIndex >= 0)
                         {
                             externalGrammarName = include[..sharpIndex];
@@ -183,11 +186,11 @@ public static class RuleFactory
                         {
                             // A grammarBase has its repository and self rule once the registry returns it
                             var externalRepository = externalGrammar.Repository!;
-                            
+
                             if (!externalGrammarInclude.IsEmpty)
                             {
                                 var externalIncludedRule = externalRepository.GetProp(externalGrammarInclude);
-                                
+
                                 if (externalIncludedRule != null)
                                 {
                                     patternId = (RuleId)GetCompiledRuleId(externalIncludedRule, helper, externalRepository);
@@ -220,32 +223,32 @@ public static class RuleFactory
                     switch (rule)
                     {
                         case IncludeOnlyRule ior:
-                        {
-                            if (ior is { HasMissingPatterns: true, Patterns.Count: 0 })
                             {
-                                skipRule = true;
-                            }
+                                if (ior is { HasMissingPatterns: true, Patterns.Count: 0 })
+                                {
+                                    skipRule = true;
+                                }
 
-                            break;
-                        }
+                                break;
+                            }
                         case BeginEndRule br:
-                        {
-                            if (br is { HasMissingPatterns: true, Patterns.Count: 0 })
                             {
-                                skipRule = true;
-                            }
+                                if (br is { HasMissingPatterns: true, Patterns.Count: 0 })
+                                {
+                                    skipRule = true;
+                                }
 
-                            break;
-                        }
+                                break;
+                            }
                         case BeginWhileRule bwRule:
-                        {
-                            if (bwRule is { HasMissingPatterns: true, Patterns.Count: 0 })
                             {
-                                skipRule = true;
-                            }
+                                if (bwRule is { HasMissingPatterns: true, Patterns.Count: 0 })
+                                {
+                                    skipRule = true;
+                                }
 
-                            break;
-                        }
+                                break;
+                            }
                     }
 
                     if (skipRule)
