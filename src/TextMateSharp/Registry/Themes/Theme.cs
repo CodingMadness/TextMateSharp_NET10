@@ -136,7 +136,6 @@ internal class ParsedTheme
 
     private const char SpaceChar = ' ';
 
-
     // Static sort comparison to avoid delegate allocation per sort call
     private static readonly Comparison<ParsedThemeRule> _themeRuleComparison = (a, b) =>
     {

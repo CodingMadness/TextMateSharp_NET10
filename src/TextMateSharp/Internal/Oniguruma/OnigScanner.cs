@@ -164,7 +164,7 @@ public class OnigScanner
     }
 
     // Finds the next match into an array rented from pool: valid until pool.Reset().
-    public bool FindNextMatch(ReadOnlyMemory<char> source, int charOffset, OnigCapturePool pool, out int index, [NotNullWhen(true)] out OnigCaptureIndex[]? captureIndices)
+    public bool FindNextMatch(ReadOnlyMemory<char> source, int charOffset, OnigCapturePool pool, out int index, [NotNullWhen(true)] out IList<OnigCaptureIndex>? captureIndices)
     {
         var found = _scanner.FindNextMatch(source, charOffset, out index);
         if (_invalidIndex >= 0 && (!found || index > _invalidIndex || _scanner.Captures[0].Index > charOffset))
@@ -180,6 +180,7 @@ public class OnigScanner
 
         var captures = _scanner.Captures;
         captureIndices = pool.Rent(captures.Length);
+
         for (var i = 0; i < captures.Length; i++)
         {
             var c = captures[i];

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TextMateSharp.Helpers;
 using TextMateSharp.Internal.Oniguruma;
 
 namespace TextMateSharp.Internal.Rules;
@@ -11,6 +12,7 @@ public sealed class BeginWhileRule : Rule
     public bool WhileHasBackReferences { get; private set; }
     internal bool HasMissingPatterns { get; private set; }
     internal IList<RuleId> Patterns { get; }
+    private StringPool pool;
 
     private readonly RegExpSource _begin;
     private readonly RegExpSource _while;

@@ -5,7 +5,8 @@ public sealed class CaptureRule : Rule
 {
     public RuleId? RetokenizeCapturedWithRuleId { get; private set; }
 
-    internal CaptureRule(RuleId id, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName, RuleId? retokenizeCapturedWithRuleId) : base(id, name, contentName)
+    internal CaptureRule(RuleId id, ReadOnlyMemory<char> name, ReadOnlyMemory<char> contentName, RuleId? retokenizeCapturedWithRuleId) 
+    : base(id, name, contentName)
     {
         RetokenizeCapturedWithRuleId = retokenizeCapturedWithRuleId;
     }

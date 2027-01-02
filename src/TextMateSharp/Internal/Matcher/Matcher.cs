@@ -10,8 +10,7 @@ internal static class Matcher
         return CreateMatchers(selector, NameMatcher.Default);
     }
 
-    internal static IList<PriorityBasedMatcher<StringList>> CreateMatchers(ReadOnlyMemory<char> selector,
-                                                                                            IMatchesName<StringList> matchesName)
+    internal static IList<PriorityBasedMatcher<StringList>> CreateMatchers(ReadOnlyMemory<char> selector, NameMatcher matchesName)
     {
         return new MatcherBuilder<StringList>(selector, matchesName).Results;
     }

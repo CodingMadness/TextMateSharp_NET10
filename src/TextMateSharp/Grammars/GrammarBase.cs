@@ -164,7 +164,6 @@ public abstract class GrammarBase : IRuleFactoryHelper
         }
     }
 
-
     private TokenizationResult<TToken>? TokenizeCore<TToken>(
         LineText lineText,
         StateStack? prevState,

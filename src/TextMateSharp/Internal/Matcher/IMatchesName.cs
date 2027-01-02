@@ -2,14 +2,16 @@ using System;
 
 namespace TextMateSharp.Internal.Matcher;
 
-public interface IMatchesName<in T>
+public sealed class NameMatcher
 {
-    bool Match(StringList names, T scopes);
-}
+    public static readonly NameMatcher Default = new();
 
-public sealed class NameMatcher : IMatchesName<StringList>
-{
-    public static readonly IMatchesName<StringList> Default = new NameMatcher();
+    private static bool ScopesAreMatching(ReadOnlyMemory<char> thisScopeName, ReadOnlyMemory<char> scopeName)
+    {
+        var thisSpan = thisScopeName.Span;
+        var len = scopeName.Length;
+        return thisSpan.StartsWith(scopeName.Span) && (thisSpan.Length == len || thisSpan[len] == '.');
+    }
 
     public bool Match(StringList identifers, StringList scopes)
     {
@@ -45,12 +47,5 @@ public sealed class NameMatcher : IMatchesName<StringList>
         }
 
         return true;
-    }
-
-    private static bool ScopesAreMatching(ReadOnlyMemory<char> thisScopeName, ReadOnlyMemory<char> scopeName)
-    {
-        var thisSpan = thisScopeName.Span;
-        var len = scopeName.Length;
-        return thisSpan.StartsWith(scopeName.Span) && (thisSpan.Length == len || thisSpan[len] == '.');
     }
 }

@@ -11,10 +11,10 @@ internal sealed partial class MatcherBuilder<T>
 {
     internal List<PriorityBasedMatcher<T>> Results { get; }
     private readonly Tokenizer _tokenizer;
-    private readonly IMatchesName<T> _matchesName;
+    private readonly NameMatcher _matchesName;
     private ReadOnlyMemory<char>? _token;
 
-    internal MatcherBuilder(ReadOnlyMemory<char>? expression, IMatchesName<T>? matchesName)
+    internal MatcherBuilder(ReadOnlyMemory<char>? expression, NameMatcher? matchesName)
     {
         if (expression is null)
         {
@@ -47,6 +47,7 @@ internal sealed partial class MatcherBuilder<T>
                 _token = _tokenizer.Next();
             }
             var matcher = ParseConjunction();
+
             if (matcher != null)
             {
                 Results.Add(new PriorityBasedMatcher<T>(matcher, priority));

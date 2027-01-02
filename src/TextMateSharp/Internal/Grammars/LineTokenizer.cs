@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using TextMateSharp.Extensions;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Matcher;
 using TextMateSharp.Internal.Oniguruma;
@@ -460,7 +459,7 @@ internal sealed class LineTokenizer
 
                 TokenizeLine(grammarBase,
                     lineText[..captureIndex.End],
-                    isFirstLine && captureIndex.Start == 0, captureIndex.Start, 
+                    isFirstLine && captureIndex.Start == 0, captureIndex.Start,
                     stackClone, LineTokenBuilder, false, TimeSpan.MaxValue);
                 continue;
             }
@@ -526,7 +525,7 @@ internal sealed class LineTokenizer
                     break;
                 }
 
-                if (whileCaptures.Length > 0)
+                if (whileCaptures.Count > 0)
                 {
                     LineTokenBuilder.BuildTokensFromScopes(whileRule.Stack.ContentNameScopesList, whileCaptures[0].Start);
                     HandleCaptures(grammarBase, lineText, isFirstLine, whileRule.Stack, LineTokenBuilder, whileRule.Rule.WhileCaptures, whileCaptures);
